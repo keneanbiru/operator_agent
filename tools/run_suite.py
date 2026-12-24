@@ -5,7 +5,7 @@
   e.g. python -I tools/run_suite.py m0 tests/m0
 
 Writes evidence/<milestone>/<suite>-<UTC time>.junit.xml and a matching .json summary:
-{milestone, suite, command, started/finished UTC, elapsed_s, exit_code, git_commit, git_dirty, python,
+{milestone, suite, command, started/finished UTC, elapsed_s, exit_code, git_commit, git_dirty_before_run, python,
  mode, counts{passed, failed, error, skipped}, tests[{id, outcome, seconds, message}]}
 The summary is written from the JUnit file pytest produces, never typed by hand.
 """
