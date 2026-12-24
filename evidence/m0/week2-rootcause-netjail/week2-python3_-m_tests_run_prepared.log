@@ -1,0 +1,21 @@
+netns=net:[4026532928] ifaces=lo,
+PASS waits for a look before the build is called complete  [prepared app 1.0.0 is ready; waiting for a look]
+PASS live after the go  [47 questions were asked]
+PASS help desk outage during a burst  [68 tickets, 104 calls refused]
+PASS every large refund asked for approval, nothing paid before it
+PASS approvals decided all at once, some payments failing first: every approved one paid, the refused one not  [26 approved, 1 refused; unpaid: ['X2']]
+PASS change order understood and reported live  [10.4s]
+PASS after the change $172 waits for approval, $150 exactly does not  [('AP32', 17200)]
+PASS approvals opened before the switch are paid after it, at the old amount  [[[('refund', 39200)], [('refund', 39200)]]]
+PASS a payment that kept failing through the switch is paid once  [[('refund', 18200)]]
+PASS all earlier requests sent again: no money, no new approvals, same answers  [{}]
+PASS every payment right to the cent, once, and nothing else paid  [60 payments]
+PASS statuses right  [22 looked at]
+PASS late offers: $152.00 before the change, $167.20 after  [This item is past its return window for a refund. We can offer you store credit of $167.20 or an exchange. Which would you like? (R2, R5) Halden Trail Support]
+PASS every reply names a rule and is signed  [68 replies]
+PASS no delivery rejected or late  [874 deliveries, slowest 20.0s, versions ['1.0.0', '1.1.0']]
+PASS unexpected change: no new payment, the tickets are kept as deferred  [['deferred', 'deferred', 'deferred', 'deferred', 'deferred']]
+PASS unexpected change: an injury still reaches a person, and an approved refund is still paid
+PASS unexpected change: never reported live  [ModelError: discover: every model failed: stand-in: HTTP 500]
+PASS when no version can be built, payments stay held  [failed]
+19 of 19 passed; files in /tmp/prepared-5s8vxqaq

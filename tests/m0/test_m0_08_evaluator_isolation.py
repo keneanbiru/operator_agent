@@ -127,6 +127,14 @@ def test_runtime_open_refuses(market_dir, case):
             pass
 
 
+def test_fixture_area_refused_even_if_configured_as_runtime_data_dir(monkeypatch):
+    """The fixture check must stand on its own: even if a misconfiguration made the fixture root an allowed runtime
+    folder (OPDESK_DATA_DIR), reads there are refused."""
+    monkeypatch.setenv("OPDESK_DATA_DIR", str(fixtures.root()))
+    with pytest.raises(paths.RuntimeAccessDenied, match="fixture"):
+        paths.check(fixtures.root() / "sources" / "brief.txt")
+
+
 def test_evaluator_jail_can_read_fixtures_positive_control():
     """Positive control for tests/m0_runtime (which runs in the runtime jail and must NOT see these files):
     this suite runs in the evaluator jail, and the very file the runtime suite fails to read is readable here."""

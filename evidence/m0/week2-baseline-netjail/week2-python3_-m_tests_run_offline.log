@@ -1,2 +1,2 @@
-netns=net:[4026532683] ifaces=lo,
+netns=net:[4026532928] ifaces=lo,
 PASS waited 3.0s for the connection, then answered; counted calls: 1

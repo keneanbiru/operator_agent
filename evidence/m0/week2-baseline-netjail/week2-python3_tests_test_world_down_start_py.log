@@ -1,4 +1,4 @@
-netns=net:[4026532683] ifaces=lo,
+netns=net:[4026532928] ifaces=lo,
 PASS live version started while the world was down (52 s)
 PASS the start without the world is written in the ledger
 PASS delivery answered in time: deferred

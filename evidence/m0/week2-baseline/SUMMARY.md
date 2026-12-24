@@ -1,9 +1,18 @@
-# Week 2 baseline tests (run unchanged, in a scratch copy, 24 Dec 2026)
+# Week 2 baseline tests (run unchanged, in a scratch copy)
+
+**Current evidence (M0 corrections, 25 Dec 2026 02:20–02:45 EAT): runs INSIDE the network jail**
+(tools/netjail.sh = bwrap --unshare-net; each log's first line shows its own namespace with interfaces `lo` only):
+- evidence/m0/week2-baseline-netjail/: github_repo exit 0, world_down_start exit 0, run_offline exit 0,
+  run_fake_sim exit 0, **run_prepared exit 1 (0 of 4)**
+- evidence/m0/week2-rootcause-netjail/: run_prepared with `prepared/` added and `[prepared] use = true` in the
+  SCRATCH COPY ONLY: **19 of 19 passed**, exit 0
+
+**Earlier attempt, kept for the record (24 Dec, NOT network-isolated):** the logs in this folder. `unshare -rn` was not
+permitted. Removing key variables was the only measure, which is not isolation. Superseded by the jailed runs above,
+which reproduce the same outcomes.
 
 Copy of ~/trp2-week2-lab/delivery-harness @ ffb229d in the session scratchpad; the original was never modified
-(tests/m0/test_m0_02_backup.py::test_original_repositories_unchanged_since_m0_baseline). Provider/relay key variables
-were removed from the environment. Network isolation (unshare -n) is not permitted on this machine; the scripts were
-read first and use only a fake relay, fake GitHub and fake model on localhost.
+(tests/m0/test_m0_02_backup.py::test_original_repositories_unchanged_since_m0_baseline).
 
 | Command | Result | Log |
 |---|---|---|

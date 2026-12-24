@@ -2,4 +2,5 @@ copy of /home/kenean/trp2-week2-lab/delivery-harness at ffb229d47ebf0b33cfb83c5b
 exit=0 seconds=1 cmd=python3 tests/test_github_repo.py
 exit=0 seconds=111 cmd=python3 tests/test_world_down_start.py
 exit=0 seconds=3 cmd=python3 -m tests.run_offline
-exit=0 seconds=73 cmd=python3 -m tests.run_fake_sim
+exit=0 seconds=118 cmd=python3 -m tests.run_fake_sim
+exit=1 seconds=195 cmd=python3 -m tests.run_prepared

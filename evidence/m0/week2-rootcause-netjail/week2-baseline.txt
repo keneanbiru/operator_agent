@@ -1,0 +1,2 @@
+copy of /home/kenean/trp2-week2-lab/delivery-harness at ffb229d47ebf0b33cfb83c5ba0b48c0717bdaf1a into /tmp/claude-1000/s/309575338273/scratchpad/w2jail-rc/delivery-harness-copy
+exit=0 seconds=100 cmd=python3 -m tests.run_prepared
