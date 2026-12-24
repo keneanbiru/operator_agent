@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="4" time="5.325" timestamp="2026-12-25T02:42:44.375059+03:00" hostname="kenean-ThinkPad-T14-Gen-2i"><testcase classname="tests.m1.test_m1_08_transport" name="test_relay_answers_all_five_tools_and_replays_redelivered_items" time="1.836"><failure message="AssertionError: assert 'ignored' == 'accepted'&#10;  &#10;  - accepted&#10;  + ignored">relay_setup = (&lt;m1.fake_relay.FakeRelay object at 0x71fc8baa2ea0&gt;, &lt;m1.helpers.Proc object at 0x71fc8bb1dc10&gt;, PosixPath('/tmp/pytest-of-kenean/pytest-0/test_relay_answers_all_five_to0'))
+
+    def test_relay_answers_all_five_tools_and_replays_redelivered_items(relay_setup):
+        fr, p, d = relay_setup
+        fr.push("m1", "health", "describe")
+        fr.push("m2", "call", "start_session", start_args())
+        fr.push("m3", "call", "deliver", {"event_id": "e1", "kind": "tick", "virtual_now": "2026-01-05T09:00:00Z", "payload": {}})
+        fr.push("m4", "call", "status")
+        fr.push("m5", "call", "stop", {"stop_id": "s1", "reason": "r", "virtual_now": "2026-01-05T10:00:00Z"})
+        ans = {m: fr.wait_answer(m)[0] for m in ("m1", "m2", "m3", "m4", "m5")}
+        assert ans["m1"]["output"]["contract"] == "operator"
+        assert ans["m2"]["output"] == {"accepted": True, "message": "session opened"}
+&gt;       assert ans["m3"]["output"]["status"] == "accepted"
+E       AssertionError: assert 'ignored' == 'accepted'
+E         
+E         - accepted
+E         + ignored
+
+tests/m1/test_m1_08_transport.py:33: AssertionError</failure></testcase><testcase classname="tests.m1.test_m1_08_transport" name="test_credentials_stay_where_they_belong" time="1.918" /><testcase classname="tests.m1.test_m1_08_transport" name="test_relay_to_non_loopback_refused_outside_sim_hours_mode" time="0.011" /><testcase classname="tests.m1.test_m1_08_transport" name="test_signing_accepts_valid_and_rejects_bad_stale_missing" time="1.393" /></testsuite></testsuites>

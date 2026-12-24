@@ -1,0 +1,54 @@
+{
+ "milestone": "m1",
+ "suite": "test_m1_08_transport.py",
+ "command": "/home/kenean/micromamba/envs/operator/bin/python -m pytest tests/m1/test_m1_08_transport.py --junitxml=/home/kenean/trp2-week3-operator/evidence/m1/test_m1_08_transport.py-20261224T234304Z.junit.xml -q -p no:cacheprovider",
+ "started_utc": "2026-12-24T23:43:04+00:00",
+ "finished_utc": "2026-12-24T23:43:12+00:00",
+ "elapsed_s": 7.77,
+ "exit_code": 0,
+ "git_commit": "10d806b7f1190d001ed79508805820666f94285e",
+ "git_dirty_before_run": true,
+ "python": "3.12.16",
+ "mode": "UNIT_TEST",
+ "network": "none: bwrap --unshare-net (tools/netjail.sh)",
+ "jail": "evaluator (netjail)",
+ "counts": {
+  "passed": 5,
+  "failed": 0,
+  "error": 0,
+  "skipped": 0
+ },
+ "tests": [
+  {
+   "id": "tests.m1.test_m1_08_transport::test_relay_answers_all_five_tools_and_replays_redelivered_items",
+   "outcome": "passed",
+   "seconds": 2.031,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_08_transport::test_credentials_stay_where_they_belong",
+   "outcome": "passed",
+   "seconds": 1.921,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_08_transport::test_secret_env_is_taken_out_of_the_environment",
+   "outcome": "passed",
+   "seconds": 0.501,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_08_transport::test_relay_to_non_loopback_refused_outside_sim_hours_mode",
+   "outcome": "passed",
+   "seconds": 0.003,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_08_transport::test_signing_accepts_valid_and_rejects_bad_stale_missing",
+   "outcome": "passed",
+   "seconds": 1.394,
+   "message": null
+  }
+ ],
+ "junit": "evidence/m1/test_m1_08_transport.py-20261224T234304Z.junit.xml"
+}

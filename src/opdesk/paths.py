@@ -49,3 +49,51 @@ def runtime_open(path, mode="r", **kw):
     if any(c in mode for c in "wax+"):
         raise RuntimeAccessDenied("runtime_open is read-only; writes go through the executor/stores")
     return open(check(path), mode, **kw)
+
+
+# ---- runtime data folder (M1) -------------------------------------------------------------------------------------
+# Runtime state (databases, secrets references, logs) lives in the data folder: $OPDESK_DATA_DIR, else <repo>/data.
+# Writes are allowed only inside it, never inside the fixture area, and private files are created with mode 600.
+
+def data_dir() -> Path:
+    d = Path(os.environ.get("OPDESK_DATA_DIR") or (REPO / "data")).expanduser().resolve()
+    for fr in _fixture_roots():
+        if d == fr or fr in d.parents:
+            raise RuntimeAccessDenied("data folder may not be inside the evaluator fixture area")
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def _data_path(path) -> Path:
+    p = Path(path).expanduser().resolve()
+    d = data_dir()
+    if not (p == d or d in p.parents):
+        raise RuntimeAccessDenied(f"runtime writes only inside the data folder: {p}")
+    p.parent.mkdir(parents=True, exist_ok=True)
+    return p
+
+
+def write_private(path, text: str) -> Path:
+    """Write a whole file (mode 600) atomically: temp file + rename, so a crash leaves old or new, never half."""
+    p = _data_path(path)
+    tmp = p.with_name(p.name + f".tmp{os.getpid()}")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        f.write(text)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, p)
+    return p
+
+
+def append_line(path, text: str) -> None:
+    p = _data_path(path)
+    fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+    with os.fdopen(fd, "a") as f:
+        f.write(text.rstrip("\n") + "\n")
+
+
+def read_private(path) -> str:
+    p = _data_path(path)
+    with open(p) as f:
+        return f.read()

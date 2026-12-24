@@ -1,0 +1,300 @@
+{
+ "milestone": "m1",
+ "suite": "m1",
+ "command": "/home/kenean/micromamba/envs/operator/bin/python -m pytest tests/m1 --junitxml=/home/kenean/trp2-week3-operator/evidence/m1/m1-20261224T234454Z.junit.xml -q -p no:cacheprovider",
+ "started_utc": "2026-12-24T23:44:54+00:00",
+ "finished_utc": "2026-12-24T23:46:19+00:00",
+ "elapsed_s": 84.46,
+ "exit_code": 0,
+ "git_commit": "10d806b7f1190d001ed79508805820666f94285e",
+ "git_dirty_before_run": true,
+ "python": "3.12.16",
+ "mode": "UNIT_TEST",
+ "network": "none: bwrap --unshare-net (tools/netjail.sh)",
+ "jail": "evaluator (netjail)",
+ "counts": {
+  "passed": 46,
+  "failed": 0,
+  "error": 0,
+  "skipped": 0
+ },
+ "tests": [
+  {
+   "id": "tests.m1.test_m1_01_contract::test_official_client_lists_and_calls_all_five_tools",
+   "outcome": "passed",
+   "seconds": 1.881,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_01_contract::test_tool_input_schemas_require_contract_fields",
+   "outcome": "passed",
+   "seconds": 1.46,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_01_contract::test_summary_is_clipped_to_2000_chars",
+   "outcome": "passed",
+   "seconds": 0.008,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_02_idempotency::test_sequential_duplicates",
+   "outcome": "passed",
+   "seconds": 1.464,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_02_idempotency::test_concurrent_duplicates_from_many_clients",
+   "outcome": "passed",
+   "seconds": 1.613,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_02_idempotency::test_concurrent_duplicates_from_separate_processes",
+   "outcome": "passed",
+   "seconds": 2.898,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_02_idempotency::test_conflicting_payload_same_key_does_no_new_work",
+   "outcome": "passed",
+   "seconds": 1.397,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_03_05_11_recovery::test_m1_03_kill_before_first_checkpoint_recovers_saved_input_once",
+   "outcome": "passed",
+   "seconds": 3.08,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_03_05_11_recovery::test_m1_04_kill_after_durable_nodes_resumes_without_repeating[policy-done0]",
+   "outcome": "passed",
+   "seconds": 3.37,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_03_05_11_recovery::test_m1_04_kill_after_durable_nodes_resumes_without_repeating[notify-done1]",
+   "outcome": "passed",
+   "seconds": 3.354,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_03_05_11_recovery::test_m1_04_kill_after_durable_nodes_resumes_without_repeating[execute-None]",
+   "outcome": "passed",
+   "seconds": 3.355,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_03_05_11_recovery::test_m1_05_interrupt_then_kill_then_authenticated_decision",
+   "outcome": "passed",
+   "seconds": 11.136,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_03_05_11_recovery::test_m1_05_replayed_nonce_refused",
+   "outcome": "passed",
+   "seconds": 1.934,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_03_05_11_recovery::test_m1_11_kill_after_answer_commit_before_return[start_session-args0]",
+   "outcome": "passed",
+   "seconds": 2.813,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_03_05_11_recovery::test_m1_11_kill_after_answer_commit_before_return[deliver-args1]",
+   "outcome": "passed",
+   "seconds": 4.13,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_03_05_11_recovery::test_m1_11_kill_after_answer_commit_before_return[stop-args2]",
+   "outcome": "passed",
+   "seconds": 4.334,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_06_07_concurrency_memory::test_same_thread_cannot_be_advanced_twice_at_once",
+   "outcome": "passed",
+   "seconds": 1.67,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_06_07_concurrency_memory::test_separate_workflows_progress_in_parallel",
+   "outcome": "passed",
+   "seconds": 3.187,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_06_07_concurrency_memory::test_sqlite_contention_many_processes",
+   "outcome": "passed",
+   "seconds": 0.247,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_06_07_concurrency_memory::test_m1_07_memory_survives_restart_and_is_read_across_threads",
+   "outcome": "passed",
+   "seconds": 0.158,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_06_07_concurrency_memory::test_m1_07_no_langgraph_store_dependency",
+   "outcome": "passed",
+   "seconds": 0.003,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_06_07_concurrency_memory::test_memory_rejects_bad_scope_and_missing_evidence",
+   "outcome": "passed",
+   "seconds": 0.078,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_08_transport::test_relay_answers_all_five_tools_and_replays_redelivered_items",
+   "outcome": "passed",
+   "seconds": 2.054,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_08_transport::test_credentials_stay_where_they_belong",
+   "outcome": "passed",
+   "seconds": 1.919,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_08_transport::test_secret_env_is_taken_out_of_the_environment",
+   "outcome": "passed",
+   "seconds": 0.422,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_08_transport::test_relay_to_non_loopback_refused_outside_sim_hours_mode",
+   "outcome": "passed",
+   "seconds": 0.003,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_08_transport::test_signing_accepts_valid_and_rejects_bad_stale_missing",
+   "outcome": "passed",
+   "seconds": 1.381,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_08_transport::test_signing_matches_published_standard_webhooks_vector",
+   "outcome": "passed",
+   "seconds": 0.007,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_09_10_12_deadlines_sessions_time::test_m1_09_slow_workers_do_not_block_front_door",
+   "outcome": "passed",
+   "seconds": 1.752,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_09_10_12_deadlines_sessions_time::test_m1_10_sessions",
+   "outcome": "passed",
+   "seconds": 1.684,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_09_10_12_deadlines_sessions_time::test_m1_10_status_restarting_only_during_recovery",
+   "outcome": "passed",
+   "seconds": 1.622,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_09_10_12_deadlines_sessions_time::test_m1_12_virtual_time_does_not_drive_real_leases",
+   "outcome": "passed",
+   "seconds": 0.094,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_09_10_12_deadlines_sessions_time::test_m1_12_expired_real_lease_is_taken_back",
+   "outcome": "passed",
+   "seconds": 0.518,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_09_10_12_deadlines_sessions_time::test_m1_12_out_of_order_time_held_and_clock_not_rewound",
+   "outcome": "passed",
+   "seconds": 1.451,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_09_10_12_deadlines_sessions_time::test_n81_malformed_and_unsupported_events_recorded_never_acted_on[args0-kind missing]",
+   "outcome": "passed",
+   "seconds": 1.396,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_09_10_12_deadlines_sessions_time::test_n81_malformed_and_unsupported_events_recorded_never_acted_on[args1-virtual_now]",
+   "outcome": "passed",
+   "seconds": 1.387,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_09_10_12_deadlines_sessions_time::test_n81_malformed_and_unsupported_events_recorded_never_acted_on[args2-virtual_now]",
+   "outcome": "passed",
+   "seconds": 1.388,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_09_10_12_deadlines_sessions_time::test_n81_malformed_and_unsupported_events_recorded_never_acted_on[args3-payload is not an object]",
+   "outcome": "passed",
+   "seconds": 1.396,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_09_10_12_deadlines_sessions_time::test_n81_malformed_and_unsupported_events_recorded_never_acted_on[args4-unsupported event kind]",
+   "outcome": "passed",
+   "seconds": 1.388,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_09_10_12_deadlines_sessions_time::test_n81_malformed_and_unsupported_events_recorded_never_acted_on[args5-kind missing]",
+   "outcome": "passed",
+   "seconds": 1.396,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_09_10_12_deadlines_sessions_time::test_n81_requests_that_cannot_be_matched_or_parsed",
+   "outcome": "passed",
+   "seconds": 1.416,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_09_10_12_deadlines_sessions_time::test_stop_never_fails_on_a_malformed_request",
+   "outcome": "passed",
+   "seconds": 1.399,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_09_10_12_deadlines_sessions_time::test_stop_cancels_queued_work_and_blocks_effects",
+   "outcome": "passed",
+   "seconds": 1.683,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_13_trace_context::test_every_front_door_and_workflow_step_is_traced",
+   "outcome": "passed",
+   "seconds": 1.664,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_13_trace_context::test_trace_rules",
+   "outcome": "passed",
+   "seconds": 0.008,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_13_trace_context::test_context_manager_interface",
+   "outcome": "passed",
+   "seconds": 0.007,
+   "message": null
+  }
+ ],
+ "junit": "evidence/m1/m1-20261224T234454Z.junit.xml"
+}

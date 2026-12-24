@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="0" tests="13" time="45.455" timestamp="2026-12-25T02:39:15.216263+03:00" hostname="kenean-ThinkPad-T14-Gen-2i"><testcase classname="tests.m1.test_m1_02_idempotency" name="test_sequential_duplicates" time="1.425" /><testcase classname="tests.m1.test_m1_02_idempotency" name="test_concurrent_duplicates_from_many_clients" time="1.665" /><testcase classname="tests.m1.test_m1_02_idempotency" name="test_concurrent_duplicates_from_separate_processes" time="2.957" /><testcase classname="tests.m1.test_m1_02_idempotency" name="test_conflicting_payload_same_key_does_no_new_work" time="1.452" /><testcase classname="tests.m1.test_m1_03_05_11_recovery" name="test_m1_03_kill_before_first_checkpoint_recovers_saved_input_once" time="3.137"><failure message="AssertionError: assert {'draft': 2, ...arch': 2, ...} == {'research': ...tify': 1, ...}&#10;  &#10;  Differing items:&#10;  {'policy': 2} != {'policy': 1}&#10;  {'notify': 2} != {'notify': 1}&#10;  {'wait': 2} != {'wait': 1}&#10;  {'research': 2} != {'research': 1}&#10;  {'draft': 2} != {'draft': 1}&#10;  Use -v to get more diff">tmp_path = PosixPath('/tmp/pytest-of-kenean/pytest-0/test_m1_03_kill_before_first_c0')
+
+    def test_m1_03_kill_before_first_checkpoint_recovers_saved_input_once(tmp_path):
+        r = driver(tmp_path, OPEN % start_args() + "app.runner.start('run-1','p1','w1',{'note':'saved'})\ntime.sleep(20)",
+                   OPDESK_CRASH_AT="workflow:before_first_invoke")
+        assert r.returncode == 77, r.stderr[-1500:]
+        c = db(tmp_path)
+        assert c.execute("SELECT state FROM workflows").fetchone()[0] == "running"
+        assert node_counts(tmp_path) == {}
+        import sqlite3
+        ck = sqlite3.connect(tmp_path / "checkpoints.db")
+        assert ck.execute("SELECT COUNT(*) FROM checkpoints").fetchone()[0] == 0
+        r2 = driver(tmp_path, run_until("SELECT state FROM workflows WHERE workflow_id='w1'", "waiting"))
+        assert "STATE waiting" in r2.stdout, r2.stdout + r2.stderr[-1500:]
+&gt;       assert node_counts(tmp_path) == {"research": 1, "draft": 1, "policy": 1, "notify": 1, "wait": 1}
+E       AssertionError: assert {'draft': 2, ...arch': 2, ...} == {'research': ...tify': 1, ...}
+E         
+E         Differing items:
+E         {'policy': 2} != {'policy': 1}
+E         {'notify': 2} != {'notify': 1}
+E         {'wait': 2} != {'wait': 1}
+E         {'research': 2} != {'research': 1}
+E         {'draft': 2} != {'draft': 1}
+E         Use -v to get more diff
+
+tests/m1/test_m1_03_05_11_recovery.py:57: AssertionError</failure></testcase><testcase classname="tests.m1.test_m1_03_05_11_recovery" name="test_m1_04_kill_after_durable_nodes_resumes_without_repeating[policy-done0]" time="3.161"><failure message="AssertionError: {'draft': 1, 'notify': 2, 'policy': 2, 'research': 1, ...}&#10;assert False&#10; +  where False = all(&lt;generator object test_m1_04_kill_after_durable_nodes_resumes_without_repeating.&lt;locals&gt;.&lt;genexpr&gt; at 0x7f3e10359a40&gt;)">tmp_path = PosixPath('/tmp/pytest-of-kenean/pytest-0/test_m1_04_kill_after_durable_0')
+crash_before = 'policy', done = ['research', 'draft']
+
+    @pytest.mark.parametrize("crash_before,done", [("policy", ["research", "draft"]), ("notify", ["research", "draft", "policy"]),
+                                                   ("execute", None)])
+    def test_m1_04_kill_after_durable_nodes_resumes_without_repeating(tmp_path, crash_before, done):
+        if crash_before == "execute":
+            # reach waiting, approve in a new process, crash just before execute, then recover in a third process
+            r = driver(tmp_path, OPEN % start_args() + "app.runner.start('run-1','p1','w1',{})\n" +
+                       "c=app.op.conn\nwhile c.execute(\"select state from workflows\").fetchone()[0]!='waiting': time.sleep(0.05)\n"
+                       "aid='w1:approval:1'; h=c.execute('select action_hash from approvals').fetchone()[0]\n"
+                       "app.runner.decide(aid,'approved',owner.sign(app.op.dir,('approval',aid,'approved',h)))\ntime.sleep(20)",
+                       OPDESK_CRASH_AT="before:execute")
+            assert r.returncode == 77, r.stderr[-1500:]
+            assert db(tmp_path).execute("SELECT COUNT(*) FROM effects").fetchone()[0] == 0
+            r2 = driver(tmp_path, run_until("SELECT state FROM workflows WHERE workflow_id='w1'", "completed"))
+            assert "STATE completed" in r2.stdout, r2.stdout + r2.stderr[-1500:]
+            n = node_counts(tmp_path)
+            assert n["research"] == n["draft"] == n["policy"] == n["notify"] == 1 and n["execute"] == 1
+            assert db(tmp_path).execute("SELECT COUNT(*) FROM effects").fetchone()[0] == 1
+            return
+        r = driver(tmp_path, OPEN % start_args() + "app.runner.start('run-1','p1','w1',{})\ntime.sleep(20)",
+                   OPDESK_CRASH_AT=f"before:{crash_before}")
+        assert r.returncode == 77, r.stderr[-1500:]
+        assert set(node_counts(tmp_path)) == set(done)
+        r2 = driver(tmp_path, run_until("SELECT state FROM workflows WHERE workflow_id='w1'", "waiting"))
+        assert "STATE waiting" in r2.stdout, r2.stdout + r2.stderr[-1500:]
+        n = node_counts(tmp_path)
+&gt;       assert all(n[x] == 1 for x in ("research", "draft", "policy", "notify")), n
+E       AssertionError: {'draft': 1, 'notify': 2, 'policy': 2, 'research': 1, ...}
+E       assert False
+E        +  where False = all(&lt;generator object test_m1_04_kill_after_durable_nodes_resumes_without_repeating.&lt;locals&gt;.&lt;genexpr&gt; at 0x7f3e10359a40&gt;)
+
+tests/m1/test_m1_03_05_11_recovery.py:85: AssertionError</failure></testcase><testcase classname="tests.m1.test_m1_03_05_11_recovery" name="test_m1_04_kill_after_durable_nodes_resumes_without_repeating[notify-done1]" time="3.187"><failure message="AssertionError: {'draft': 1, 'notify': 2, 'policy': 1, 'research': 1, ...}&#10;assert False&#10; +  where False = all(&lt;generator object test_m1_04_kill_after_durable_nodes_resumes_without_repeating.&lt;locals&gt;.&lt;genexpr&gt; at 0x7f3e1053bb90&gt;)">tmp_path = PosixPath('/tmp/pytest-of-kenean/pytest-0/test_m1_04_kill_after_durable_1')
+crash_before = 'notify', done = ['research', 'draft', 'policy']
+
+    @pytest.mark.parametrize("crash_before,done", [("policy", ["research", "draft"]), ("notify", ["research", "draft", "policy"]),
+                                                   ("execute", None)])
+    def test_m1_04_kill_after_durable_nodes_resumes_without_repeating(tmp_path, crash_before, done):
+        if crash_before == "execute":
+            # reach waiting, approve in a new process, crash just before execute, then recover in a third process
+            r = driver(tmp_path, OPEN % start_args() + "app.runner.start('run-1','p1','w1',{})\n" +
+                       "c=app.op.conn\nwhile c.execute(\"select state from workflows\").fetchone()[0]!='waiting': time.sleep(0.05)\n"
+                       "aid='w1:approval:1'; h=c.execute('select action_hash from approvals').fetchone()[0]\n"
+                       "app.runner.decide(aid,'approved',owner.sign(app.op.dir,('approval',aid,'approved',h)))\ntime.sleep(20)",
+                       OPDESK_CRASH_AT="before:execute")
+            assert r.returncode == 77, r.stderr[-1500:]
+            assert db(tmp_path).execute("SELECT COUNT(*) FROM effects").fetchone()[0] == 0
+            r2 = driver(tmp_path, run_until("SELECT state FROM workflows WHERE workflow_id='w1'", "completed"))
+            assert "STATE completed" in r2.stdout, r2.stdout + r2.stderr[-1500:]
+            n = node_counts(tmp_path)
+            assert n["research"] == n["draft"] == n["policy"] == n["notify"] == 1 and n["execute"] == 1
+            assert db(tmp_path).execute("SELECT COUNT(*) FROM effects").fetchone()[0] == 1
+            return
+        r = driver(tmp_path, OPEN % start_args() + "app.runner.start('run-1','p1','w1',{})\ntime.sleep(20)",
+                   OPDESK_CRASH_AT=f"before:{crash_before}")
+        assert r.returncode == 77, r.stderr[-1500:]
+        assert set(node_counts(tmp_path)) == set(done)
+        r2 = driver(tmp_path, run_until("SELECT state FROM workflows WHERE workflow_id='w1'", "waiting"))
+        assert "STATE waiting" in r2.stdout, r2.stdout + r2.stderr[-1500:]
+        n = node_counts(tmp_path)
+&gt;       assert all(n[x] == 1 for x in ("research", "draft", "policy", "notify")), n
+E       AssertionError: {'draft': 1, 'notify': 2, 'policy': 1, 'research': 1, ...}
+E       assert False
+E        +  where False = all(&lt;generator object test_m1_04_kill_after_durable_nodes_resumes_without_repeating.&lt;locals&gt;.&lt;genexpr&gt; at 0x7f3e1053bb90&gt;)
+
+tests/m1/test_m1_03_05_11_recovery.py:85: AssertionError</failure></testcase><testcase classname="tests.m1.test_m1_03_05_11_recovery" name="test_m1_04_kill_after_durable_nodes_resumes_without_repeating[execute-None]" time="3.365"><failure message="assert (1 == 1 and 2 == 1)">tmp_path = PosixPath('/tmp/pytest-of-kenean/pytest-0/test_m1_04_kill_after_durable_2')
+crash_before = 'execute', done = None
+
+    @pytest.mark.parametrize("crash_before,done", [("policy", ["research", "draft"]), ("notify", ["research", "draft", "policy"]),
+                                                   ("execute", None)])
+    def test_m1_04_kill_after_durable_nodes_resumes_without_repeating(tmp_path, crash_before, done):
+        if crash_before == "execute":
+            # reach waiting, approve in a new process, crash just before execute, then recover in a third process
+            r = driver(tmp_path, OPEN % start_args() + "app.runner.start('run-1','p1','w1',{})\n" +
+                       "c=app.op.conn\nwhile c.execute(\"select state from workflows\").fetchone()[0]!='waiting': time.sleep(0.05)\n"
+                       "aid='w1:approval:1'; h=c.execute('select action_hash from approvals').fetchone()[0]\n"
+                       "app.runner.decide(aid,'approved',owner.sign(app.op.dir,('approval',aid,'approved',h)))\ntime.sleep(20)",
+                       OPDESK_CRASH_AT="before:execute")
+            assert r.returncode == 77, r.stderr[-1500:]
+            assert db(tmp_path).execute("SELECT COUNT(*) FROM effects").fetchone()[0] == 0
+            r2 = driver(tmp_path, run_until("SELECT state FROM workflows WHERE workflow_id='w1'", "completed"))
+            assert "STATE completed" in r2.stdout, r2.stdout + r2.stderr[-1500:]
+            n = node_counts(tmp_path)
+&gt;           assert n["research"] == n["draft"] == n["policy"] == n["notify"] == 1 and n["execute"] == 1
+E           assert (1 == 1 and 2 == 1)
+
+tests/m1/test_m1_03_05_11_recovery.py:75: AssertionError</failure></testcase><testcase classname="tests.m1.test_m1_03_05_11_recovery" name="test_m1_05_interrupt_then_kill_then_authenticated_decision" time="11.390" /><testcase classname="tests.m1.test_m1_03_05_11_recovery" name="test_m1_05_replayed_nonce_refused" time="2.001" /><testcase classname="tests.m1.test_m1_03_05_11_recovery" name="test_m1_11_kill_after_answer_commit_before_return[start_session-args0]" time="2.968" /><testcase classname="tests.m1.test_m1_03_05_11_recovery" name="test_m1_11_kill_after_answer_commit_before_return[deliver-args1]" time="4.239" /><testcase classname="tests.m1.test_m1_03_05_11_recovery" name="test_m1_11_kill_after_answer_commit_before_return[stop-args2]" time="4.256" /></testsuite></testsuites>

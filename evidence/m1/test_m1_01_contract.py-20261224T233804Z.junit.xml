@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="3" time="4.789" timestamp="2026-12-25T02:38:05.749059+03:00" hostname="kenean-ThinkPad-T14-Gen-2i"><testcase classname="tests.m1.test_m1_01_contract" name="test_official_client_lists_and_calls_all_five_tools" time="1.988"><failure message="AttributeError: 'CallToolResult' object has no attribute 'structuredContent'. Did you mean: 'structured_content'?">server = &lt;m1.helpers.Proc object at 0x73d3e346a510&gt;
+tmp_path = PosixPath('/tmp/pytest-of-kenean/pytest-0/test_official_client_lists_and0')
+
+    def test_official_client_lists_and_calls_all_five_tools(server, tmp_path):
+        calls = [("describe", {}), ("status", {}), ("start_session", start_args()),
+                 ("deliver", {"event_id": "ev-1", "kind": "tick", "virtual_now": "2026-01-05T09:00:00Z", "payload": {}}),
+                 ("deliver", {"event_id": "ev-2", "kind": "no.such.kind", "virtual_now": "2026-01-05T09:00:00Z", "payload": {}}),
+                 ("status", {}), ("stop", {"stop_id": "st-1", "reason": "test", "virtual_now": "2026-01-05T10:00:00Z"}),
+                 ("status", {})]
+        res = asyncio.run(_session_run(server.url, calls))
+        assert sorted(res[0][1]) == ["deliver", "describe", "start_session", "status", "stop"]
+&gt;       by = [(n, r.structuredContent, r.isError, dt) for n, r, dt in res[1:]]
+                  ^^^^^^^^^^^^^^^^^^^
+
+tests/m1/test_m1_01_contract.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = CallToolResult(meta=None, content=[TextContent(type='text', text='{"contract": "operator", "contract_version": "1", "n...stop', 'durable-inbox', 'background-jobs', 'restart-recovery', 'kill-switch']}, is_error=False, result_type='complete')
+item = 'structuredContent'
+
+    def __getattr__(self, item: str) -&gt; Any:
+        private_attributes = object.__getattribute__(self, '__private_attributes__')
+        if item in private_attributes:
+            attribute = private_attributes[item]
+            if hasattr(attribute, '__get__'):
+                return attribute.__get__(self, type(self))  # type: ignore
+    
+            try:
+                # Note: self.__pydantic_private__ cannot be None if self.__private_attributes__ has items
+                return self.__pydantic_private__[item]  # type: ignore
+            except KeyError as exc:
+                raise AttributeError(f'{type(self).__name__!r} object has no attribute {item!r}') from exc
+        else:
+            # `__pydantic_extra__` can fail to be set if the model is not yet fully initialized.
+            # See `BaseModel.__repr_args__` for more details
+            try:
+                pydantic_extra = object.__getattribute__(self, '__pydantic_extra__')
+            except AttributeError:
+                pydantic_extra = None
+    
+            if pydantic_extra and item in pydantic_extra:
+                return pydantic_extra[item]
+            else:
+                if hasattr(self.__class__, item):
+                    return super().__getattribute__(item)  # Raises AttributeError if appropriate
+                else:
+                    # this is the current error
+&gt;                   raise AttributeError(f'{type(self).__name__!r} object has no attribute {item!r}')
+E                   AttributeError: 'CallToolResult' object has no attribute 'structuredContent'. Did you mean: 'structured_content'?
+
+../micromamba/envs/operator/lib/python3.12/site-packages/pydantic/main.py:1110: AttributeError</failure></testcase><testcase classname="tests.m1.test_m1_01_contract" name="test_tool_input_schemas_require_contract_fields" time="1.501"><failure message="AttributeError(&quot;'Tool' object has no attribute 'inputSchema'&quot;) [single exception in ExceptionGroup]">+ Exception Group Traceback (most recent call last):
+  |   File "/home/kenean/trp2-week3-operator/tests/m1/test_m1_01_contract.py", line 68, in test_tool_input_schemas_require_contract_fields
+  |     sch = asyncio.run(go())
+  |           ^^^^^^^^^^^^^^^^^
+  |   File "/home/kenean/micromamba/envs/operator/lib/python3.12/asyncio/runners.py", line 195, in run
+  |     return runner.run(main)
+  |            ^^^^^^^^^^^^^^^^
+  |   File "/home/kenean/micromamba/envs/operator/lib/python3.12/asyncio/runners.py", line 118, in run
+  |     return self._loop.run_until_complete(task)
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/home/kenean/micromamba/envs/operator/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+  |     return future.result()
+  |            ^^^^^^^^^^^^^^^
+  |   File "/home/kenean/trp2-week3-operator/tests/m1/test_m1_01_contract.py", line 64, in go
+  |     async with streamable_http_client(server.url) as st:
+  |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/home/kenean/micromamba/envs/operator/lib/python3.12/contextlib.py", line 231, in __aexit__
+  |     await self.gen.athrow(value)
+  |   File "/home/kenean/micromamba/envs/operator/lib/python3.12/site-packages/mcp/client/streamable_http.py", line 904, in streamable_http_client
+  |     anyio.create_task_group() as tg,
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/home/kenean/micromamba/envs/operator/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 871, in __aexit__
+  |     raise BaseExceptionGroup(
+  | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+  +-+---------------- 1 ----------------
+    | Exception Group Traceback (most recent call last):
+    |   File "/home/kenean/trp2-week3-operator/tests/m1/test_m1_01_contract.py", line 65, in go
+    |     async with ClientSession(st[0], st[1]) as s:
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/kenean/micromamba/envs/operator/lib/python3.12/site-packages/mcp/client/session.py", line 537, in __aexit__
+    |     result = await self._task_group.__aexit__(exc_type, exc_val, exc_tb)
+    |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/kenean/micromamba/envs/operator/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 871, in __aexit__
+    |     raise BaseExceptionGroup(
+    | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+    +-+---------------- 1 ----------------
+      | Traceback (most recent call last):
+      |   File "/home/kenean/trp2-week3-operator/tests/m1/test_m1_01_contract.py", line 67, in go
+      |     return {t.name: t.inputSchema for t in (await s.list_tools()).tools}
+      |                     ^^^^^^^^^^^^^
+      |   File "/home/kenean/micromamba/envs/operator/lib/python3.12/site-packages/pydantic/main.py", line 1110, in __getattr__
+      |     raise AttributeError(f'{type(self).__name__!r} object has no attribute {item!r}')
+      | AttributeError: 'Tool' object has no attribute 'inputSchema'. Did you mean: 'input_schema'?
+      +------------------------------------</failure></testcase><testcase classname="tests.m1.test_m1_01_contract" name="test_summary_is_clipped_to_2000_chars" time="0.008" /></testsuite></testsuites>

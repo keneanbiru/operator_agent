@@ -16,3 +16,5 @@ interim/packages/
 # secrets never live here; belt and braces
 *.env
 auth.json
+# runtime data folder (databases, private files)
+data/

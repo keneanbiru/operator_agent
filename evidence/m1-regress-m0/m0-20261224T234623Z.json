@@ -1,0 +1,558 @@
+{
+ "milestone": "m1-regress-m0",
+ "suite": "m0",
+ "command": "/home/kenean/micromamba/envs/operator/bin/python -m pytest tests/m0 -m not install --junitxml=/home/kenean/trp2-week3-operator/evidence/m1-regress-m0/m0-20261224T234623Z.junit.xml -q -p no:cacheprovider",
+ "started_utc": "2026-12-24T23:46:24+00:00",
+ "finished_utc": "2026-12-24T23:46:36+00:00",
+ "elapsed_s": 12.16,
+ "exit_code": 1,
+ "git_commit": "10d806b7f1190d001ed79508805820666f94285e",
+ "git_dirty_before_run": true,
+ "python": "3.12.16",
+ "mode": "UNIT_TEST",
+ "network": "none: bwrap --unshare-net (tools/netjail.sh)",
+ "jail": "evaluator (netjail)",
+ "counts": {
+  "passed": 88,
+  "failed": 1,
+  "error": 0,
+  "skipped": 0
+ },
+ "tests": [
+  {
+   "id": "tests.m0.test_m0_01_inventory::test_week2_reference_is_ffb229d_and_clean",
+   "outcome": "passed",
+   "seconds": 0.925,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_01_inventory::test_other_week2_copy_has_no_commits",
+   "outcome": "passed",
+   "seconds": 0.929,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_01_inventory::test_router_head",
+   "outcome": "passed",
+   "seconds": 0.929,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_01_inventory::test_environment_is_isolated_py312",
+   "outcome": "passed",
+   "seconds": 0.928,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_01_inventory::test_submitted_scenarios_match_frozen_baseline",
+   "outcome": "passed",
+   "seconds": 0.983,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_01_inventory::test_interim_world_component_count_recorded_as_observed",
+   "outcome": "passed",
+   "seconds": 0.927,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_01_inventory::test_inventory_contains_no_secret_values",
+   "outcome": "passed",
+   "seconds": 0.933,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_02_backup::test_backup_then_restore_matches_every_file",
+   "outcome": "passed",
+   "seconds": 0.034,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_02_backup::test_bundle_restores_commit_history",
+   "outcome": "passed",
+   "seconds": 0.046,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_02_backup::test_tampered_backup_is_detected[changed]",
+   "outcome": "passed",
+   "seconds": 0.033,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_02_backup::test_tampered_backup_is_detected[missing]",
+   "outcome": "passed",
+   "seconds": 0.032,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_02_backup::test_tampered_backup_is_detected[extra]",
+   "outcome": "passed",
+   "seconds": 0.033,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_02_backup::test_original_repositories_unchanged_since_m0_baseline",
+   "outcome": "passed",
+   "seconds": 0.428,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_03_traceability::test_every_brief_phrase_is_real",
+   "outcome": "passed",
+   "seconds": 0.002,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_03_traceability::test_brief_ids_unique_and_contiguous",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_03_traceability::test_every_requirement_has_tests_or_blocker",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_03_traceability::test_all_referenced_tests_exist_in_plan",
+   "outcome": "passed",
+   "seconds": 0.003,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_03_traceability::test_all_decisions_exist_in_plan",
+   "outcome": "passed",
+   "seconds": 0.005,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_03_traceability::test_feedback_f1_to_f31_all_mapped",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_03_traceability::test_contract_requirements_cover_five_tools",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_03_traceability::test_rubric_rows_all_traced",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_03_traceability::test_five_interim_scenarios_recorded_by_real_id",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_04_environment::test_python_312",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_04_environment::test_installed_versions_equal_pins_and_lockfile",
+   "outcome": "passed",
+   "seconds": 0.007,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_04_environment::test_lockfile_has_only_name_version_pins",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_04_environment::test_lockfile_matches_environment_exactly",
+   "outcome": "passed",
+   "seconds": 0.062,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_04_environment::test_imports",
+   "outcome": "passed",
+   "seconds": 1.567,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_04_environment::test_api_signatures_we_depend_on",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_04_environment::test_sqlite_sync_durability_interrupt_resume_across_new_saver",
+   "outcome": "passed",
+   "seconds": 0.02,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_04_environment::test_delete_thread_removes_rows_and_other_threads_survive",
+   "outcome": "passed",
+   "seconds": 0.015,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_04_environment::test_prune_not_available_on_sqlite",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_05_product_claims::test_every_evidence_path_exists_at_pinned_commit",
+   "outcome": "passed",
+   "seconds": 0.087,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_05_product_claims::test_usable_claims_have_evidence_and_disabled_have_reasons",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_05_product_claims::test_known_unsupported_claims_are_disabled",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_05_product_claims::test_claims_match_week2_claims_file_numbering",
+   "outcome": "passed",
+   "seconds": 0.004,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_05_product_claims::test_prerequisites_recorded_match_this_machine",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_06_safety_and_skeleton::test_default_mode_is_unit_test_and_live_write_refused",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_06_safety_and_skeleton::test_live_write_refused_unless_both_settings[LOCAL_SIM-None]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_06_safety_and_skeleton::test_live_write_refused_unless_both_settings[LOCAL_SIM-I_HAVE_USER_APPROVAL]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_06_safety_and_skeleton::test_live_write_refused_unless_both_settings[SIM_HOURS-None]",
+   "outcome": "passed",
+   "seconds": 0.002,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_06_safety_and_skeleton::test_live_write_refused_unless_both_settings[SIM_HOURS-yes]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_06_safety_and_skeleton::test_live_write_refused_unless_both_settings[garbage-I_HAVE_USER_APPROVAL]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_06_safety_and_skeleton::test_live_write_refused_unless_both_settings[-I_HAVE_USER_APPROVAL]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_06_safety_and_skeleton::test_live_write_allowed_only_with_explicit_approval",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_06_safety_and_skeleton::test_unknown_mode_falls_back_to_unit_test",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_06_safety_and_skeleton::test_outbound_connect_blocked",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_06_safety_and_skeleton::test_dns_blocked_for_sim_hours",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_06_safety_and_skeleton::test_httpx_to_live_world_blocked",
+   "outcome": "passed",
+   "seconds": 0.055,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_06_safety_and_skeleton::test_loopback_still_works",
+   "outcome": "passed",
+   "seconds": 0.002,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_06_safety_and_skeleton::test_secret_scan_loads_real_values",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_06_safety_and_skeleton::test_repository_and_evidence_free_of_secrets",
+   "outcome": "failed",
+   "seconds": 0.034,
+   "message": "AssertionError: [('/home/kenean/trp2-week3-operator/tests/m1/test_m1_08_transport.py', 'key-shaped text (webhook_secret)')]\nassert (8 > 0 and [('/home/kene...ook_secret)')] == []\n  \n  Left contains one more item: ('/home/kenean/trp2-week3-operator/tests/m1/test_m1_08_transport.py', 'key-shaped text (webhook_secret)')\n  Use -v to get more diff)"
+  },
+  {
+   "id": "tests.m0.test_m0_06_safety_and_skeleton::test_planted_key_shape_detected",
+   "outcome": "passed",
+   "seconds": 0.002,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_06_safety_and_skeleton::test_planted_real_value_detected",
+   "outcome": "passed",
+   "seconds": 0.002,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_06_safety_and_skeleton::test_required_artifacts_exist_and_are_committed",
+   "outcome": "passed",
+   "seconds": 0.004,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_06_safety_and_skeleton::test_skeletons_do_not_pretend_to_be_results",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_06_safety_and_skeleton::test_issue_register_has_open_items_with_gates",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_06_safety_and_skeleton::test_no_secrets_or_sealed_halves_tracked",
+   "outcome": "passed",
+   "seconds": 0.004,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_06_safety_and_skeleton::test_no_evaluation_or_course_files_anywhere_in_working_tree",
+   "outcome": "passed",
+   "seconds": 0.03,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_07_network_isolation::test_running_inside_own_network_namespace",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_07_network_isolation::test_only_loopback_interface_and_no_routes",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_07_network_isolation::test_subprocess_without_inprocess_patch_cannot_connect",
+   "outcome": "passed",
+   "seconds": 0.04,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_07_network_isolation::test_subprocess_dns_fails",
+   "outcome": "passed",
+   "seconds": 0.046,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_07_network_isolation::test_curl_subprocess_cannot_reach_sim_hours",
+   "outcome": "passed",
+   "seconds": 0.012,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_07_network_isolation::test_week2_baseline_logs_show_jail",
+   "outcome": "passed",
+   "seconds": 0.002,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_08_evaluator_isolation::test_fixture_root_is_outside_repository",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_08_evaluator_isolation::test_all_fixtures_present_with_pinned_hashes",
+   "outcome": "passed",
+   "seconds": 0.025,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_08_evaluator_isolation::test_tampered_or_missing_fixture_is_refused",
+   "outcome": "passed",
+   "seconds": 0.014,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_08_evaluator_isolation::test_no_repository_file_equals_or_quotes_a_sealed_file",
+   "outcome": "passed",
+   "seconds": 0.161,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_08_evaluator_isolation::test_runtime_package_has_no_route_to_fixtures",
+   "outcome": "passed",
+   "seconds": 0.005,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_08_evaluator_isolation::test_runtime_package_reads_files_only_through_runtime_open",
+   "outcome": "passed",
+   "seconds": 0.008,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_08_evaluator_isolation::test_runtime_open_allows_normal_market_file",
+   "outcome": "passed",
+   "seconds": 0.003,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_08_evaluator_isolation::test_runtime_open_refuses[sealed_name_in_allowed_root]",
+   "outcome": "passed",
+   "seconds": 0.002,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_08_evaluator_isolation::test_runtime_open_refuses[fixture_path]",
+   "outcome": "passed",
+   "seconds": 0.002,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_08_evaluator_isolation::test_runtime_open_refuses[symlink_to_fixture]",
+   "outcome": "passed",
+   "seconds": 0.002,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_08_evaluator_isolation::test_runtime_open_refuses[dotdot_traversal]",
+   "outcome": "passed",
+   "seconds": 0.002,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_08_evaluator_isolation::test_runtime_open_refuses[outside_roots]",
+   "outcome": "passed",
+   "seconds": 0.002,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_08_evaluator_isolation::test_runtime_open_refuses[write_mode]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_08_evaluator_isolation::test_fixture_area_refused_even_if_configured_as_runtime_data_dir",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_08_evaluator_isolation::test_evaluator_jail_can_read_fixtures_positive_control",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_09_notes_and_brief::test_missing_sections_recomputed_from_the_brief_itself",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_09_notes_and_brief::test_truncation_recorded_matches_brief_end",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_09_notes_and_brief::test_blocker_is_open_in_issue_register",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_09_notes_and_brief::test_every_quote_is_exact_text_of_the_notes",
+   "outcome": "passed",
+   "seconds": 0.003,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_09_notes_and_brief::test_ids_unique_contiguous_and_every_section_covered",
+   "outcome": "passed",
+   "seconds": 0.002,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_09_notes_and_brief::test_statuses_valid_and_tests_exist_in_plan",
+   "outcome": "passed",
+   "seconds": 0.003,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_09_notes_and_brief::test_done_m0_rows_only_cite_m0_tests",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_09_notes_and_brief::test_missing_items_are_in_issue_register",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_09_notes_and_brief::test_summary_counts_are_computed_not_typed",
+   "outcome": "passed",
+   "seconds": 0.003,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_09_notes_and_brief::test_conditions_c1_to_c8_compared",
+   "outcome": "passed",
+   "seconds": 0.002,
+   "message": null
+  }
+ ],
+ "junit": "evidence/m1-regress-m0/m0-20261224T234623Z.junit.xml"
+}

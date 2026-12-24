@@ -24,6 +24,11 @@ SHAPES = {
     "webhook_secret": re.compile(rb"whsec_[A-Za-z0-9+/=]{20,}"),
     "private_key": re.compile(rb"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
 }
+# Exact public values that are NOT secrets, each with its source. Only these exact byte strings are excused; any other
+# match of the same shape is still a finding (tested in tests/m1/test_m1_13_trace_context.py).
+PUBLIC_EXAMPLES = {
+    b"whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw": "Standard Webhooks / Svix documentation example secret (signing test vector)",
+}
 MIN_LEN = 12  # shorter values are not treated as secrets (avoid matching ordinary words)
 
 
@@ -57,7 +62,7 @@ def scan(folder):
                 if v in data:
                     findings.append((str(p), f"real value of {name}"))
             for name, rx in SHAPES.items():
-                if rx.search(data):
+                if any(m.group(0) not in PUBLIC_EXAMPLES for m in rx.finditer(data)):
                     findings.append((str(p), f"key-shaped text ({name})"))
     return findings, len(values)
 
