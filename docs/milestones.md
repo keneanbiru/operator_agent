@@ -75,3 +75,4 @@ results. The new lockfile regression test fails on the old lockfile.
 - Git: local commits f799232 → f263611 → ac6f22d, plus the evidence commit below (not pushed).
 - Backup: see the final line (written after `tools/backup.py make m0` and `verify`).
 - Pre-M0 backup: ~/backups/trp2-week3-operator/pre-M0-20261224T183713.tar.gz (restore verified).
+- **M0 backup (verified):** ~/backups/trp2-week3-operator/m0-20261224T185946.tar.gz (168 files, every hash re-checked after extraction: ok) + .manifest.json + .bundle (clones to ece36ac).
