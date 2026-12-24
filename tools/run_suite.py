@@ -32,6 +32,9 @@ def main():
     outdir.mkdir(parents=True, exist_ok=True)
     junit = outdir / f"{suite}-{stamp}.junit.xml"
     cmd = [sys.executable, "-m", "pytest", *args, f"--junitxml={junit}", "-q", "-p", "no:cacheprovider"]
+    # commit and dirty flag are captured BEFORE the run: the run writes its own evidence files, which would
+    # otherwise always make the tree look dirty (M0 failure 2)
+    commit, dirty = git("rev-parse", "HEAD"), bool(git("status", "--short"))
     started = datetime.now(timezone.utc)
     t0 = time.monotonic()
     proc = subprocess.run(cmd, cwd=ROOT)
@@ -51,8 +54,8 @@ def main():
     summary = {"milestone": milestone, "suite": suite, "command": " ".join(cmd[1:]),
                "started_utc": started.isoformat(timespec="seconds"),
                "finished_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-               "elapsed_s": elapsed, "exit_code": proc.returncode, "git_commit": git("rev-parse", "HEAD"),
-               "git_dirty": bool(git("status", "--short")), "python": sys.version.split()[0],
+               "elapsed_s": elapsed, "exit_code": proc.returncode, "git_commit": commit,
+               "git_dirty_before_run": dirty, "python": sys.version.split()[0],
                "mode": os.environ.get("OPDESK_MODE", "UNIT_TEST"), "counts": counts, "tests": tests,
                "junit": str(junit.relative_to(ROOT))}
     (outdir / f"{suite}-{stamp}.json").write_text(json.dumps(summary, indent=1) + "\n")
