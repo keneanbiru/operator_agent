@@ -76,3 +76,57 @@ results. The new lockfile regression test fails on the old lockfile.
 - Backup: see the final line (written after `tools/backup.py make m0` and `verify`).
 - Pre-M0 backup: ~/backups/trp2-week3-operator/pre-M0-20261224T183713.tar.gz (restore verified).
 - **M0 backup (verified):** ~/backups/trp2-week3-operator/m0-20261224T185946.tar.gz (168 files, every hash re-checked after extraction: ok) + .manifest.json + .bundle (clones to ece36ac).
+
+## M0 corrections (requested by the user 24 Dec; done 24 Dec 19:03 to 19:25 and 25 Dec 02:17 to 02:50 EAT)
+
+Paused 19:25 to 02:17 at the user's request (status saved in commit 32fc3a7).
+
+| # | Correction | What was done | Verified by |
+|---|---|---|---|
+| 1 | Course documents and sealed/rubric files kept outside the repo; evaluator isolation | 66 files moved to ~/trp2-week3-fixtures (mode 700), each byte-identical to the pre-move backup. fixtures/MANIFEST.json holds sha256, size and origin. Loader tools/fixtures.py checks the hash on every read. docs/fixtures.md explains loading. Runtime guard src/opdesk/paths.py. OS jail tools/runtime_jail.sh hides the fixture root | test_m0_08 (14 tests: hashes, tampering, content scan of the repo against more than 100 sealed lines, no fixture route in src, no direct file reads in src, 6 refusal cases, data-dir misconfiguration, positive control). tests/m0_runtime (69 tests, inside the runtime jail: all 66 files unreadable). test_m0_06 working-tree check |
+| 2 | Incomplete brief as an explicit blocker | OI-01 marked BLOCKER. docs/traceability.yaml `coverage_blockers`: missing **Appendix A: Agents, owners and products as schema records** and **References**; **Cost and claims** row cut off; per-submission pages and the contract page not held | test_m0_09 recomputes the missing sections from the brief's own contents list and checks the truncation |
+| 3 | Network isolation: mechanism and scope | Mechanism: **bwrap --unshare-net** (tools/netjail.sh), its own network namespace with loopback only. Scope: **all Week 3 tests** (every suite runs in it; conftest fails any non-install test outside it) **and the legacy Week 2 tests** (rerun inside it). Only exception: the clean-install test (PyPI). The in-process socket patch is documented as defence in depth only (it does not cover subprocesses) | test_m0_07 (namespace differs from the host's, only `lo`, no routes, subprocess connect gives ENETUNREACH, subprocess DNS fails, curl to Sim Hours fails, Week 2 logs show the jail) |
+| 4 | Week 2 failure kept in the issue register | OI-15: cause, confirmation (19/19 with both fixes in a scratch copy), impact. Rerun inside the jail gives the same result | evidence/m0/week2-baseline-netjail/, week2-rootcause-netjail/, week2-baseline/SUMMARY.md |
+| 5 | WEEK3_MAIN_NOTES.md compared with V3.1 + C1–C8 | docs/notes-coverage.md: 89 items, each quoting the notes exactly. Result: DONE-M0 6, PLANNED 61, SUPERSEDED 8, RESOLVED-DEFAULT 4, UNRESOLVED 4, MISSING 4 (N11, N39, N49, N81, in OI-17), BLOCKED 2. C1–C8 compared | test_m0_09 (quotes exact against the hash-pinned notes, test IDs exist in the plan, every section 1–14 covered, counts computed, MISSING items in the register) |
+| 6 | Tests and reruns | All six M0 criteria rerun (below); deliberate breaks rerun | — |
+| 7 | Docs updated | traceability.yaml, open-issues (OI-01 blocker; OI-03/04 resolved; OI-15 to OI-18 new), decisions (I-08 and I-10 revised, I-12 new), runbook, README, fixtures.md | test_m0_03/06/09 |
+
+### Final M0 test results (commit 41a6573, clean tree before each run)
+| Suite | Jail | Result | Evidence |
+|---|---|---|---|
+| tests/m0 (not install) | evaluator netjail | **89 passed, 0 failed** | evidence/m0/m0-20261224T232814Z.json |
+| tests/m0_runtime | runtime jail (fixtures hidden, no network) | **69 passed, 0 failed** | evidence/m0/m0_runtime-20261224T232826Z.json |
+| clean install from lockfile | none (PyPI download) | **1 passed** | evidence/m0/test_m0_04_environment.py-20261224T232828Z.json |
+| interim regression, working set | evaluator | 0 FAIL, 0 REVIEW | evidence/m0/interim-regress-scenarios.log |
+| interim regression, submitted-2 (official baseline) | evaluator | **3 FAIL** (same-follow-up-twice 1.0.5; checks added later for 1.0.6) | evidence/m0/interim-regress-scenarios.submitted-2.log; OI-18 |
+| Week 2 offline tests (scratch copy) | netjail | 4 pass; run_prepared 0/4 (pre-existing, OI-15) | evidence/m0/week2-baseline-netjail/ |
+
+**Deliberate breaks (corrections):** 11 breaks, each caught by its test: sealed file put back, sealed text pasted into
+a doc, fixture refusal removed, a runtime module opening a file directly, a runtime import of fixtures, a notes quote
+altered, a typed count, a stale blocker list, a MISSING item dropped from the register, tests run outside the jail, the
+runtime suite run in the evaluator jail. Two of my own break scripts were faulty at first (N81 appears twice; a quoted
+argument list ran no tests). Both were corrected and rerun: caught (1 failed) and clean control (88 passed).
+
+**Problems found during corrections (root causes):**
+1. bwrap cannot start a namespace inside another one on this kernel, so the runtime-jail check moved into its own suite
+   started directly in the runtime jail.
+2. Summary counts in notes-coverage.md were typed by hand and wrong (caught by the test). Now computed.
+3. The dirty flag counted evidence files from earlier suites in the same milestone. `evidence/` is now excluded.
+4. The Week 2 jail rerun was interrupted by the session pause (no run_prepared log). Rerun in full.
+
+### M0 acceptance status
+| Criterion | Status | Note |
+|---|---|---|
+| M0-01 inventory | **PASS** | facts confirmed; trp2-week2-harness has no commits (corrected fact) |
+| M0-02 backup/restore, originals unchanged | **PASS** | |
+| M0-03 requirements traced | **PASS for the text held; full coverage BLOCKED (OI-01)** | Appendix A and References missing; Cost and claims row cut off |
+| M0-04 clean reproducible install | **PASS** | |
+| M0-05 product claim evidence | **PASS** | router audit test cannot run (Pi missing, OI-11); claim stays limited |
+| M0-06 no live writes, no secrets, register and skeleton committed | **PASS** | |
+
+**Time:** 18:36 to 19:00 (first pass) + 19:03 to 19:25 + 02:17 to 02:50 (corrections) = about 1 h 20 min.
+**Cost:** $0.00. No model calls in M0 or its corrections. OpenRouter key usage was unchanged at the last check (18:59 EAT).
+
+### M0 VERDICT: **PASS (local gate L0), with one explicit blocker**
+The local gate is met under plan L0, which says a missing brief "blocks claiming rubric coverage, but contract-only work
+may proceed with explicit scope". Full assignment-requirements coverage is **BLOCKED** by OI-01 and is not claimed.

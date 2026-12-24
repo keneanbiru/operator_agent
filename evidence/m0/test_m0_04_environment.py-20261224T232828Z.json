@@ -1,0 +1,30 @@
+{
+ "milestone": "m0",
+ "suite": "test_m0_04_environment.py",
+ "command": "-m pytest tests/m0/test_m0_04_environment.py -m install --junitxml=/home/kenean/trp2-week3-operator/evidence/m0/test_m0_04_environment.py-20261224T232828Z.junit.xml -q -p no:cacheprovider",
+ "started_utc": "2026-12-24T23:28:28+00:00",
+ "finished_utc": "2026-12-24T23:29:08+00:00",
+ "elapsed_s": 40.57,
+ "exit_code": 0,
+ "git_commit": "41a6573ff735d6d258c400bb1ff51b5abde75fa2",
+ "git_dirty_before_run": false,
+ "python": "3.12.16",
+ "mode": "UNIT_TEST",
+ "network": "allowed (install suite only)",
+ "jail": "none",
+ "counts": {
+  "passed": 1,
+  "failed": 0,
+  "error": 0,
+  "skipped": 0
+ },
+ "tests": [
+  {
+   "id": "tests.m0.test_m0_04_environment::test_clean_install_from_lockfile_in_fresh_venv",
+   "outcome": "passed",
+   "seconds": 38.912,
+   "message": null
+  }
+ ],
+ "junit": "evidence/m0/test_m0_04_environment.py-20261224T232828Z.junit.xml"
+}
