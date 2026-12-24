@@ -27,10 +27,19 @@ def test_installed_versions_equal_pins_and_lockfile():
         assert lk[name.lower()] == ver
 
 
+def test_lockfile_has_only_name_version_pins():
+    """Regression (M0 failure 1): `pip freeze` wrote `packaging @ file:///home/conda/feedstock_root/...`, a conda
+    build path that exists on no other machine, so a clean install failed. Every line must be name==version."""
+    lines = [l for l in (ROOT / "requirements.lock").read_text().splitlines() if l.strip()]
+    bad = [l for l in lines if "==" not in l or "@" in l or "://" in l]
+    assert bad == []
+
+
 def test_lockfile_matches_environment_exactly():
     installed = {d.metadata["Name"].lower(): d.version for d in metadata.distributions()}
     lk = {k.lower(): v for k, v in lock().items()}
     assert {k: installed.get(k) for k in lk} == lk
+    assert set(installed) <= set(lk), f"installed but not locked: {sorted(set(installed) - set(lk))}"
 
 
 def test_imports():

@@ -9,7 +9,7 @@ Labels: VERIFIED (observed), ASSUMPTION, UNKNOWN.
 | ID | Decision | Why / evidence | Alternatives considered |
 |---|---|---|---|
 | I-01 | Package name `opdesk` (src/opdesk) | `operator` is a Python standard-library module; shadowing it breaks imports | `operator_agent` (longer) |
-| I-02 | Environment: micromamba env `operator`, Python 3.12.16 (conda-forge), packages from `requirements.lock` (pip freeze) | Plan decision 15/§13; Python 3.12 is the version RESEARCH.md tested on 23 Dec. VERIFIED by tests/m0/test_environment.py | `.venv` only (no pinned interpreter) |
+| I-02 | Environment: micromamba env `operator`, Python 3.12.16 (conda-forge), packages from `requirements.lock` (`pip list --format=freeze`, NOT `pip freeze`: see M0 failure 1) | Plan decision 15/§13; Python 3.12 is the version RESEARCH.md tested on 23 Dec. VERIFIED by tests/m0/test_environment.py | `.venv` only (no pinned interpreter) |
 | I-03 | Pinned: langgraph 1.3.6, langgraph-checkpoint 4.4.2, langgraph-checkpoint-sqlite 3.2.0, mcp 2.4.1, httpx 0.29.0, PyYAML 6.0.5, jsonschema 4.26.0, pytest 9.2.0, pytest-timeout 2.4.0 | Versions actually installed 24 Dec (requirements.lock); API behaviour checked by M0-04 smoke tests | — |
 | I-04 | Model calls will use plain HTTPS to OpenAI-compatible endpoints via httpx (no provider SDK) | Same three providers expose OpenAI-compatible APIs (Week 2 config.toml base_url values); one code path, fewer dependencies (C6) | provider SDKs |
 | I-05 | `mcp` SDK installed for its client, to test our server against a real MCP client (M1-01) | Plan M1-01 "actual local MCP client" | own JSON-RPC client only (as Week 2) |

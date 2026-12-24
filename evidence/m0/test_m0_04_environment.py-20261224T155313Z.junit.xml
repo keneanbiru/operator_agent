@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="3.553" timestamp="2026-12-24T18:53:14.291525+03:00" hostname="kenean-ThinkPad-T14-Gen-2i"><testcase classname="tests.m0.test_m0_04_environment" name="test_clean_install_from_lockfile_in_fresh_venv" time="3.495"><failure message="AssertionError: ERROR: Could not install packages due to an OSError: [Errno 2] No such file or directory: '/home/conda/feedstock_root/build_artifacts/bld/rattler-build_packaging_hc364b38_1795582404/work'&#10;  &#10;  &#10;  [notice] A new release of pip is available: 25.0.1 -&gt; 26.3.1&#10;  [notice] To update, run: /tmp/pytest-of-kenean/pytest-1/test_clean_install_from_lockfi0/venv/bin/python -m pip install --upgrade pip&#10;  &#10;assert 1 == 0&#10;[+1 more line; full report in element text]">tmp_path = PosixPath('/tmp/pytest-of-kenean/pytest-1/test_clean_install_from_lockfi0')
+
+    @pytest.mark.install
+    @pytest.mark.slow
+    def test_clean_install_from_lockfile_in_fresh_venv(tmp_path):
+        """Reproducibility: a brand-new venv built from this interpreter installs requirements.lock and passes the
+        import smoke test. Downloads from PyPI (read-only); runs in a subprocess so the test's network block
+        does not apply to pip."""
+        env_dir = tmp_path / "venv"
+        venv.create(env_dir, with_pip=True, clear=True)
+        py = env_dir / "bin" / "python"
+        r = subprocess.run([str(py), "-m", "pip", "install", "-q", "-r", str(ROOT / "requirements.lock")],
+                           capture_output=True, text=True, timeout=600)
+&gt;       assert r.returncode == 0, r.stderr[-2000:]
+E       AssertionError: ERROR: Could not install packages due to an OSError: [Errno 2] No such file or directory: '/home/conda/feedstock_root/build_artifacts/bld/rattler-build_packaging_hc364b38_1795582404/work'
+E         
+E         
+E         [notice] A new release of pip is available: 25.0.1 -&gt; 26.3.1
+E         [notice] To update, run: /tmp/pytest-of-kenean/pytest-1/test_clean_install_from_lockfi0/venv/bin/python -m pip install --upgrade pip
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/tmp/pytest-of-kenean/pytest-1/test_clean_install_from_lockfi0/venv/bin/python', '-m', 'pip', ...e, run: /tmp/pytest-of-kenean/pytest-1/test_clean_install_from_lockfi0/venv/bin/python -m pip install --upgrade pip\n").returncode
+
+tests/m0/test_m0_04_environment.py:132: AssertionError</failure></testcase></testsuite></testsuites>

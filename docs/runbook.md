@@ -17,3 +17,4 @@ All commands from the repository root. Environment variables are named, never th
 Modes: `OPDESK_MODE` = UNIT_TEST (default) | LOCAL_SIM | SIM_HOURS. Live writes also need
 `OPDESK_LIVE_WRITES=I_HAVE_USER_APPROVAL`, set only by the user for an approved live run.
 Keys stay in ~/.config/copperline/*.env and are loaded only into a subshell.
+| Regenerate lockfile | `micromamba run -n operator python -m pip list --format=freeze > requirements.lock` (not `pip freeze`) |

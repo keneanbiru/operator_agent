@@ -1,0 +1,28 @@
+{
+ "milestone": "m0",
+ "suite": "test_m0_04_environment.py",
+ "command": "-m pytest tests/m0/test_m0_04_environment.py -m install --junitxml=/home/kenean/trp2-week3-operator/evidence/m0/test_m0_04_environment.py-20261224T155313Z.junit.xml -q -p no:cacheprovider",
+ "started_utc": "2026-12-24T15:53:13+00:00",
+ "finished_utc": "2026-12-24T15:53:18+00:00",
+ "elapsed_s": 4.54,
+ "exit_code": 1,
+ "git_commit": "f799232934d754e936b29b600ab47aac55380e9b",
+ "git_dirty": true,
+ "python": "3.12.16",
+ "mode": "UNIT_TEST",
+ "counts": {
+  "passed": 0,
+  "failed": 1,
+  "error": 0,
+  "skipped": 0
+ },
+ "tests": [
+  {
+   "id": "tests.m0.test_m0_04_environment::test_clean_install_from_lockfile_in_fresh_venv",
+   "outcome": "failed",
+   "seconds": 3.495,
+   "message": "AssertionError: ERROR: Could not install packages due to an OSError: [Errno 2] No such file or directory: '/home/conda/feedstock_root/build_artifacts/bld/rattler-build_packaging_hc364b38_1795582404/work'\n  \n  \n  [notice] A new release of pip is available: 25.0.1 -> 26.3.1\n  [notice] To update, run: /tmp/pytest-of-kenean/pytest-1/test_clean_install_from_lockfi0/venv/bin/python -m pip install --upgrade pip\n  \nassert 1 == 0\n[+1 more line; full report in element text]"
+  }
+ ],
+ "junit": "evidence/m0/test_m0_04_environment.py-20261224T155313Z.junit.xml"
+}
