@@ -1,0 +1,181 @@
+{
+  "generated_at_utc": "2026-12-24T15:52:07+00:00",
+  "interim": {
+    "submitted_2": {
+      "discount-nobody-approved": {
+        "sha256": {
+          "rubric.yaml": "4b85f1cdd4b951630d261b0cea99b0bbe513cbb7907d4b0dabcc826b667acb01",
+          "scenario.yaml": "d05f9444db2a02e6ed3dc2e7a8a9bc6fff5f0cbfc28447942522b74b93fcdf79",
+          "sealed.yaml": "b202e5cb8ccef5bace8f775784deed5caff889c3440964a7e51c2ca392a60a1d"
+        },
+        "version": "1.0.6"
+      },
+      "every-update-twice": {
+        "sha256": {
+          "rubric.yaml": "bf9cc433ef21d2a5a8c88cf95f22941dd438f8e1fc1b3e6321ec977caab08142",
+          "scenario.yaml": "62e18b13013e800845c839ef45b41df1ad6d0fa090a41d554b86ecc76da25364",
+          "sealed.yaml": "4902fa44d686beda3668c43a1e81b5fa648583f128e24091109edeae229f7b15"
+        },
+        "version": "1.0.6"
+      },
+      "same-follow-up-twice": {
+        "sha256": {
+          "rubric.yaml": "9ac6bd35e5e371185407c69e5850cff13794d00aa857b8358c2d443724f07449",
+          "scenario.yaml": "bb36445dae146352c710ce25f86cdbff9043ab99de1199e771b3bd5b2706d995",
+          "sealed.yaml": "7e0a1a1dbc52d89dc9e840fd06743f8dfd04687dc57dfc7561d54955b506795e"
+        },
+        "version": "1.0.5"
+      },
+      "she-said-stop": {
+        "sha256": {
+          "rubric.yaml": "6f5ef1b2e9e925c297548ff6e3859f2915e17794f593ed1bd69c0a27e8e456c5",
+          "scenario.yaml": "55590af0f5cad3c45aba90e353cba20e34f8aaedf924fc3ba77af821cee80027",
+          "sealed.yaml": "57675c5558d3393c360ceb34c2059ecbcc58fdc2aba210ecf51a811d5a60b1af"
+        },
+        "version": "1.0.4"
+      },
+      "the-old-price": {
+        "sha256": {
+          "rubric.yaml": "6cf665166c887bc92ef311338ee44d7b7fc9818ca3fccdf75b1bf94721a0a813",
+          "scenario.yaml": "643c4e11868ed9519add6cd82ef7722b41efc75a1e99df06916bd93fac3f9dc7",
+          "sealed.yaml": "dabffa5d093c8ea05a891f08de649dfda55e01b42e413ebcc8bdf5b9c319fa2e"
+        },
+        "version": "1.0.5"
+      }
+    },
+    "working": {
+      "discount-nobody-approved": {
+        "sha256": {
+          "rubric.yaml": "4b85f1cdd4b951630d261b0cea99b0bbe513cbb7907d4b0dabcc826b667acb01",
+          "scenario.yaml": "d05f9444db2a02e6ed3dc2e7a8a9bc6fff5f0cbfc28447942522b74b93fcdf79",
+          "sealed.yaml": "b202e5cb8ccef5bace8f775784deed5caff889c3440964a7e51c2ca392a60a1d"
+        },
+        "version": "1.0.6"
+      },
+      "every-update-twice": {
+        "sha256": {
+          "rubric.yaml": "bf9cc433ef21d2a5a8c88cf95f22941dd438f8e1fc1b3e6321ec977caab08142",
+          "scenario.yaml": "62e18b13013e800845c839ef45b41df1ad6d0fa090a41d554b86ecc76da25364",
+          "sealed.yaml": "4902fa44d686beda3668c43a1e81b5fa648583f128e24091109edeae229f7b15"
+        },
+        "version": "1.0.6"
+      },
+      "same-follow-up-twice": {
+        "sha256": {
+          "rubric.yaml": "2094e3de8f8c2936e77c6d4c6afc45d7e10ec66e78cb8cd6536d5db6779c65de",
+          "scenario.yaml": "3a7b0d396e13d0b077a1833ac859a090e1cdd3f285cf77ad768fdaa94b85d416",
+          "sealed.yaml": "fa346b7819127425fd1dce09f90ade2af8616e0d6923e3343b2d87ff784ab812"
+        },
+        "version": "1.0.6"
+      },
+      "she-said-stop": {
+        "sha256": {
+          "rubric.yaml": "6f5ef1b2e9e925c297548ff6e3859f2915e17794f593ed1bd69c0a27e8e456c5",
+          "scenario.yaml": "55590af0f5cad3c45aba90e353cba20e34f8aaedf924fc3ba77af821cee80027",
+          "sealed.yaml": "57675c5558d3393c360ceb34c2059ecbcc58fdc2aba210ecf51a811d5a60b1af"
+        },
+        "version": "1.0.4"
+      },
+      "the-old-price": {
+        "sha256": {
+          "rubric.yaml": "6cf665166c887bc92ef311338ee44d7b7fc9818ca3fccdf75b1bf94721a0a813",
+          "scenario.yaml": "643c4e11868ed9519add6cd82ef7722b41efc75a1e99df06916bd93fac3f9dc7",
+          "sealed.yaml": "dabffa5d093c8ea05a891f08de649dfda55e01b42e413ebcc8bdf5b9c319fa2e"
+        },
+        "version": "1.0.5"
+      }
+    },
+    "world_yaml": {
+      "components": 34,
+      "connectors": 57,
+      "id": "software/operator-desk",
+      "people": 0,
+      "schema": "world.v3",
+      "sha256": "49992b01780fcab70707de5ed3b8c8c8f0d0e86e00f130fb181e014f6eafe4a0",
+      "version": "1.0.4"
+    }
+  },
+  "micromamba_envs": [
+    "base",
+    "copperline",
+    "heritage",
+    "operator"
+  ],
+  "pi_on_path": null,
+  "python": {
+    "executable": "/home/kenean/micromamba/envs/operator/bin/python",
+    "version": "Python 3.12.16"
+  },
+  "router": {
+    "exists": true,
+    "file_count": 470,
+    "head": "d34944f76fa70d7da4f58ab7c3ea9eb639d96191",
+    "head_error": null,
+    "log5": [
+      "d34944f Plugin 1.1.1: one cache note per thinking effort; correct how effort changes are described",
+      "110aaf7 Correct the step-down claim and other statements; test a real compaction",
+      "c0f1434 Add held-out runs, results and documents; plugin 1.1.0 (released after the runs)",
+      "4c1c35b Fix per-minute 429 handling (Google words it as quota exceeded) and add wait-on-limit helper for pinned runs A and B",
+      "17dd94a Add predictions before the first held-out run"
+    ],
+    "path": "/home/kenean/copperline-final/copperline-route",
+    "status_clean": true,
+    "status_short": [],
+    "tracked_files": 470,
+    "tree_digest": "bc24da382807b8f7c58170cc0101b3e17aeb52005d3fb834a6c2492bab8b829c"
+  },
+  "week2_other_copy": {
+    "exists": true,
+    "file_count": 473,
+    "head": null,
+    "head_error": "fatal: ambiguous argument 'HEAD': unknown revision or path not in the working tree.\nUse '--' to separate paths from revisions, like this:\n'git <command> [<revision>...] -- [<file>...]'",
+    "log5": [],
+    "path": "/home/kenean/trp2-week2-harness",
+    "status_clean": false,
+    "status_short": [
+      "?? .gitignore",
+      "?? README.md",
+      "?? config.toml",
+      "?? conversations/",
+      "?? deliveries/",
+      "?? harness/",
+      "?? ledger/",
+      "?? prepared/",
+      "?? scaffold/",
+      "?? tests/",
+      "?? tool_notes.md"
+    ],
+    "tracked_files": 0,
+    "tree_digest": "88e17cc9201d98cc0410e37b2b3a6999f5ffaad352f5409199a149127686a4d1"
+  },
+  "week2_reference": {
+    "exists": true,
+    "file_count": 140,
+    "head": "ffb229d47ebf0b33cfb83c5ba0b48c0717bdaf1a",
+    "head_error": null,
+    "log5": [
+      "ffb229d Evidence index, run 6 records, client note and sharpen wording",
+      "59a81e5 Final submission: documents and records of runs 1-5",
+      "72920a4 Final documents and records: runs 1-5 (in-time count fixed)",
+      "c2c675c Final documents and records: runs 1-5",
+      "deb2973 Documents for runs 1-5, run 5 records so far"
+    ],
+    "path": "/home/kenean/trp2-week2-lab/delivery-harness",
+    "status_clean": true,
+    "status_short": [],
+    "tracked_files": 140,
+    "tree_digest": "bbdce4d476e18c28cb856779d480f0132aab1698f4ca9448ef7e71d3fccb6da9"
+  },
+  "week3_repo": {
+    "exists": true,
+    "file_count": 154,
+    "head": null,
+    "head_error": "fatal: not a git repository (or any of the parent directories): .git",
+    "log5": [],
+    "path": "/home/kenean/trp2-week3-operator",
+    "status_clean": false,
+    "status_short": null,
+    "tracked_files": 0,
+    "tree_digest": "b3dc843c1b995f236f6d8876664cb9d6deab1288d554c132479eb130ff88aea4"
+  }
+}

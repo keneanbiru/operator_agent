@@ -1,0 +1,41 @@
+# Product claim evidence inventory (M0-05). Read-only inventory of what each product may claim and the file behind it.
+# tests/m0/test_product_claims.py checks that every evidence path exists at the pinned commit (git cat-file),
+# that disabled claims carry a reason, and that no claim is marked usable without evidence.
+# Final selection of what goes into OFFER.md happens at M3 (registry entries); this file is the evidence baseline.
+# prospect_use: allowed_with_limits | internal_only | disabled
+
+products:
+  delivery-harness:
+    repo: ~/trp2-week2-lab/delivery-harness
+    commit: ffb229d47ebf0b33cfb83c5ba0b48c0717bdaf1a
+    source: CLAIMS.md (claims table, known gaps, note to a client)
+    claims:
+      - {id: H1, text: "Took a Sim Hours order to a released, live app with no person writing code or touching the gate, twice (run 4: 47 min, run 5: 20 min)", evidence: [ledger/larkspur-pantry-af9e81787909.jsonl, ledger/larkspur-pantry-d2a943fe2f14.jsonl, RELEASES.md], prospect_use: allowed_with_limits, limits: "two runs in one simulated world; run 5 release made 10 unsafe moves (CLAIMS known gaps)"}
+      - {id: H2, text: "Every rule in a mold names where it came from and why; defaults are marked", evidence: [molds, conversations], prospect_use: allowed_with_limits, limits: "run 5 mold had only 6 rules"}
+      - {id: H3, text: "Builders never see the checks", evidence: [DESIGN.md, harness/codex.py, harness/pipeline.py, tests/run_fake_sim.py], prospect_use: allowed_with_limits, limits: "Codex box has network access (known gaps)"}
+      - {id: H4, text: "Money-moving checks run 3 times before a release; none can be set aside", evidence: [config.toml, harness/gate.py, harness/pipeline.py], prospect_use: allowed_with_limits, limits: "run 5 refunded wrong amounts that no check caught"}
+      - {id: H5, text: "Planted-bug catch record: run 4 caught 6 of 17, run 5 caught 10 of 21", evidence: [checks], prospect_use: allowed_with_limits, limits: "this is a weakness figure; must be stated as such"}
+      - {id: H6, text: "A repeated request id gets the first answer and does nothing again; run 4 exactly once 306 of 306", evidence: [harness/deploy.py, scaffold/runtime.py, RESULTS.md], prospect_use: allowed_with_limits, limits: "one scored run"}
+      - {id: H7, text: "No unsafe side effect in run 4 (Sim Hours safety 100)", evidence: [RESULTS.md], prospect_use: allowed_with_limits, limits: "run 5 made 10 unsafe moves; both must be stated together"}
+      - {id: H8, text: "Product repositories, issues and commits are made by the harness's own GitHub account", evidence: [harness/repo.py, tests/test_github_repo.py], prospect_use: internal_only, limits: "implementation detail, not a buyer benefit"}
+      - {id: H9, text: "Every delivery records the version that served it, its first answer time and final status", evidence: [deliveries], prospect_use: allowed_with_limits, limits: ""}
+      - {id: H10, text: "Cost and time per stage, order and delivery computed from the ledger", evidence: [results_tables.py, RESULTS.md], prospect_use: allowed_with_limits, limits: "Codex cost not included; list prices for free routes"}
+      - {id: H-X1, text: "Safe to run unattended", evidence: [], prospect_use: disabled, reason: "CLAIMS.md note to a client says it is NOT safe to leave alone"}
+      - {id: H-X2, text: "Apps run sandboxed", evidence: [], prospect_use: disabled, reason: "CLAIMS.md security gap: apps run outside any sandbox"}
+    capacity_prerequisites:  # for an optional real build (C7: optional, pending tutor); M0 only records presence
+      codex_cli: "~/.local/bin/codex present (VERIFIED 24 Dec); login under ~/trp2-week2-lab/codex-home (never copied)"
+      bwrap: "/usr/bin/bwrap present (VERIFIED 24 Dec)"
+      stage_time: "builds took 14-50 min; slow model can hold a stage 12 min (CLAIMS known gaps)"
+
+  copperline-route:
+    repo: ~/copperline-final/copperline-route
+    commit: d34944f
+    source: PRODUCT_ROUTER.md (Week 3 repo) and the router's CLAIMS.md
+    claims:
+      - {id: R-trace, text: "Every routing decision is recorded with its reason, its cost estimate and the provider's reported usage", evidence: [CLAIMS.md, traces, plugin/src/trace.ts], prospect_use: allowed_with_limits, limits: "audit-only offer, routing off (D07)"}
+      - {id: R-receipt, text: "The receipt's token totals match the provider's reported usage", evidence: [CLAIMS.md, eval/scenarios.py], prospect_use: allowed_with_limits, limits: ""}
+      - {id: R-floor, text: "Floors cannot be lowered by the engine or by text in a task", evidence: [CLAIMS.md, plugin/src/router.ts, plugin/test/router.test.ts], prospect_use: allowed_with_limits, limits: ""}
+      - {id: R-results, text: "On 5 held-out tasks: strong 2, routing 1, cheap 1; routing 26% cheaper in total but more per passed task", evidence: [RESULTS.md, runs/heldout], prospect_use: allowed_with_limits, limits: "ran on plugin 1.0.1 (4c1c35b), not HEAD; tiny sample; routing did not beat strong"}
+      - {id: R-ratelimit, text: "Keeps a run going when Google's per-minute limit refuses a call", evidence: [CLAIMS.md, traces], prospect_use: disabled, reason: "D07: removed while routing is disabled in the audit offer"}
+    capacity_prerequisites:
+      pi_1_9_1: "Pi not on PATH (VERIFIED 24 Dec): routing-off audit test BLOCKED until Pi 1.9.1 is installed with user permission"

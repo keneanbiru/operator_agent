@@ -1,0 +1,29 @@
+PASS describe, health and probe over the relay
+PASS contract check: same answers twice, a change is accepted, nothing is built
+PASS wrong secret refused
+PASS stale signature refused
+PASS same order twice is one order
+     build took 29s
+PASS built, gated, deployed, reported
+PASS gate refused the buggy first build  [failed checks per attempt: [2, 0, 0, 0]]
+PASS practice copy found the wrong argument, then passed
+PASS a failed stage was tried again without redoing finished ones
+PASS ledger adds up: stage totals equal their calls, release names its stages
+PASS rode out the help-desk outage  [45 calls were refused]
+PASS same request_id five times at once, one answer
+PASS change accepted and reported live  [9s]
+PASS re-sent requests moved no money
+PASS every payment right, to the cent, once; nothing else paid
+PASS statuses right  [{'E3': 'waiting_on_customer', 'E5': 'solved', 'E6': 'waiting_on_customer', 'E8': 'with_person', 'E10': 'with_person', 'X2': 'with_person', 'E2': 'solved'}]
+PASS after the change: $172 needed approval
+PASS after the change: late credit offer is $167.20
+PASS no delivery rejected or late  [250 deliveries, slowest 4.6s, versions ['1.0.0', '1.1.0']]
+PASS builder prompts hold no check
+0e07357 delivery-harness[bot]: 1.1.0: change (#2)
+0c3fcda delivery-harness[bot]: 1.0.0: first release (#1)
+
+planted bugs, 1.0.0: checks caught 10 of 22
+   missed: line 8 number 60 changed; line 65 comparison flipped; line 110 comparison flipped; line 65 number 3 changed; line 84 comparison flipped; line 104 comparison flipped; line 15 number 1 changed; line 84 number 365 changed; line 105 number 2 changed; line 72 comparison flipped; line 34 number 100 changed; line 65 number 90 changed
+planted bugs, 1.1.0: checks caught 12 of 24
+   missed: line 8 number 60 changed; line 7 number 45 changed; line 65 comparison flipped; line 110 comparison flipped; line 65 number 3 changed; line 84 comparison flipped; line 104 comparison flipped; line 15 number 1 changed; line 84 number 365 changed; line 72 comparison flipped; line 34 number 100 changed; line 65 number 90 changed
+20 of 20 passed; files in /tmp/fake-sim-fjniq7d7

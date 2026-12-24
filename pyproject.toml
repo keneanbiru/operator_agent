@@ -1,0 +1,14 @@
+[project]
+name = "opdesk"
+version = "0.0.0"
+description = "Operator Desk: persistent multi-agent sales operator (TRP2 Week 3)"
+requires-python = ">=3.12,<3.13"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+timeout = 300
+markers = [
+  "slow: takes more than a few seconds",
+  "install: creates a clean virtual environment and installs requirements.lock (downloads from PyPI)",
+]

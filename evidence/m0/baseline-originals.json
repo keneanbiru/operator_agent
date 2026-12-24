@@ -1,0 +1,27 @@
+{
+ "week2_reference": {
+  "path": "/home/kenean/trp2-week2-lab/delivery-harness",
+  "head": "ffb229d47ebf0b33cfb83c5ba0b48c0717bdaf1a",
+  "status_clean": true,
+  "tracked_files": 140,
+  "file_count": 140,
+  "tree_digest": "bbdce4d476e18c28cb856779d480f0132aab1698f4ca9448ef7e71d3fccb6da9"
+ },
+ "week2_other_copy": {
+  "path": "/home/kenean/trp2-week2-harness",
+  "head": null,
+  "status_clean": false,
+  "tracked_files": 0,
+  "file_count": 473,
+  "tree_digest": "88e17cc9201d98cc0410e37b2b3a6999f5ffaad352f5409199a149127686a4d1"
+ },
+ "router": {
+  "path": "/home/kenean/copperline-final/copperline-route",
+  "head": "d34944f76fa70d7da4f58ab7c3ea9eb639d96191",
+  "status_clean": true,
+  "tracked_files": 470,
+  "file_count": 470,
+  "tree_digest": "bc24da382807b8f7c58170cc0101b3e17aeb52005d3fb834a6c2492bab8b829c"
+ },
+ "captured_utc": "2026-12-24T15:52:07+00:00"
+}

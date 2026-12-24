@@ -1,0 +1,18 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+# runtime databases (never committed; may hold simulated prospect data)
+*.db
+*.db-wal
+*.db-shm
+# source documents copied for local verification; publishing them needs user decision (docs/open-issues.md OI-03)
+docs/sources/*
+!docs/sources/README.md
+# sealed halves and packages of interim scenarios: kept local until the user decides (OI-04)
+interim/world/**/sealed.yaml
+interim/world/**/rubric.yaml
+interim/packages/
+# secrets never live here; belt and braces
+*.env
+auth.json

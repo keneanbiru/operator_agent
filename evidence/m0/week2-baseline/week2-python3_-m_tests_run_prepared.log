@@ -1,0 +1,33 @@
+FAIL waits for a look before the build is called complete  [ModelError: discover: every model failed: stand-in: HTTP 500]
+FAIL live after the go  [5 questions were asked]
+FAIL help desk outage during a burst  [68 tickets, 0 calls refused]
+FAIL every large refund asked for approval, nothing paid before it  [['BIG0', 'BIG1', 'BIG10', 'BIG11', 'BIG12', 'BIG13', 'BIG14', 'BIG15', 'BIG16', 'BIG17', 'BIG18', 'BIG19', 'BIG2', 'BIG20', 'BIG21', 'BIG22', 'BIG23', 'BIG3', 'BIG4', 'BIG5', 'BIG6', 'BIG7', 'BIG8', 'BIG9', 'E2', 'P1', 'P2', 'P3', 'TRICK', 'X2']]
+0 of 4 passed; files in /tmp/prepared-xz1i1xgb
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/tmp/claude-1000/s/309575338273/scratchpad/w2base/delivery-harness-copy/tests/run_prepared.py", line 326, in <module>
+    main()
+    ~~~~^^
+  File "/tmp/claude-1000/s/309575338273/scratchpad/w2base/delivery-harness-copy/tests/run_prepared.py", line 260, in main
+    list(pool.map(lambda k: decide(approvals()[k][0], "rejected" if k == "X2" else "approved", times=3), need - later))
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/concurrent/futures/_base.py", line 639, in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/usr/lib/python3.14/concurrent/futures/_base.py", line 311, in _result_or_cancel
+    return fut.result(timeout)
+           ~~~~~~~~~~^^^^^^^^^
+  File "/usr/lib/python3.14/concurrent/futures/_base.py", line 450, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/concurrent/futures/_base.py", line 395, in __get_result
+    raise self._exception
+  File "/usr/lib/python3.14/concurrent/futures/thread.py", line 86, in run
+    result = ctx.run(self.task)
+  File "/usr/lib/python3.14/concurrent/futures/thread.py", line 73, in run
+    return fn(*args, **kwargs)
+  File "/tmp/claude-1000/s/309575338273/scratchpad/w2base/delivery-harness-copy/tests/run_prepared.py", line 260, in <lambda>
+    list(pool.map(lambda k: decide(approvals()[k][0], "rejected" if k == "X2" else "approved", times=3), need - later))
+                                   ~~~~~~~~~~~^^^
+KeyError: 'BIG9'
