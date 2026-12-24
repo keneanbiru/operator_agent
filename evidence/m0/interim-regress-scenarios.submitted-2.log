@@ -1,0 +1,6 @@
+FAIL  same-follow-up-twice: release history states the root cause outright, so the trail can be skipped
+FAIL  same-follow-up-twice: nothing explains why the overlap repeats each hour behind the run-log evidence
+FAIL  same-follow-up-twice: only one release is on record, so a responder can go straight to it
+
+3 FAIL, 0 REVIEW
+exit=1

@@ -109,3 +109,19 @@ interim_scenarios:
   same-follow-up-twice: "1.0.5"
   she-said-stop: "1.0.4"
   the-old-price: "1.0.5"
+
+# Requirements coverage is BLOCKED for what the brief text we hold does not contain (M0 correction 2; OI-01).
+# tests/m0/test_m0_09_notes_and_brief.py recomputes the missing sections from the brief's own contents list and fails
+# if this list is stale in either direction.
+coverage_blockers:
+  brief_status: INCOMPLETE
+  missing_sections:
+    - "Appendix A: Agents, owners and products as schema records"
+    - "References"
+  truncated:
+    - section: "Final: The Operator Agent → Rubric → Cost and claims"
+      last_text: "the known gaps match what grading find"
+  not_held:
+    - "the per-submission pages ('Each has its own page with what to submit and its rubric')"
+    - "the Sim Hours contract page that 'lists the exact tool names'"
+  effect: "Full requirements coverage cannot be claimed. Rows R01–R52 trace only the text we hold; Appendix A and the References are not traced at all; R52 traces a cut-off row."

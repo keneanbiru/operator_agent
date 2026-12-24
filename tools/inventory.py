@@ -100,6 +100,13 @@ def envs():
     return names
 
 
+def _fixtures_summary():
+    sys.path.insert(0, str(ROOT / "tools"))
+    import fixtures
+    r = fixtures.verify()
+    return {"root": str(fixtures.root()), "ok": r["ok"], "files": r["files"], "problems": r["problems"]}
+
+
 def main():
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "evidence" / "m0" / "inventory.json"
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -118,6 +125,7 @@ def main():
             "working": scenario_versions(INTERIM / "world" / "scenarios"),
         },
         "pi_on_path": run(["bash", "-lc", "command -v pi || true"])["out"] or None,
+        "fixtures": _fixtures_summary(),
     }
     out.write_text(json.dumps(inv, indent=2, sort_keys=True) + "\n")
     print(f"wrote {out}")

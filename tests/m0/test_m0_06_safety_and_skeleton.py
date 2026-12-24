@@ -139,3 +139,11 @@ def test_no_secrets_or_sealed_halves_tracked():
     assert not [f for f in t if f.endswith((".env", "auth.json", ".db"))]
     assert not [f for f in t if f.endswith(("sealed.yaml", "rubric.yaml"))]
     assert not [f for f in t if f.startswith("docs/sources/") and f != "docs/sources/README.md"]
+
+
+def test_no_evaluation_or_course_files_anywhere_in_working_tree():
+    """Correction 1: not just untracked, physically absent from the repository folder (incl. untracked files)."""
+    bad = [str(p.relative_to(ROOT)) for p in ROOT.rglob("*") if p.is_file() and ".git" not in p.parts and (
+        p.name in ("sealed.yaml", "rubric.yaml") or p.suffix in (".zip", ".pptx", ".pdf")
+        or (p.parent == ROOT / "docs" / "sources" and p.name != "README.md"))]
+    assert bad == []

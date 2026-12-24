@@ -6,10 +6,14 @@
 ```
 micromamba create -y -n operator -c conda-forge python=3.12
 micromamba run -n operator python -m pip install -r requirements.lock
-micromamba run -n operator python -I tools/run_suite.py m0 tests/m0      # M0 acceptance tests
+micromamba run -n operator python -I tools/fixtures.py verify                         # evaluator fixtures (docs/fixtures.md)
+micromamba run -n operator python -I tools/run_suite.py m0 tests/m0 -m "not install"    # M0 tests, no network
+micromamba run -n operator python -I tools/run_suite.py --runtime-jail m0 tests/m0_runtime
+micromamba run -n operator python -I tools/run_suite.py --allow-network m0 tests/m0/test_m0_04_environment.py -m install
 ```
-Tests run with outbound network blocked and in UNIT_TEST mode (tests/conftest.py, src/opdesk/mode.py).
-The clean-install test (`-m install`) downloads packages from PyPI into a temporary venv.
+Tests run inside a network jail (tools/netjail.sh = bwrap --unshare-net, loopback only) in UNIT_TEST mode.
+Only the clean-install test runs outside it (it downloads from PyPI). Course documents and sealed/rubric evaluation
+files are not in this repository (docs/fixtures.md).
 
 ## Tools
 - `tools/inventory.py` — read-only inventory of all source repositories and environments

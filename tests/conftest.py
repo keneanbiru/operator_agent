@@ -1,8 +1,11 @@
-"""Shared test setup.
+"""Shared test setup. Two layers keep tests away from the live world (M0-06, M0 correction 3):
 
-Every test runs in UNIT_TEST mode with outbound network blocked: only loopback (127.0.0.1, ::1, localhost)
-and Unix sockets may be opened. A test that tries to reach the internet fails with BlockedNetwork.
-This is what makes "the test environment cannot write to the live world" true for every suite (M0-06).
+1. OS layer (the real mechanism): every suite runs inside tools/netjail.sh, a new network namespace
+   (bwrap --unshare-net) with only loopback. This covers the test process AND every subprocess it starts.
+   A test that is not marked `install` FAILS if it is not inside the jail (OPDESK_NETJAIL=1 and own namespace).
+2. In-process layer (defence in depth only): socket connect/DNS to anything but loopback raises BlockedNetwork.
+   It does NOT cover subprocesses; it is not relied on as evidence of isolation.
+The `install` test is the only exception: it runs outside the jail and downloads from PyPI (read-only).
 """
 import os, socket, sys
 from pathlib import Path
@@ -55,6 +58,21 @@ def _getaddrinfo(host, *a, **k):
 socket.socket.connect = _connect
 socket.socket.connect_ex = _connect_ex
 socket.getaddrinfo = _getaddrinfo
+
+
+def in_netjail():
+    host = os.environ.get("OPDESK_HOST_NETNS")
+    return os.environ.get("OPDESK_NETJAIL") == "1" and host is not None and os.readlink("/proc/self/ns/net") != host
+
+
+@pytest.fixture(autouse=True)
+def _require_netjail(request):
+    if request.node.get_closest_marker("install"):
+        return
+    if not in_netjail():
+        pytest.fail("not inside tools/netjail.sh: run tests with tools/run_suite.py (or tools/netjail.sh)")
+    if "m0_runtime" in str(request.node.fspath) and os.environ.get("OPDESK_RUNTIME_JAIL") != "1":
+        pytest.fail("runtime-jail suite must run inside tools/runtime_jail.sh (run_suite.py --runtime-jail)")
 
 
 @pytest.fixture

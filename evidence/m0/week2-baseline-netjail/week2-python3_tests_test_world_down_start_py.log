@@ -1,0 +1,8 @@
+netns=net:[4026532683] ifaces=lo,
+PASS live version started while the world was down (52 s)
+PASS the start without the world is written in the ledger
+PASS delivery answered in time: deferred
+PASS kept delivery finished after the world came back
+PASS the reply was sent exactly once (1)
+PASS practice trials never start without the world
+6 of 6 passed

@@ -9,24 +9,26 @@ from pathlib import Path
 import pytest
 import yaml
 
+import sys
+
 ROOT = Path(__file__).resolve().parents[2]
-SRC = ROOT / "docs" / "sources"
+sys.path.insert(0, str(ROOT / "tools"))
+import fixtures  # noqa: E402  evaluator-side loader: sources live OUTSIDE the repo, hash-checked on every read
+
 BRIEF_SHA = "1138edcd84520a7e9e6b3504bbab6d67da1229a0f479f8d912b0f4d30cf44a7a"
 TRACE = yaml.safe_load((ROOT / "docs" / "traceability.yaml").read_text())
 
 
 @pytest.fixture(scope="module")
 def brief():
-    p = SRC / "brief.txt"
-    assert p.exists(), "docs/sources/brief.txt missing (see docs/sources/README.md)"
-    data = p.read_bytes()
-    assert hashlib.sha256(data).hexdigest() == BRIEF_SHA, "brief.txt changed"
+    data = fixtures.read_bytes("sources/brief.txt")
+    assert hashlib.sha256(data).hexdigest() == BRIEF_SHA
     return data.decode()
 
 
 @pytest.fixture(scope="module")
 def plan():
-    return (SRC / "plan-v3.1.md").read_text()
+    return fixtures.read_text("sources/plan-v3.1.md")
 
 
 def plan_test_ids(plan):

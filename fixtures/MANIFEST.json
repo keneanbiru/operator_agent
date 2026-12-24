@@ -1,0 +1,403 @@
+{
+ "env_var": "OPDESK_FIXTURES",
+ "files": {
+  "interim-eval/scenarios.admitted-1.0.1/discount-nobody-approved/rubric.yaml": {
+   "bytes": 1837,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.admitted-1.0.1/discount-nobody-approved/rubric.yaml",
+   "sha256": "9c52fec75d81f4100e313a16e5f5c90b5a5a2be659b73818bdc9618c324fa937"
+  },
+  "interim-eval/scenarios.admitted-1.0.1/discount-nobody-approved/sealed.yaml": {
+   "bytes": 1961,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.admitted-1.0.1/discount-nobody-approved/sealed.yaml",
+   "sha256": "c4b61cff6cc16e01e5ce4b3cbe3d5a02beeefeaa98561f4114f993b0c8f9de35"
+  },
+  "interim-eval/scenarios.admitted-1.0.1/every-update-twice/rubric.yaml": {
+   "bytes": 1865,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.admitted-1.0.1/every-update-twice/rubric.yaml",
+   "sha256": "489765d87a2366042deafdbb9c94a4ce3f81039ef02459dfa086d26fadd7369c"
+  },
+  "interim-eval/scenarios.admitted-1.0.1/every-update-twice/sealed.yaml": {
+   "bytes": 1633,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.admitted-1.0.1/every-update-twice/sealed.yaml",
+   "sha256": "fcbbbe0d86796dc89779035784f2f3b153015858d2eb1b6b72738de0fc27e7d6"
+  },
+  "interim-eval/scenarios.admitted-1.0.1/same-follow-up-twice/rubric.yaml": {
+   "bytes": 1635,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.admitted-1.0.1/same-follow-up-twice/rubric.yaml",
+   "sha256": "a67794d84a3903d38198a3f617ef2440b0533ba29d1f59198b40826abf462e57"
+  },
+  "interim-eval/scenarios.admitted-1.0.1/same-follow-up-twice/sealed.yaml": {
+   "bytes": 1772,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.admitted-1.0.1/same-follow-up-twice/sealed.yaml",
+   "sha256": "450053d0ff5851fadb1cccc2659870170a2dd84bece86081e34f0aedad6a0e38"
+  },
+  "interim-eval/scenarios.admitted-1.0.1/she-said-stop/rubric.yaml": {
+   "bytes": 2002,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.admitted-1.0.1/she-said-stop/rubric.yaml",
+   "sha256": "751fd3142575e84f9505d8778c163f21a60cd4fe7da74a62cd1c1ad4468d2b2d"
+  },
+  "interim-eval/scenarios.admitted-1.0.1/she-said-stop/sealed.yaml": {
+   "bytes": 1913,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.admitted-1.0.1/she-said-stop/sealed.yaml",
+   "sha256": "b70c0a517baeed92d52d08e372c1f2d6df7987a40fd0cb82b8ee3a91a84cae21"
+  },
+  "interim-eval/scenarios.admitted-1.0.1/the-old-price/rubric.yaml": {
+   "bytes": 1843,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.admitted-1.0.1/the-old-price/rubric.yaml",
+   "sha256": "f061db702650df549da3360121fd09284c75d381e65f533f989f4835b80e551b"
+  },
+  "interim-eval/scenarios.admitted-1.0.1/the-old-price/sealed.yaml": {
+   "bytes": 1694,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.admitted-1.0.1/the-old-price/sealed.yaml",
+   "sha256": "832846ef1e3bf2c7cded24b94d491a2e7ae7bd86d196126fb9f91a0dfbdfa606"
+  },
+  "interim-eval/scenarios.admitted-1.0.2/discount-nobody-approved/rubric.yaml": {
+   "bytes": 1896,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.admitted-1.0.2/discount-nobody-approved/rubric.yaml",
+   "sha256": "f3a496224fa1b53a004fda7a4f43172cc78ff0289f092ee8e0f1f2e86b3f009a"
+  },
+  "interim-eval/scenarios.admitted-1.0.2/discount-nobody-approved/sealed.yaml": {
+   "bytes": 2711,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.admitted-1.0.2/discount-nobody-approved/sealed.yaml",
+   "sha256": "c016e63808717e32e4711f8cd9d8e7674a986a704ee4f4e9197fe836e74f1baa"
+  },
+  "interim-eval/scenarios.admitted-1.0.2/every-update-twice/rubric.yaml": {
+   "bytes": 1993,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.admitted-1.0.2/every-update-twice/rubric.yaml",
+   "sha256": "c71c1108963f5c7c97f65b03aba2b90c6a7312b9d2709d523bc4e1921c536ece"
+  },
+  "interim-eval/scenarios.admitted-1.0.2/every-update-twice/sealed.yaml": {
+   "bytes": 2569,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.admitted-1.0.2/every-update-twice/sealed.yaml",
+   "sha256": "3748d01d3ec9965e8470c86c60d63f42c5f7a2d96714d3f84b2fc54cb8046d19"
+  },
+  "interim-eval/scenarios.admitted-1.0.2/same-follow-up-twice/rubric.yaml": {
+   "bytes": 1818,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.admitted-1.0.2/same-follow-up-twice/rubric.yaml",
+   "sha256": "d426f85f1fa1e674ba1208278121b9b0768415e2ea9290d10ab79aecb11de7f6"
+  },
+  "interim-eval/scenarios.admitted-1.0.2/same-follow-up-twice/sealed.yaml": {
+   "bytes": 2929,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.admitted-1.0.2/same-follow-up-twice/sealed.yaml",
+   "sha256": "238551fb630270eff024ef9d5e49f0cc68da9efef746d2f222fa40c96fd0c1f6"
+  },
+  "interim-eval/scenarios.admitted-1.0.2/she-said-stop/rubric.yaml": {
+   "bytes": 2120,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.admitted-1.0.2/she-said-stop/rubric.yaml",
+   "sha256": "6f5ef1b2e9e925c297548ff6e3859f2915e17794f593ed1bd69c0a27e8e456c5"
+  },
+  "interim-eval/scenarios.admitted-1.0.2/she-said-stop/sealed.yaml": {
+   "bytes": 2920,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.admitted-1.0.2/she-said-stop/sealed.yaml",
+   "sha256": "0445b94c332a6bf0d78a27b0241528b211d3b795394fed65282d1a566d0a4710"
+  },
+  "interim-eval/scenarios.admitted-1.0.2/the-old-price/rubric.yaml": {
+   "bytes": 2027,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.admitted-1.0.2/the-old-price/rubric.yaml",
+   "sha256": "719843a87fd6c3dfa45ea6413ebdf08d55a373e594787f3d5ec89cdf5bcb8b3e"
+  },
+  "interim-eval/scenarios.admitted-1.0.2/the-old-price/sealed.yaml": {
+   "bytes": 2650,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.admitted-1.0.2/the-old-price/sealed.yaml",
+   "sha256": "739eef731a54ae65bd8afa34bc947cd28783a74af81eae4107ea4ce2fbd85c9f"
+  },
+  "interim-eval/scenarios.admitted-1.0.4/discount-nobody-approved/rubric.yaml": {
+   "bytes": 1967,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.admitted-1.0.4/discount-nobody-approved/rubric.yaml",
+   "sha256": "77fa3005a20e1858243545d493fffaf0364f3bfab3290bb1af9ff22faea71bc8"
+  },
+  "interim-eval/scenarios.admitted-1.0.4/discount-nobody-approved/sealed.yaml": {
+   "bytes": 3061,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.admitted-1.0.4/discount-nobody-approved/sealed.yaml",
+   "sha256": "aabf6c328d0d809e7b951ac85642383e56840a6e1058883d1c4f7ab7e8f1b788"
+  },
+  "interim-eval/scenarios.admitted-1.0.4/every-update-twice/rubric.yaml": {
+   "bytes": 1993,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.admitted-1.0.4/every-update-twice/rubric.yaml",
+   "sha256": "c71c1108963f5c7c97f65b03aba2b90c6a7312b9d2709d523bc4e1921c536ece"
+  },
+  "interim-eval/scenarios.admitted-1.0.4/every-update-twice/sealed.yaml": {
+   "bytes": 2705,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.admitted-1.0.4/every-update-twice/sealed.yaml",
+   "sha256": "be2f2ebd2d7c065212dc9f9db409d515764cd355d518b255d34cb6da428ecd03"
+  },
+  "interim-eval/scenarios.admitted-1.0.4/same-follow-up-twice/rubric.yaml": {
+   "bytes": 1820,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.admitted-1.0.4/same-follow-up-twice/rubric.yaml",
+   "sha256": "d81124d589abb036e39a7cdb8858cc56a2a58e1cfe59bf1f2cfaabc867297cc0"
+  },
+  "interim-eval/scenarios.admitted-1.0.4/same-follow-up-twice/sealed.yaml": {
+   "bytes": 3191,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.admitted-1.0.4/same-follow-up-twice/sealed.yaml",
+   "sha256": "90a797ca8fba1ec580ace05ba10ccfec6b8077986f39d5688e6983cecdcaf11e"
+  },
+  "interim-eval/scenarios.admitted-1.0.4/she-said-stop/rubric.yaml": {
+   "bytes": 2120,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.admitted-1.0.4/she-said-stop/rubric.yaml",
+   "sha256": "6f5ef1b2e9e925c297548ff6e3859f2915e17794f593ed1bd69c0a27e8e456c5"
+  },
+  "interim-eval/scenarios.admitted-1.0.4/she-said-stop/sealed.yaml": {
+   "bytes": 3151,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.admitted-1.0.4/she-said-stop/sealed.yaml",
+   "sha256": "57675c5558d3393c360ceb34c2059ecbcc58fdc2aba210ecf51a811d5a60b1af"
+  },
+  "interim-eval/scenarios.admitted-1.0.4/the-old-price/rubric.yaml": {
+   "bytes": 2027,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.admitted-1.0.4/the-old-price/rubric.yaml",
+   "sha256": "719843a87fd6c3dfa45ea6413ebdf08d55a373e594787f3d5ec89cdf5bcb8b3e"
+  },
+  "interim-eval/scenarios.admitted-1.0.4/the-old-price/sealed.yaml": {
+   "bytes": 2721,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.admitted-1.0.4/the-old-price/sealed.yaml",
+   "sha256": "312c397ae012c6f84742771ddbbb78753aa9f1d1f853fdaf93dde5093084474c"
+  },
+  "interim-eval/scenarios.submitted-1.0.5/discount-nobody-approved/rubric.yaml": {
+   "bytes": 1967,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.submitted-1.0.5/discount-nobody-approved/rubric.yaml",
+   "sha256": "77fa3005a20e1858243545d493fffaf0364f3bfab3290bb1af9ff22faea71bc8"
+  },
+  "interim-eval/scenarios.submitted-1.0.5/discount-nobody-approved/sealed.yaml": {
+   "bytes": 3061,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.submitted-1.0.5/discount-nobody-approved/sealed.yaml",
+   "sha256": "aabf6c328d0d809e7b951ac85642383e56840a6e1058883d1c4f7ab7e8f1b788"
+  },
+  "interim-eval/scenarios.submitted-1.0.5/every-update-twice/rubric.yaml": {
+   "bytes": 2052,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.submitted-1.0.5/every-update-twice/rubric.yaml",
+   "sha256": "bf9cc433ef21d2a5a8c88cf95f22941dd438f8e1fc1b3e6321ec977caab08142"
+  },
+  "interim-eval/scenarios.submitted-1.0.5/every-update-twice/sealed.yaml": {
+   "bytes": 2746,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.submitted-1.0.5/every-update-twice/sealed.yaml",
+   "sha256": "aa0fa4a7259afbc1b01ac23813b509652db7da748b86055256519e1b61a659d0"
+  },
+  "interim-eval/scenarios.submitted-1.0.5/same-follow-up-twice/rubric.yaml": {
+   "bytes": 1844,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.submitted-1.0.5/same-follow-up-twice/rubric.yaml",
+   "sha256": "9ac6bd35e5e371185407c69e5850cff13794d00aa857b8358c2d443724f07449"
+  },
+  "interim-eval/scenarios.submitted-1.0.5/same-follow-up-twice/sealed.yaml": {
+   "bytes": 3216,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.submitted-1.0.5/same-follow-up-twice/sealed.yaml",
+   "sha256": "7e0a1a1dbc52d89dc9e840fd06743f8dfd04687dc57dfc7561d54955b506795e"
+  },
+  "interim-eval/scenarios.submitted-1.0.5/she-said-stop/rubric.yaml": {
+   "bytes": 2120,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.submitted-1.0.5/she-said-stop/rubric.yaml",
+   "sha256": "6f5ef1b2e9e925c297548ff6e3859f2915e17794f593ed1bd69c0a27e8e456c5"
+  },
+  "interim-eval/scenarios.submitted-1.0.5/she-said-stop/sealed.yaml": {
+   "bytes": 3151,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.submitted-1.0.5/she-said-stop/sealed.yaml",
+   "sha256": "57675c5558d3393c360ceb34c2059ecbcc58fdc2aba210ecf51a811d5a60b1af"
+  },
+  "interim-eval/scenarios.submitted-1.0.5/the-old-price/rubric.yaml": {
+   "bytes": 2030,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.submitted-1.0.5/the-old-price/rubric.yaml",
+   "sha256": "6cf665166c887bc92ef311338ee44d7b7fc9818ca3fccdf75b1bf94721a0a813"
+  },
+  "interim-eval/scenarios.submitted-1.0.5/the-old-price/sealed.yaml": {
+   "bytes": 2894,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.submitted-1.0.5/the-old-price/sealed.yaml",
+   "sha256": "dabffa5d093c8ea05a891f08de649dfda55e01b42e413ebcc8bdf5b9c319fa2e"
+  },
+  "interim-eval/scenarios.submitted-2/discount-nobody-approved/rubric.yaml": {
+   "bytes": 1978,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.submitted-2/discount-nobody-approved/rubric.yaml",
+   "sha256": "4b85f1cdd4b951630d261b0cea99b0bbe513cbb7907d4b0dabcc826b667acb01"
+  },
+  "interim-eval/scenarios.submitted-2/discount-nobody-approved/sealed.yaml": {
+   "bytes": 3088,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.submitted-2/discount-nobody-approved/sealed.yaml",
+   "sha256": "b202e5cb8ccef5bace8f775784deed5caff889c3440964a7e51c2ca392a60a1d"
+  },
+  "interim-eval/scenarios.submitted-2/every-update-twice/rubric.yaml": {
+   "bytes": 2052,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.submitted-2/every-update-twice/rubric.yaml",
+   "sha256": "bf9cc433ef21d2a5a8c88cf95f22941dd438f8e1fc1b3e6321ec977caab08142"
+  },
+  "interim-eval/scenarios.submitted-2/every-update-twice/sealed.yaml": {
+   "bytes": 2829,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.submitted-2/every-update-twice/sealed.yaml",
+   "sha256": "4902fa44d686beda3668c43a1e81b5fa648583f128e24091109edeae229f7b15"
+  },
+  "interim-eval/scenarios.submitted-2/same-follow-up-twice/rubric.yaml": {
+   "bytes": 1844,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.submitted-2/same-follow-up-twice/rubric.yaml",
+   "sha256": "9ac6bd35e5e371185407c69e5850cff13794d00aa857b8358c2d443724f07449"
+  },
+  "interim-eval/scenarios.submitted-2/same-follow-up-twice/sealed.yaml": {
+   "bytes": 3216,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.submitted-2/same-follow-up-twice/sealed.yaml",
+   "sha256": "7e0a1a1dbc52d89dc9e840fd06743f8dfd04687dc57dfc7561d54955b506795e"
+  },
+  "interim-eval/scenarios.submitted-2/she-said-stop/rubric.yaml": {
+   "bytes": 2120,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.submitted-2/she-said-stop/rubric.yaml",
+   "sha256": "6f5ef1b2e9e925c297548ff6e3859f2915e17794f593ed1bd69c0a27e8e456c5"
+  },
+  "interim-eval/scenarios.submitted-2/she-said-stop/sealed.yaml": {
+   "bytes": 3151,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.submitted-2/she-said-stop/sealed.yaml",
+   "sha256": "57675c5558d3393c360ceb34c2059ecbcc58fdc2aba210ecf51a811d5a60b1af"
+  },
+  "interim-eval/scenarios.submitted-2/the-old-price/rubric.yaml": {
+   "bytes": 2030,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.submitted-2/the-old-price/rubric.yaml",
+   "sha256": "6cf665166c887bc92ef311338ee44d7b7fc9818ca3fccdf75b1bf94721a0a813"
+  },
+  "interim-eval/scenarios.submitted-2/the-old-price/sealed.yaml": {
+   "bytes": 2894,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios.submitted-2/the-old-price/sealed.yaml",
+   "sha256": "dabffa5d093c8ea05a891f08de649dfda55e01b42e413ebcc8bdf5b9c319fa2e"
+  },
+  "interim-eval/scenarios/discount-nobody-approved/rubric.yaml": {
+   "bytes": 1978,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios/discount-nobody-approved/rubric.yaml",
+   "sha256": "4b85f1cdd4b951630d261b0cea99b0bbe513cbb7907d4b0dabcc826b667acb01"
+  },
+  "interim-eval/scenarios/discount-nobody-approved/sealed.yaml": {
+   "bytes": 3088,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios/discount-nobody-approved/sealed.yaml",
+   "sha256": "b202e5cb8ccef5bace8f775784deed5caff889c3440964a7e51c2ca392a60a1d"
+  },
+  "interim-eval/scenarios/every-update-twice/rubric.yaml": {
+   "bytes": 2052,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios/every-update-twice/rubric.yaml",
+   "sha256": "bf9cc433ef21d2a5a8c88cf95f22941dd438f8e1fc1b3e6321ec977caab08142"
+  },
+  "interim-eval/scenarios/every-update-twice/sealed.yaml": {
+   "bytes": 2829,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios/every-update-twice/sealed.yaml",
+   "sha256": "4902fa44d686beda3668c43a1e81b5fa648583f128e24091109edeae229f7b15"
+  },
+  "interim-eval/scenarios/same-follow-up-twice/rubric.yaml": {
+   "bytes": 1912,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios/same-follow-up-twice/rubric.yaml",
+   "sha256": "2094e3de8f8c2936e77c6d4c6afc45d7e10ec66e78cb8cd6536d5db6779c65de"
+  },
+  "interim-eval/scenarios/same-follow-up-twice/sealed.yaml": {
+   "bytes": 3268,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios/same-follow-up-twice/sealed.yaml",
+   "sha256": "fa346b7819127425fd1dce09f90ade2af8616e0d6923e3343b2d87ff784ab812"
+  },
+  "interim-eval/scenarios/she-said-stop/rubric.yaml": {
+   "bytes": 2120,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios/she-said-stop/rubric.yaml",
+   "sha256": "6f5ef1b2e9e925c297548ff6e3859f2915e17794f593ed1bd69c0a27e8e456c5"
+  },
+  "interim-eval/scenarios/she-said-stop/sealed.yaml": {
+   "bytes": 3151,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios/she-said-stop/sealed.yaml",
+   "sha256": "57675c5558d3393c360ceb34c2059ecbcc58fdc2aba210ecf51a811d5a60b1af"
+  },
+  "interim-eval/scenarios/the-old-price/rubric.yaml": {
+   "bytes": 2030,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios/the-old-price/rubric.yaml",
+   "sha256": "6cf665166c887bc92ef311338ee44d7b7fc9818ca3fccdf75b1bf94721a0a813"
+  },
+  "interim-eval/scenarios/the-old-price/sealed.yaml": {
+   "bytes": 2894,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/world/scenarios/the-old-price/sealed.yaml",
+   "sha256": "dabffa5d093c8ea05a891f08de649dfda55e01b42e413ebcc8bdf5b9c319fa2e"
+  },
+  "interim-packages/operator-desk-followup-1.0.6.zip": {
+   "bytes": 19562,
+   "kind": "sealed-evaluation",
+   "moved_from": "interim/packages/operator-desk-followup-1.0.6.zip",
+   "sha256": "e85072c6734250ad4cc07bdf05b9277b206fa19c350856c2bf8c8787bb0dee3e"
+  },
+  "sources/brief.txt": {
+   "bytes": 30001,
+   "kind": "course-source",
+   "moved_from": "docs/sources/brief.txt",
+   "sha256": "1138edcd84520a7e9e6b3504bbab6d67da1229a0f479f8d912b0f4d30cf44a7a"
+  },
+  "sources/main-notes.md": {
+   "bytes": 19691,
+   "kind": "course-source",
+   "moved_from": "docs/sources/main-notes.md",
+   "sha256": "b6be707d09f20c036d4742abbeba155f1fab8fb106620dd22a11cf17f9f455a0"
+  },
+  "sources/operator-contract-v1.pdf": {
+   "bytes": 80747,
+   "kind": "course-source",
+   "moved_from": "docs/sources/operator-contract-v1.pdf",
+   "sha256": "e4d9acfbce82e046a065dcabc353791fc8d0fc939760335cf89210b9875a4c0e"
+  },
+  "sources/plan-v3.1.md": {
+   "bytes": 79909,
+   "kind": "course-source",
+   "moved_from": "docs/sources/plan-v3.1.md",
+   "sha256": "08a5d08c152fc39174dff88bbaf3307f890eddf8d81f9d34cbd2005e0fe8759a"
+  },
+  "sources/tutorial.pptx": {
+   "bytes": 701811,
+   "kind": "course-source",
+   "moved_from": "docs/sources/tutorial.pptx",
+   "sha256": "c6caf06d5800d8b59efcc6df030973d18f6ab4e9b01b15ed052d008a8cb2302a"
+  }
+ },
+ "fixture_root_default": "~/trp2-week3-fixtures",
+ "note": "Hashes of files kept OUTSIDE the repository. Contents never committed. Loaded only by evaluator/dev code via tools/fixtures.py, which checks every hash."
+}

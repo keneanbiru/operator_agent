@@ -1,0 +1,13 @@
+netns=net:[4026532683] ifaces=lo,
+PASS public repo url https://github.com/harness-bot/larkspur-pantry
+PASS repository created and GitHub issue #1 opened
+PASS issue file copy kept
+PASS commit names issue and run, closes issue
+PASS push works
+PASS remote holds the same commit and tag
+PASS GitHub calls carry the bot token
+PASS failed push is reported, token hidden
+PASS GitHub down: local issue #2, no false Closes
+PASS no token: stays local
+PASS apps get a clean environment (no token)
+11 of 11 passed
