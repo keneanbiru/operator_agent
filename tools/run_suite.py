@@ -51,7 +51,8 @@ def main():
         cmd = [str(ROOT / "tools" / "netjail.sh"), *cmd]
     # commit and dirty flag are captured BEFORE the run: the run writes its own evidence files, which would
     # otherwise always make the tree look dirty (M0 failure 2)
-    commit, dirty = git("rev-parse", "HEAD"), bool(git("status", "--short"))
+    # evidence/ is excluded: earlier suites of the same milestone write their reports there (M0 failure 2 follow-up)
+    commit, dirty = git("rev-parse", "HEAD"), bool(git("status", "--short", "--", ".", ":(exclude)evidence"))
     started = datetime.now(timezone.utc)
     t0 = time.monotonic()
     proc = subprocess.run(cmd, cwd=ROOT, env=env)
