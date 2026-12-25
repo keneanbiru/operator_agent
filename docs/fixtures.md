@@ -5,7 +5,7 @@ sealed/rubric halves must not be in the operator repository, and runtime agents 
 sealed criteria (M0 correction 1).
 
 **Where:** `$OPDESK_FIXTURES`, default `~/trp2-week3-fixtures` (mode 700):
-- `sources/`: brief.txt, operator-contract-v1.pdf, plan-v3.1.md, main-notes.md, tutorial.pptx
+- `sources/`: brief.txt (incomplete copy, kept), brief-full.txt (full brief, 25 Dec), operator-contract-v1.pdf, plan-v3.1.md, main-notes.md, tutorial.pptx
 - `interim-eval/<scenario-folder>/<scenario>/{sealed.yaml, rubric.yaml}`: 60 files, mirroring `interim/world/`
 - `interim-packages/operator-desk-followup-1.0.6.zip`: the never-uploaded package, which contains a sealed half
 

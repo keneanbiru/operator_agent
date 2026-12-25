@@ -29,7 +29,7 @@ def test_fixture_root_is_outside_repository():
 def test_all_fixtures_present_with_pinned_hashes():
     v = fixtures.verify()
     assert v["ok"], v["problems"]
-    assert v["files"] == 66 and len(SEALED) == 60
+    assert v["files"] == 67 and len(SEALED) == 60     # 67 since 25 Dec: + sources/brief-full.txt (OI-01)
 
 
 def test_tampered_or_missing_fixture_is_refused(tmp_path, monkeypatch):

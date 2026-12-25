@@ -32,7 +32,7 @@ Live Sim Hours was NOT touched; nothing was pushed; no credential was renewed; n
 | OpenRouter / Gemini / NVIDIA | none yet | $0 |
 
 ## 4. Blockers and decisions waiting for the user
-- OI-01 brief incomplete (Appendix A, References missing; Cost and claims cut off).
+- ~~OI-01 brief incomplete~~ resolved 25 Dec ~08:30 EAT: you pasted the full brief (stored outside the repo, hash-pinned).
 - OI-19 session lifecycle: before the graded run, check `status` and close any open practice session with
   `python -m opdesk.cli close-session <run_id> "<reason>"` (second run is otherwise held).
 - OI-20 Codex cannot execute tools in this install; it is used as a text reviewer.
@@ -42,4 +42,4 @@ Live Sim Hours was NOT touched; nothing was pushed; no credential was renewed; n
 ## 5. Recommended next actions
 1. M2 (authority, approvals, checker, outbox, budget, kill switch, RULES.md) is next. Its model benchmark needs a
    decision: only free models and Codex are authorized; paid calls are HELD (C4).
-2. Paste the missing parts of the brief (OI-01).
+2. (done) Full brief received; OI-01 closed.

@@ -1,4 +1,4 @@
-"""M0 corrections 2 and 5: the incomplete brief is an explicit, accurate blocker; WEEK3_MAIN_NOTES.md coverage is
+"""M0 corrections 2 and 5: the incomplete brief was an explicit, accurate blocker, resolved 25 Dec by the full brief; WEEK3_MAIN_NOTES.md coverage is
 complete, quoted exactly, mapped to real plan tests, and its summary counts are computed, not typed."""
 import collections, re, sys
 from pathlib import Path
@@ -22,23 +22,30 @@ def brief_contents_and_body():
     return lines[start:end], lines[end:]
 
 
-def test_missing_sections_recomputed_from_the_brief_itself():
+def test_old_copy_was_incomplete_and_full_brief_has_every_section():
+    """The old copy's contents list names sections its body lacks; the full brief (25 Dec) has every one of them."""
     contents, body = brief_contents_and_body()
-    missing = [h for h in contents if h not in body]
-    assert missing == TRACE["coverage_blockers"]["missing_sections"]
+    missing_old = [h for h in contents if h not in body]
+    assert missing_old == ["Appendix A: Agents, owners and products as schema records", "References"]
+    full = fixtures.read_text("sources/brief-full.txt").splitlines()
+    assert all(h in full for h in contents)
 
 
-def test_truncation_recorded_matches_brief_end():
-    last = fixtures.read_text("sources/brief.txt").rstrip().splitlines()[-1]
-    rec = TRACE["coverage_blockers"]["truncated"][0]
-    assert last.startswith("Cost and claims") and last.endswith(rec["last_text"])
-    assert not last.rstrip().endswith((".", ")"))       # genuinely cut off mid-sentence
+def test_full_brief_contains_every_line_of_the_old_copy():
+    norm = lambda l: " ".join(l.split())
+    full = [norm(l) for l in fixtures.read_text("sources/brief-full.txt").splitlines()]
+    old = [norm(l) for l in fixtures.read_text("sources/brief.txt").splitlines() if norm(l)]
+    unmatched = [l for l in old if l not in full]
+    assert len(unmatched) == 1 and unmatched[0].startswith("Cost and claims")
+    assert any(l.startswith(unmatched[0]) and l.endswith("what they need to decide.") for l in full)
 
 
-def test_blocker_is_open_in_issue_register():
+def test_blocker_resolved_in_issue_register_and_traceability():
     oi = [l for l in (ROOT / "docs" / "open-issues.md").read_text().splitlines() if l.startswith("| OI-01 |")][0]
-    assert "BLOCKER" in oi and "Appendix A" in oi and "References" in oi and "Cost and claims" in oi
-    assert TRACE["coverage_blockers"]["brief_status"] == "INCOMPLETE"
+    assert "resolved 25 Dec" in oi and "brief-full.txt" in oi
+    cb = TRACE["coverage_blockers"]
+    assert cb["brief_status"] == "COMPLETE" and len(cb["resolved"]) == 3
+    assert [a["id"] for a in TRACE["appendix_a_guidance"]] == ["A01", "A02", "A03", "A04", "A05", "A06"]
 
 
 # ---- notes coverage ----------------------------------------------------------------------------------------------

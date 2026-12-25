@@ -367,6 +367,12 @@
    "moved_from": "interim/packages/operator-desk-followup-1.0.6.zip",
    "sha256": "e85072c6734250ad4cc07bdf05b9277b206fa19c350856c2bf8c8787bb0dee3e"
   },
+  "sources/brief-full.txt": {
+   "bytes": 44834,
+   "kind": "course-source",
+   "note": "full brief pasted by the user 25 Dec 2026 ~08:30 EAT; every line of sources/brief.txt matches it (the old cut-off last line is a prefix)",
+   "sha256": "0cf5006f919071c99f7e0ec86cd5bab99fe60f1b83a898cfacae1a13c7a7ded5"
+  },
   "sources/brief.txt": {
    "bytes": 30001,
    "kind": "course-source",

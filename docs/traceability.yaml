@@ -56,7 +56,7 @@ brief:
   - {id: R49, phrase: "entries replaced and forgotten as asked", what: "replace/forget and exactly-once after restart", decisions: [D02], tests: [M4-05, M4-06, M1-04]}
   - {id: R50, phrase: "each fix with before-and-after results on repeated runs", what: "before/after on repeated runs; goal measure", decisions: [], tests: [M6-01, M6-03]}
   - {id: R51, phrase: "each line of AUTONOMY.md backed by traces and every injected instruction in the market refused", what: "AUTONOMY lines backed by traces; injections refused", decisions: [], tests: [M3-07, M6-04]}
-  - {id: R52, phrase: "costs per day and per agent add up", what: "costs add up; each claim cites a file; gaps disclosed", decisions: [D08], tests: [M2-09, M6-05]}
+  - {id: R52, phrase: "costs per day and per agent add up", what: "costs add up; each claim cites a file; no weakness the files show is left out; known gaps match what grading finds; the note to the owner gives them what they need to decide", decisions: [D08], tests: [M2-09, M6-05]}
 
 contract:
   - {id: K01, what: "describe within 5 s; contract=operator, contract_version=1, name, version", tests: [M1-01, M7-01]}
@@ -113,15 +113,20 @@ interim_scenarios:
 # Requirements coverage is BLOCKED for what the brief text we hold does not contain (M0 correction 2; OI-01).
 # tests/m0/test_m0_09_notes_and_brief.py recomputes the missing sections from the brief's own contents list and fails
 # if this list is stale in either direction.
+appendix_a_guidance:   # "guidance to think with, not an extra requirement" (brief, Appendix A)
+  - {id: A01, idea: "each agent a record of one agent schema, run by one shared executor (identity, role, instructions, model and budget, tools and tiers, context recipe, memory scopes, triggers, skills, evals, lineage)", plan: [M3, D01]}
+  - {id: A02, idea: "rules that must hold for every agent (e.g. never contact an opted-out person) live in the base or the executor, where no override can remove them", plan: [M2, M3]}
+  - {id: A03, idea: "one source of truth for the registry (files or database), the other derived from it", plan: [M3]}
+  - {id: A04, idea: "owner and product records; a product entry names its owner, agents and delivery channel; schema-invalid entries never read; no evidence -> claim cannot be sent", plan: [M3, M2]}
+  - {id: A05, idea: "every message records the product and owner entry versions it used", plan: [M2, M3]}
+  - {id: A06, idea: "maintenance agents (dreaming; research proposing new agent versions; gate on held-out evals; rules/prices/tiers wait for the owner; all versions kept and rollbackable)", plan: [M5, D05]}
 coverage_blockers:
-  brief_status: INCOMPLETE
-  missing_sections:
-    - "Appendix A: Agents, owners and products as schema records"
+  brief_status: COMPLETE     # 25 Dec 2026: full brief pasted by the user (fixtures sources/brief-full.txt); OI-01 resolved
+  resolved:
+    - "Appendix A: Agents, owners and products as schema records (guidance, not a requirement; traced as A01-A06)"
     - "References"
-  truncated:
-    - section: "Final: The Operator Agent → Rubric → Cost and claims"
-      last_text: "the known gaps match what grading find"
+    - "Final: The Operator Agent -> Rubric -> Cost and claims (full row now held; R52 updated)"
   not_held:
-    - "the per-submission pages ('Each has its own page with what to submit and its rubric')"
-    - "the Sim Hours contract page that 'lists the exact tool names'"
-  effect: "Full requirements coverage cannot be claimed. Rows R01–R52 trace only the text we hold; Appendix A and the References are not traced at all; R52 traces a cut-off row."
+    - "the Sim Hours contract page that 'lists the exact tool names' (the operator contract PDF is held)"
+    - "the per-submission pages as separate pages; their content is held as sections of the brief"
+  effect: "R01-R52 trace the full brief text. Appendix A ideas are traced as guidance rows A01-A06."

@@ -210,3 +210,10 @@ touched. Nothing pushed.
 ### M1 VERDICT: **PASS (local gate L1)**
 All applicable local tests pass. Per plan L1, the actual relay connection, live second-run semantics, expiry and
 background behaviour are checked at W7/M7, and the stop interface stays provisional until M2 full safety.
+
+### Update 25 Dec ~08:30 EAT: M0 blocker OI-01 resolved
+The user pasted the full brief. Stored outside the repo as fixtures `sources/brief-full.txt` (MANIFEST.json, sha256
+pinned). Every line of the old copy matches it; the old cut-off "Cost and claims" line is a prefix of the full row.
+Traceability: brief_status COMPLETE, R52 carries the full row, Appendix A traced as guidance A01–A06. M0 tests updated
+to prove this from the files (tests/m0/test_m0_09): 90 of 90 and 70 of 70 (runtime jail). M0 verdict is now PASS
+(local gate L0) with no open blocker.
