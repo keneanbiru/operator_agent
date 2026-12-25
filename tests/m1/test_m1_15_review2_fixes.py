@@ -213,7 +213,7 @@ op.call('deliver', {'event_id':'e2','kind':'tick','virtual_now':'2026-01-05T09:0
 j = jobs.claim(op.conn, kinds=['event'])
 print('BEFORE', op.status()['state'])
 print('CLOSED', op.close_session('run-1', owner.sign(op.dir, ('close_session','run-1','done')), 'done'))
-print('AFTER', op.status()['state'], op.status()['in_flight'],
+print('AFTER', op.status()['state'], op.in_flight(),
       sorted(set(x[0] for x in op.conn.execute('select state from jobs'))),
       op.conn.execute('select state from workflows').fetchone()[0], op.conn.execute('select state from approvals').fetchone()[0])
 aid='w1:approval:1'; h=op.conn.execute('select action_hash from approvals').fetchone()[0]

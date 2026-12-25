@@ -138,3 +138,25 @@ def test_discovery_refuses_a_write_tool_even_if_the_plan_lists_one(env, world, m
     with pytest.raises(PermissionError):
         discovery.run(env.op, run)
     assert "crm_create_quote" not in [n for n, _ in world.calls]
+
+
+def test_start_session_without_operator_token_is_a_clean_refusal(env):
+    """Contract check evidence (26 Dec): world came without operator_token. Answer accepted:false (no tool error),
+    open no session, and give the same answer to a repeat."""
+    from m1.helpers import start_args
+    args = start_args("run-check")
+    args["world"] = {"mcp_url": "https://world.invalid/mcp", "expires_at": "2027-02-01T00:00:00Z"}
+    for r, in env.c.execute("SELECT run_id FROM sessions WHERE state='open'").fetchall():
+        env.c.execute("UPDATE sessions SET state='closed' WHERE run_id=?", (r,))
+    env.c.commit()
+    first = env.op.call("start_session", args)
+    assert first["accepted"] is False and "operator_token" in first["message"]
+    assert env.op.call("start_session", args) == first
+    assert env.c.execute("SELECT COUNT(*) FROM sessions WHERE run_id='run-check'").fetchone()[0] == 0
+
+
+def test_status_answer_matches_the_contract_check(env):
+    """Contract check evidence (26 Dec): memory_version must be a string; in_flight is left out (format unknown)."""
+    out = env.op.call("status", {})
+    assert set(out) == {"state", "memory_version"} and isinstance(out["memory_version"], str)
+    assert out["state"] in ("working", "idle", "stopped", "restarting")

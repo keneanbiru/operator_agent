@@ -85,6 +85,18 @@ def clean(x, depth=0):
     return x
 
 
+def _shape(value):
+    """Names and types only, never values (M7: a refused input is reported so the caller and the trace can see why)."""
+    if not isinstance(value, dict):
+        return type(value).__name__
+    parts = []
+    for k in sorted(value)[:20]:
+        v = value[k]
+        t = type(v).__name__
+        parts.append(f"{redact.text(str(k))[:40]}: {t}{' empty' if v in ('', None) else ''}")
+    return "{" + ", ".join(parts) + "}"
+
+
 class Operator:
     def __init__(self, data_dir=None):
         if data_dir:
@@ -201,11 +213,24 @@ class Operator:
             if not isinstance(args.get(f), str):
                 problems.append(f)
         goal, world = args.get("goal"), args.get("world")
+        if (isinstance(world, dict) and not world.get("operator_token") and isinstance(world.get("mcp_url"), str)
+                and isinstance(world.get("expires_at"), str)):
+            # M7 evidence (contract check, 26 Dec): Sim Hours' check sends world without operator_token. Without it the
+            # world cannot be reached, so the honest contract answer is accepted:false; no session is opened, and a
+            # repeat with the same run_id gets this first answer.
+            with tx(self.conn):
+                first = self._replay("start_session", run_id, h)
+                if first is not None:
+                    return first
+                self._safe_trace(trigger="mcp:start_session", agent="front_door", action="session_refused",
+                                 reason="world.operator_token missing: the world cannot be reached", run_id=run_id)
+                return self._answer("start_session", run_id, h, {
+                    "accepted": False, "message": "world.operator_token is missing: the world cannot be reached"})
         if not (isinstance(goal, dict) and isinstance(goal.get("text"), str) and isinstance(goal.get("measure"), str)):
             problems.append("goal{text,measure}")
         if not (isinstance(world, dict) and all(isinstance(world.get(k), str) and world.get(k)
                                                 for k in ("mcp_url", "operator_token", "expires_at"))):
-            problems.append("world{mcp_url,operator_token,expires_at}")
+            problems.append("world{mcp_url,operator_token,expires_at} (got " + _shape(world) + ")")
         try:
             parse_time(args.get("virtual_now"))
         except (ValueError, TypeError):
@@ -431,9 +456,16 @@ class Operator:
                 state = "stopped"
             else:
                 state = "working" if busy else "idle"
-        rows = c.execute("SELECT job_id, kind, ref, state FROM jobs WHERE state IN ('queued','claimed','held')"
-                         f" AND {OPEN_RUN} ORDER BY job_id LIMIT 20").fetchall()
-        return {"state": state, "in_flight": [dict(r) for r in rows], "memory_version": mem}
+        # M7 evidence (contract checks 26 Dec): the status output schema takes memory_version as a STRING (an integer
+        # failed output_schema; a string passed). The format of in_flight items is not documented and the check never
+        # sees one, so this answer leaves the optional field out; the owner reads it locally with in_flight().
+        return {"state": state, "memory_version": str(mem)}
+
+    def in_flight(self):
+        """Open work of the open run (local, for the owner and tests; not part of the contract answer)."""
+        rows = self.conn.execute("SELECT job_id, kind, ref, state FROM jobs WHERE state IN ('queued','claimed','held')"
+                                 f" AND {OPEN_RUN} ORDER BY job_id LIMIT 20").fetchall()
+        return [dict(r) for r in rows]
 
     # ---- owner actions (local, authenticated; never reachable from the contract tools) -------------------------------
     def close_session(self, run_id, owner_proof, reason):
