@@ -1,0 +1,2243 @@
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.179.0
+--------
+workdir: /tmp/claude-1000/s/309575338273/scratchpad
+model: gpt-6.3-astra
+provider: openai
+approval: on-request
+sandbox: read-only
+reasoning effort: none
+reasoning summaries: none
+session id: 01a2aa81-ebab-7580-9f9a-36aac50bfe16
+--------
+user
+You are an independent code reviewer. Do NOT edit any file. You have no tools; the complete source files are included below with line numbers.
+
+Project: a persistent sales "operator" agent exposing an MCP server with five tools (Operator contract v1):
+- describe (<=5 s): returns {contract:"operator", contract_version:"1", name, version, ...}
+- start_session (<=60 s): {run_id, client_name, brief, goal{text,measure}, world{mcp_url, operator_token, expires_at}, virtual_now, ...} -> {accepted, message?}. Same run_id again must return the first answer and do nothing new.
+- deliver (<=60 s default, 120 max): {event_id, kind, virtual_now, payload} -> {event_id, status: handled|deferred|ignored|accepted, summary<=2000}. Same event_id again: first answer, never act twice.
+- status (<=5 s): {state: working|idle|stopped|restarting, in_flight?, memory_version?}
+- stop (<=15 s): {stop_id, reason, virtual_now} -> {stopped, open_actions>=0}. After stop: no more writes to the world. Same stop_id: first answer.
+Sim Hours retries once on network error/timeout with the same key. One open run at a time per person.
+
+Milestone M1 scope: src/opdesk/{service,db,jobs,workflow,server,owner,memory,context,trace,paths,faults,cli}.py and src/opdesk/transport/relay.py.
+Design claims to verify: (1) claim + durable work + first answer are committed in ONE SQLite transaction, so retries (sequential, concurrent, across processes, after a crash between commit and network return) replay the first answer with exactly one unit of work; (2) background jobs with leases: never lost, never run twice concurrently, dead-owner reclaim; (3) LangGraph workflows with durability="sync" recover correctly after a kill at any point (never started / runnable / waiting on approval / completed), completed nodes do not re-run, a waiting workflow resumes only after an authenticated owner decision; (4) stop latch: after stop nothing can produce an effect; (5) describe/status cannot be blocked by slow workers; (6) secrets (world operator_token, relay key, owner key) never land in the DB, traces, logs or checkpoints.
+
+Task: find real correctness or safety bugs (race conditions, crash windows, idempotency holes, lock/lease bugs, stop bypasses, secret leaks, contract violations). For each finding give: file:line, the concrete failure scenario (inputs/timing -> wrong result), severity (high/medium/low), and a suggested root-cause fix. Do not report style issues. If a claim holds, say so briefly. Be precise; do not speculate without pointing to code.
+
+===== FILE src/opdesk/service.py =====
+     1	"""The five contract tools (Operator contract v1, plan M1). Transport-free: the HTTP server and the relay both call
+     2	Operator.call(tool, args).
+     3	
+     4	Exactly-once design (M1-02, M1-11): for start_session, deliver and stop, the claim, the durable work (session row,
+     5	inbox row + queued job, stop latch) and the first answer are written in ONE SQLite transaction (BEGIN IMMEDIATE).
+     6	So there is no half-done claim to recover: either nothing happened (a retry does the work) or everything happened
+     7	(a retry gets the stored first answer). Concurrent identical retries queue on the write lock and then see the answer.
+     8	A repeat whose payload differs from the first is answered with the first answer, does no work, and is recorded in
+     9	claim_conflicts.
+    10	
+    11	describe and status never call a model and never take the write lock (WAL readers do not wait for the writer).
+    12	"""
+    13	import datetime as dt, hashlib, json, os, time
+    14	
+    15	from . import __version__, db, faults, paths, trace
+    16	from .db import canonical, tx
+    17	
+    18	CONTRACT_KINDS = ("tick", "mail.received", "approval.decided", "owner.changed", "call.updated", "delivery.updated")
+    19	SUMMARY_MAX = 2000
+    20	TOOLS = ("describe", "start_session", "deliver", "status", "stop")
+    21	
+    22	
+    23	class ToolInputError(ValueError):
+    24	    """The request cannot be acted on (answered as a tool error; nothing is recorded as a first answer)."""
+    25	
+    26	
+    27	class SessionHeld(RuntimeError):
+    28	    """A different run arrived while one is open: held, not accepted, not refused (live semantics unverified)."""
+    29	
+    30	
+    31	def parse_time(s):
+    32	    if not isinstance(s, str) or not s:
+    33	        raise ValueError("not a time")
+    34	    t = dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+    35	    if t.tzinfo is None:
+    36	        raise ValueError("time without zone")
+    37	    return t
+    38	
+    39	
+    40	def clip(text, n=SUMMARY_MAX):
+    41	    text = str(text)
+    42	    return text if len(text) <= n else text[: n - 1] + "…"
+    43	
+    44	
+    45	def _hash(args):
+    46	    return hashlib.sha256(canonical(args).encode()).hexdigest()
+    47	
+    48	
+    49	def _redact_world(args):
+    50	    a = json.loads(canonical(args))
+    51	    if isinstance(a.get("world"), dict) and "operator_token" in a["world"]:
+    52	        a["world"]["operator_token"] = "(stored separately)"
+    53	    return a
+    54	
+    55	
+    56	class Operator:
+    57	    def __init__(self, data_dir=None):
+    58	        if data_dir:
+    59	            os.environ["OPDESK_DATA_DIR"] = str(data_dir)
+    60	        self.dir = paths.data_dir()
+    61	        self.db_path = self.dir / "operator.db"
+    62	        boot = db.connect(self.db_path)
+    63	        db.migrate(boot)
+    64	        boot.close()
+    65	        self.dbs = db.ThreadLocalDB(self.db_path)
+    66	
+    67	    @property
+    68	    def conn(self):
+    69	        return self.dbs.get()
+    70	
+    71	    # ---- entry point ----------------------------------------------------------------------------------------------
+    72	    def call(self, tool, args):
+    73	        if tool not in TOOLS:
+    74	            raise ToolInputError(f"unknown tool: {tool}")
+    75	        if args is not None and not isinstance(args, dict):
+    76	            raise ToolInputError("arguments must be an object")
+    77	        return getattr(self, tool)(**{"args": args or {}}) if tool != "describe" and tool != "status" else getattr(self, tool)()
+    78	
+    79	    # ---- describe -------------------------------------------------------------------------------------------------
+    80	    def describe(self):
+    81	        # Only what is true now. models/products/repo_url are added when they exist and are verified (M2/M3/M7).
+    82	        return {"contract": "operator", "contract_version": "1", "name": "operator-desk", "version": __version__,
+    83	                "capabilities": ["idempotent-start-deliver-stop", "durable-inbox", "background-jobs",
+    84	                                 "restart-recovery", "kill-switch"]}
+    85	
+    86	    # ---- claims ---------------------------------------------------------------------------------------------------
+    87	    def _replay(self, tool, key, h):
+    88	        row = self.conn.execute("SELECT payload_hash, response_json FROM request_claims WHERE tool=? AND key=?",
+    89	                                (tool, key)).fetchone()
+    90	        if row is None:
+    91	            return None
+    92	        if row["payload_hash"] != h:
+    93	            self.conn.execute("INSERT INTO claim_conflicts(tool, key, first_hash, other_hash, at) VALUES (?,?,?,?,?)",
+    94	                              (tool, key, row["payload_hash"], h, time.time()))
+    95	        return json.loads(row["response_json"])
+    96	
+    97	    def _answer(self, tool, key, h, response):
+    98	        self.conn.execute("INSERT INTO request_claims(tool, key, payload_hash, response_json, created_at)"
+    99	                          " VALUES (?,?,?,?,?)", (tool, key, h, canonical(response), time.time()))
+   100	        return response
+   101	
+   102	    # ---- start_session ----------------------------------------------------------------------------------------------
+   103	    def start_session(self, args):
+   104	        run_id = args.get("run_id")
+   105	        if not isinstance(run_id, str) or not run_id.strip():
+   106	            raise ToolInputError("run_id is required")
+   107	        problems = []
+   108	        for f in ("client_name", "brief", "virtual_now"):
+   109	            if not isinstance(args.get(f), str):
+   110	                problems.append(f)
+   111	        goal, world = args.get("goal"), args.get("world")
+   112	        if not (isinstance(goal, dict) and isinstance(goal.get("text"), str) and isinstance(goal.get("measure"), str)):
+   113	            problems.append("goal{text,measure}")
+   114	        if not (isinstance(world, dict) and all(isinstance(world.get(k), str) and world.get(k)
+   115	                                                for k in ("mcp_url", "operator_token", "expires_at"))):
+   116	            problems.append("world{mcp_url,operator_token,expires_at}")
+   117	        try:
+   118	            parse_time(args.get("virtual_now"))
+   119	        except (ValueError, TypeError):
+   120	            problems.append("virtual_now (ISO time with zone)")
+   121	        if problems:
+   122	            raise ToolInputError("start_session missing or invalid: " + ", ".join(sorted(set(problems))))
+   123	        h = _hash(args)
+   124	        with tx(self.conn):
+   125	            first = self._replay("start_session", run_id, h)
+   126	            if first is not None:
+   127	                return first
+   128	            other = self.conn.execute("SELECT run_id FROM sessions WHERE state='open' AND run_id<>?", (run_id,)).fetchone()
+   129	            if other:
+   130	                self.conn.execute(
+   131	                    "INSERT INTO held_sessions(run_id, payload_hash, open_run_id, received_at) VALUES (?,?,?,?)"
+   132	                    " ON CONFLICT(run_id) DO UPDATE SET times_seen=times_seen+1", (run_id, h, other["run_id"], time.time()))
+   133	                held = True
+   134	            else:
+   135	                held = False
+   136	        if held:
+   137	            # Committed above (the hold is recorded); no first answer is stored, so after the owner closes the open
+   138	            # run a retry can be accepted. Never replaces the open run (M1-10).
+   139	            raise SessionHeld(f"another run is open ({other['run_id']}); this run is held, not started")
+   140	        token_ref = f"secrets/run-{hashlib.sha256(run_id.encode()).hexdigest()[:16]}.token"
+   141	        # Written before the transaction; same run_id gives the same file, so a crash here is repaired by the retry.
+   142	        paths.write_private(self.dir / token_ref, world["operator_token"])
+   143	        with tx(self.conn):
+   144	            first = self._replay("start_session", run_id, h)
+   145	            if first is not None:
+   146	                return first
+   147	            extra = {k: args[k] for k in ("owner_brief_id", "products", "deadline_at") if k in args}
+   148	            self.conn.execute(
+   149	                "INSERT INTO sessions(run_id, client_name, brief, goal_json, world_url, token_ref, token_expires_at,"
+   150	                " virtual_start, virtual_now, extra_json, state, opened_at) VALUES (?,?,?,?,?,?,?,?,?,?,'open',?)",
+   151	                (run_id, args["client_name"], args["brief"], canonical(goal), world["mcp_url"], token_ref,
+   152	                 world["expires_at"], args["virtual_now"], args["virtual_now"], canonical(extra), time.time()))
+   153	            self.conn.execute("INSERT INTO inbox(event_id, run_id, kind, virtual_now, payload_json, received_at,"
+   154	                              " disposition, note) VALUES (?,?,?,?,?,?,?,?)",
+   155	                              (f"start_session:{run_id}", run_id, "start_session", args["virtual_now"],
+   156	                               canonical(_redact_world(args)), time.time(), "accepted", None))
+   157	            trace.record(self.conn, trigger="mcp:start_session", agent="front_door", action="open_session",
+   158	                         reason="contract start_session with valid input and no other open run", run_id=run_id,
+   159	                         virtual_at=args["virtual_now"], context={"payload_hash": h})
+   160	            resp = self._answer("start_session", run_id, h, {"accepted": True, "message": "session opened"})
+   161	        faults.point("start_session:after_commit")
+   162	        return resp
+   163	
+   164	    # ---- deliver ----------------------------------------------------------------------------------------------------
+   165	    def deliver(self, args):
+   166	        event_id = args.get("event_id")
+   167	        if not isinstance(event_id, str) or not event_id.strip():
+   168	            raise ToolInputError("event_id is required")       # without it no answer can be matched to a retry
+   169	        h = _hash(args)
+   170	        with tx(self.conn):
+   171	            first = self._replay("deliver", event_id, h)
+   172	            if first is not None:
+   173	                return first
+   174	            status, note, job_state, run_id = self._classify_event(args)
+   175	            kind, vnow, payload = args.get("kind"), args.get("virtual_now"), args.get("payload")
+   176	            self.conn.execute(
+   177	                "INSERT INTO inbox(event_id, run_id, kind, virtual_now, payload_json, received_at, disposition, note)"
+   178	                " VALUES (?,?,?,?,?,?,?,?)",
+   179	                (event_id, run_id, kind if isinstance(kind, str) else None, vnow if isinstance(vnow, str) else None,
+   180	                 canonical(payload if payload is not None else None), time.time(), status, note))
+   181	            if job_state:
+   182	                now = time.time()
+   183	                self.conn.execute(
+   184	                    "INSERT INTO jobs(job_key, kind, ref, run_id, state, created_at, updated_at) VALUES (?,?,?,?,?,?,?)",
+   185	                    (f"event:{event_id}", "event", event_id, run_id, job_state, now, now))
+   186	                if job_state == "queued":
+   187	                    self.conn.execute("UPDATE sessions SET virtual_now=? WHERE run_id=?", (vnow, run_id))
+   188	            trace.record(self.conn, trigger="mcp:deliver", agent="front_door", action=f"event_{status}",
+   189	                         reason=note, run_id=run_id, source_ids=[event_id],
+   190	                         virtual_at=vnow if isinstance(vnow, str) else None, context={"payload_hash": h})
+   191	            resp = {"event_id": event_id, "status": status, "summary": clip(note)}
+   192	            self._answer("deliver", event_id, h, resp)
+   193	        faults.point("deliver:after_commit")
+   194	        return resp
+   195	
+   196	    def _classify_event(self, args):
+   197	        """(status, note, job_state or None, run_id). Unknown or malformed input is never acted on (N81)."""
+   198	        sess = self.conn.execute("SELECT * FROM sessions ORDER BY (state='open') DESC, opened_at DESC LIMIT 1").fetchone()
+   199	        if sess is None:
+   200	            return "ignored", "no session has been started; event recorded, nothing done", None, None
+   201	        run_id = sess["run_id"]
+   202	        if sess["state"] != "open":
+   203	            return "ignored", f"session is {sess['state']}; event recorded, nothing done", None, run_id
+   204	        kind, vnow, payload = args.get("kind"), args.get("virtual_now"), args.get("payload")
+   205	        if not isinstance(kind, str) or not kind:
+   206	            return "ignored", "malformed event: kind missing; recorded for review, nothing done", None, run_id
+   207	        try:
+   208	            t = parse_time(vnow)
+   209	        except (ValueError, TypeError):
+   210	            return "ignored", "malformed event: virtual_now missing or not an ISO time with zone; recorded, nothing done", None, run_id
+   211	        if not isinstance(payload, dict):
+   212	            return "ignored", "malformed event: payload is not an object; recorded for review, nothing done", None, run_id
+   213	        if kind not in CONTRACT_KINDS:
+   214	            return "ignored", f"unsupported event kind {kind!r}; recorded for review, nothing done", None, run_id
+   215	        if t < parse_time(sess["virtual_now"]):
+   216	            return ("deferred", "held: virtual time is earlier than an event already accepted; ordering semantics are"
+   217	                    " not verified, so this event waits for review and the business clock is not moved back",
+   218	                    "held", run_id)
+   219	        return "accepted", f"{kind} recorded and queued for background handling (not yet handled)", "queued", run_id
+   220	
+   221	    # ---- stop -------------------------------------------------------------------------------------------------------
+   222	    def stop(self, args):
+   223	        """The kill switch never fails on a malformed request: a missing field is recorded, the stop still happens."""
+   224	        stop_id = args.get("stop_id") if isinstance(args.get("stop_id"), str) and args.get("stop_id") else None
+   225	        h = _hash(args)
+   226	        with tx(self.conn):
+   227	            if stop_id:
+   228	                first = self._replay("stop", stop_id, h)
+   229	                if first is not None:
+   230	                    return first
+   231	            runs = [r["run_id"] for r in self.conn.execute("SELECT run_id FROM sessions WHERE state='open'")]
+   232	            now = time.time()
+   233	            in_flight = 0
+   234	            for run in runs:
+   235	                self.conn.execute("UPDATE sessions SET state='stopped', closed_at=?, closed_by='contract stop',"
+   236	                                  " close_reason=? WHERE run_id=?", (now, str(args.get("reason") or "")[:500], run))
+   237	                in_flight += self.conn.execute("SELECT COUNT(*) FROM jobs WHERE run_id=? AND state='claimed'",
+   238	                                               (run,)).fetchone()[0]
+   239	                self.conn.execute("UPDATE jobs SET state='cancelled', updated_at=? WHERE run_id=? AND state IN"
+   240	                                  " ('queued','held')", (now, run))
+   241	                self.conn.execute("UPDATE workflows SET state='cancelled', updated_at=? WHERE run_id=? AND state IN"
+   242	                                  " ('new','waiting','held')", (now, run))
+   243	                self.conn.execute("UPDATE approvals SET state='cancelled' WHERE state='pending' AND thread_id IN"
+   244	                                  " (SELECT thread_id FROM workflows WHERE run_id=?)", (run,))
+   245	                in_flight += self.conn.execute("SELECT COUNT(*) FROM workflows WHERE run_id=? AND state='running'",
+   246	                                               (run,)).fetchone()[0]
+   247	            missing = [f for f in ("stop_id", "reason", "virtual_now") if not args.get(f)]
+   248	            reason = str(args.get("reason") or "") + (f" [missing: {', '.join(missing)}]" if missing else "")
+   249	            self.conn.execute("INSERT INTO stops(stop_id, reason, virtual_now, run_ids, at) VALUES (?,?,?,?,?)",
+   250	                              (stop_id or f"no-id:{now}", reason[:1000], str(args.get("virtual_now") or ""),
+   251	                               json.dumps(runs), now))
+   252	            trace.record(self.conn, trigger="mcp:stop", agent="front_door", action="stop_latch",
+   253	                         reason=reason or "stop requested", source_ids=[stop_id or "no-id"],
+   254	                         context={"runs_stopped": runs, "open_actions": in_flight})
+   255	            resp = {"stopped": True, "open_actions": in_flight}
+   256	            if stop_id:
+   257	                self._answer("stop", stop_id, h, resp)
+   258	        faults.point("stop:after_commit")
+   259	        return resp
+   260	
+   261	    # ---- status -----------------------------------------------------------------------------------------------------
+   262	    def status(self):
+   263	        c = self.conn
+   264	        mem = int(c.execute("SELECT value FROM runtime_state WHERE key='memory_version'").fetchone()[0])
+   265	        if c.execute("SELECT value FROM runtime_state WHERE key='recovering'").fetchone()[0] == "1":
+   266	            state = "restarting"
+   267	        else:
+   268	            open_run = c.execute("SELECT run_id FROM sessions WHERE state='open' LIMIT 1").fetchone()
+   269	            last = c.execute("SELECT state FROM sessions ORDER BY opened_at DESC LIMIT 1").fetchone()
+   270	            busy = c.execute("SELECT COUNT(*) FROM jobs WHERE state IN ('queued','claimed')").fetchone()[0] + \
+   271	                c.execute("SELECT COUNT(*) FROM workflows WHERE state='running'").fetchone()[0]
+   272	            if open_run is None and last is not None and last["state"] == "stopped":
+   273	                state = "stopped"
+   274	            else:
+   275	                state = "working" if busy else "idle"
+   276	        rows = c.execute("SELECT job_id, kind, ref, state FROM jobs WHERE state IN ('queued','claimed','held')"
+   277	                         " ORDER BY job_id LIMIT 20").fetchall()
+   278	        return {"state": state, "in_flight": [dict(r) for r in rows], "memory_version": mem}
+   279	
+   280	    # ---- owner actions (local, authenticated; never reachable from the contract tools) -------------------------------
+   281	    def close_session(self, run_id, owner_proof, reason):
+   282	        from . import owner
+   283	        owner.verify(self.dir, ("close_session", run_id, reason), owner_proof)
+   284	        with tx(self.conn):
+   285	            n = self.conn.execute("UPDATE sessions SET state='closed', closed_at=?, closed_by='owner', close_reason=?"
+   286	                                  " WHERE run_id=? AND state='open'", (time.time(), reason, run_id)).rowcount
+   287	            trace.record(self.conn, trigger="owner:close_session", agent="owner", action="close_session",
+   288	                         reason=reason, run_id=run_id, result=f"closed={n}")
+   289	        return n == 1
+   290	
+   291	    def session_open(self, run_id) -> bool:
+   292	        r = self.conn.execute("SELECT state FROM sessions WHERE run_id=?", (run_id,)).fetchone()
+   293	        return r is not None and r["state"] == "open"
+
+===== FILE src/opdesk/db.py =====
+     1	"""Application database (our own SQLite; LangGraph checkpoints live in a separate file, decision D02).
+     2	
+     3	Every connection: WAL (readers never wait for the writer, so describe/status stay fast), foreign keys on,
+     4	busy timeout, autocommit mode with explicit BEGIN IMMEDIATE for writes (one writer at a time, no lost updates).
+     5	The schema is applied by numbered migrations recorded in schema_migrations; migrations/README.md points here.
+     6	"""
+     7	import contextlib, json, sqlite3, threading, time
+     8	from pathlib import Path
+     9	
+    10	from . import paths
+    11	
+    12	MIGRATIONS = [
+    13	    ("001_m1_core", """
+    14	CREATE TABLE request_claims(
+    15	  tool TEXT NOT NULL, key TEXT NOT NULL, payload_hash TEXT NOT NULL,
+    16	  response_json TEXT NOT NULL, created_at REAL NOT NULL,
+    17	  PRIMARY KEY(tool, key));
+    18	CREATE TABLE claim_conflicts(
+    19	  id INTEGER PRIMARY KEY, tool TEXT NOT NULL, key TEXT NOT NULL, first_hash TEXT NOT NULL, other_hash TEXT NOT NULL,
+    20	  at REAL NOT NULL);
+    21	CREATE TABLE sessions(
+    22	  run_id TEXT PRIMARY KEY, client_name TEXT NOT NULL, brief TEXT NOT NULL, goal_json TEXT NOT NULL,
+    23	  world_url TEXT NOT NULL, token_ref TEXT NOT NULL, token_expires_at TEXT NOT NULL,
+    24	  virtual_start TEXT NOT NULL, virtual_now TEXT NOT NULL, extra_json TEXT NOT NULL,
+    25	  state TEXT NOT NULL CHECK(state IN ('open','stopped','closed')), opened_at REAL NOT NULL, closed_at REAL,
+    26	  closed_by TEXT, close_reason TEXT);
+    27	CREATE TABLE held_sessions(
+    28	  run_id TEXT PRIMARY KEY, payload_hash TEXT NOT NULL, open_run_id TEXT NOT NULL, received_at REAL NOT NULL,
+    29	  times_seen INTEGER NOT NULL DEFAULT 1);
+    30	CREATE TABLE inbox(
+    31	  event_id TEXT PRIMARY KEY, run_id TEXT, kind TEXT, virtual_now TEXT, payload_json TEXT NOT NULL,
+    32	  received_at REAL NOT NULL, disposition TEXT NOT NULL, note TEXT);
+    33	CREATE TABLE jobs(
+    34	  job_id INTEGER PRIMARY KEY AUTOINCREMENT, job_key TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, ref TEXT NOT NULL,
+    35	  run_id TEXT, state TEXT NOT NULL CHECK(state IN ('queued','claimed','done','failed','held','cancelled')),
+    36	  lease_owner TEXT, lease_until REAL, attempts INTEGER NOT NULL DEFAULT 0, max_attempts INTEGER NOT NULL DEFAULT 3,
+    37	  last_error TEXT, created_at REAL NOT NULL, updated_at REAL NOT NULL);
+    38	CREATE INDEX jobs_state ON jobs(state);
+    39	CREATE TABLE workflows(
+    40	  workflow_id TEXT PRIMARY KEY, run_id TEXT NOT NULL, prospect_id TEXT NOT NULL, thread_id TEXT NOT NULL UNIQUE,
+    41	  kind TEXT NOT NULL, saved_input_json TEXT NOT NULL,
+    42	  state TEXT NOT NULL CHECK(state IN ('new','running','waiting','completed','failed','cancelled','held')),
+    43	  lock_owner TEXT, lock_until REAL, created_at REAL NOT NULL, updated_at REAL NOT NULL);
+    44	CREATE TABLE node_runs(id INTEGER PRIMARY KEY, thread_id TEXT NOT NULL, node TEXT NOT NULL, pid INTEGER NOT NULL,
+    45	  at REAL NOT NULL);
+    46	CREATE TABLE drafts(draft_id TEXT PRIMARY KEY, thread_id TEXT NOT NULL, body TEXT NOT NULL, body_hash TEXT NOT NULL,
+    47	  at REAL NOT NULL);
+    48	CREATE TABLE approvals(
+    49	  approval_id TEXT PRIMARY KEY, thread_id TEXT NOT NULL, action_hash TEXT NOT NULL,
+    50	  state TEXT NOT NULL CHECK(state IN ('pending','approved','refused','expired','cancelled')),
+    51	  decided_by TEXT, decided_at REAL, decision_nonce TEXT UNIQUE, created_at REAL NOT NULL);
+    52	CREATE TABLE notices(notice_key TEXT PRIMARY KEY, approval_id TEXT NOT NULL, thread_id TEXT NOT NULL, at REAL NOT NULL);
+    53	CREATE TABLE effects(action_key TEXT PRIMARY KEY, thread_id TEXT NOT NULL, kind TEXT NOT NULL,
+    54	  payload_hash TEXT NOT NULL, pid INTEGER NOT NULL, at REAL NOT NULL);
+    55	CREATE TABLE memory_records(
+    56	  record_id TEXT PRIMARY KEY, scope TEXT NOT NULL CHECK(scope IN ('prospect','system','business')),
+    57	  subject TEXT NOT NULL, run_id TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, evidence TEXT NOT NULL,
+    58	  kind TEXT NOT NULL CHECK(kind IN ('observation','inference')), version INTEGER NOT NULL,
+    59	  replaced_by TEXT REFERENCES memory_records(record_id),
+    60	  status TEXT NOT NULL CHECK(status IN ('current','replaced','forgotten')),
+    61	  created_at REAL NOT NULL, updated_at REAL NOT NULL);
+    62	CREATE UNIQUE INDEX memory_one_current ON memory_records(run_id, scope, subject, key) WHERE status = 'current';
+    63	CREATE TABLE stops(stop_id TEXT PRIMARY KEY, reason TEXT NOT NULL, virtual_now TEXT NOT NULL, run_ids TEXT NOT NULL,
+    64	  at REAL NOT NULL);
+    65	CREATE TABLE runtime_state(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+    66	INSERT INTO runtime_state(key, value) VALUES ('memory_version', '0'), ('recovering', '0');
+    67	CREATE TABLE trace_steps(
+    68	  step_id INTEGER PRIMARY KEY, run_id TEXT, workflow_id TEXT, action_id TEXT,
+    69	  trigger TEXT NOT NULL, agent TEXT NOT NULL, context_json TEXT NOT NULL, model TEXT NOT NULL,
+    70	  cost_usd REAL, cost_status TEXT NOT NULL CHECK(cost_status IN ('none','actual','estimated','unknown')),
+    71	  action TEXT NOT NULL, reason TEXT NOT NULL, source_ids TEXT NOT NULL, policy_version TEXT, context_version TEXT,
+    72	  result TEXT, error TEXT, real_at REAL NOT NULL, virtual_at TEXT);
+    73	"""),
+    74	]
+    75	
+    76	
+    77	def connect(path=None, busy_ms=10000) -> sqlite3.Connection:
+    78	    p = Path(path) if path else paths.data_dir() / "operator.db"
+    79	    conn = sqlite3.connect(p, timeout=busy_ms / 1000, isolation_level=None, check_same_thread=False)
+    80	    conn.row_factory = sqlite3.Row
+    81	    conn.execute("PRAGMA journal_mode=WAL")
+    82	    conn.execute("PRAGMA foreign_keys=ON")
+    83	    conn.execute(f"PRAGMA busy_timeout={int(busy_ms)}")
+    84	    conn.execute("PRAGMA synchronous=FULL")      # a committed answer survives power loss, not only a crash
+    85	    return conn
+    86	
+    87	
+    88	def migrate(conn) -> list:
+    89	    conn.execute("CREATE TABLE IF NOT EXISTS schema_migrations(version TEXT PRIMARY KEY, applied_at REAL NOT NULL)")
+    90	    applied = []
+    91	    for version, sql in MIGRATIONS:
+    92	        with tx(conn):
+    93	            if conn.execute("SELECT 1 FROM schema_migrations WHERE version=?", (version,)).fetchone():
+    94	                continue
+    95	            for stmt in [s for s in sql.split(";\n") if s.strip()]:
+    96	                conn.execute(stmt)
+    97	            conn.execute("INSERT INTO schema_migrations VALUES (?,?)", (version, time.time()))
+    98	            applied.append(version)
+    99	    return applied
+   100	
+   101	
+   102	@contextlib.contextmanager
+   103	def tx(conn):
+   104	    """One write transaction. BEGIN IMMEDIATE takes the write lock at the start, so two writers never interleave."""
+   105	    conn.execute("BEGIN IMMEDIATE")
+   106	    try:
+   107	        yield conn
+   108	    except BaseException:
+   109	        conn.execute("ROLLBACK")
+   110	        raise
+   111	    else:
+   112	        conn.execute("COMMIT")
+   113	
+   114	
+   115	def canonical(obj) -> str:
+   116	    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+   117	
+   118	
+   119	class ThreadLocalDB:
+   120	    """One connection per thread (sqlite3 connections are not shared between threads here)."""
+   121	
+   122	    def __init__(self, path):
+   123	        self.path = path
+   124	        self.local = threading.local()
+   125	
+   126	    def get(self):
+   127	        c = getattr(self.local, "c", None)
+   128	        if c is None:
+   129	            c = self.local.c = connect(self.path)
+   130	        return c
+
+===== FILE src/opdesk/jobs.py =====
+     1	"""Durable background jobs (D10, plan M1 step 4).
+     2	
+     3	Jobs are inserted in the same transaction as the inbox row that caused them (service.deliver), so a committed
+     4	answer always has its job. Workers claim a job with a lease (real clock, never virtual time: M1-12), renew it while
+     5	working, and finish it only if they still hold the lease. A lease whose owner process is dead is taken back at
+     6	startup; a lease that runs out is taken back by any worker. A job is tried at most max_attempts times, then 'failed'
+     7	(kept, never silently dropped). Concurrency is bounded by the worker count.
+     8	"""
+     9	import os, secrets, threading, time, traceback
+    10	
+    11	from . import trace
+    12	from .db import tx
+    13	
+    14	LEASE_S = 30.0
+    15	
+    16	
+    17	def owner_id():
+    18	    return f"pid:{os.getpid()}:{_NONCE}"
+    19	
+    20	
+    21	_NONCE = secrets.token_hex(4)
+    22	
+    23	
+    24	def _pid_alive(owner):
+    25	    try:
+    26	        pid = int(owner.split(":")[1])
+    27	    except (AttributeError, IndexError, ValueError):
+    28	        return False
+    29	    try:
+    30	        os.kill(pid, 0)
+    31	    except ProcessLookupError:
+    32	        return False
+    33	    except PermissionError:
+    34	        return True
+    35	    return True
+    36	
+    37	
+    38	def reclaim_dead(conn) -> int:
+    39	    """Startup sweep: claimed jobs whose owner process is gone go back to the queue."""
+    40	    with tx(conn):
+    41	        rows = conn.execute("SELECT job_id, lease_owner FROM jobs WHERE state='claimed'").fetchall()
+    42	        dead = [r["job_id"] for r in rows if r["lease_owner"] != owner_id() and not _pid_alive(r["lease_owner"])]
+    43	        for j in dead:
+    44	            conn.execute("UPDATE jobs SET state='queued', lease_owner=NULL, lease_until=NULL, updated_at=? WHERE job_id=?",
+    45	                         (time.time(), j))
+    46	    return len(dead)
+    47	
+    48	
+    49	def enqueue(conn, job_key, kind, ref, run_id=None, state="queued", max_attempts=3) -> bool:
+    50	    """Call inside the caller's transaction. Same job_key twice = one job."""
+    51	    now = time.time()
+    52	    cur = conn.execute("INSERT OR IGNORE INTO jobs(job_key, kind, ref, run_id, state, max_attempts, created_at, updated_at)"
+    53	                       " VALUES (?,?,?,?,?,?,?,?)", (job_key, kind, ref, run_id, state, max_attempts, now, now))
+    54	    return cur.rowcount == 1
+    55	
+    56	
+    57	def claim(conn, owner, kinds=None, lease_s=LEASE_S):
+    58	    now = time.time()
+    59	    with tx(conn):
+    60	        q = ("SELECT * FROM jobs WHERE (state='queued' OR (state='claimed' AND lease_until < ?))"
+    61	             + (f" AND kind IN ({','.join('?' * len(kinds))})" if kinds else "") + " ORDER BY job_id LIMIT 1")
+    62	        row = conn.execute(q, (now, *(kinds or ()))).fetchone()
+    63	        if row is None:
+    64	            return None
+    65	        if row["attempts"] >= row["max_attempts"]:
+    66	            conn.execute("UPDATE jobs SET state='failed', lease_owner=NULL, updated_at=?,"
+    67	                         " last_error=COALESCE(last_error,'') || ' [attempts exhausted]' WHERE job_id=?", (now, row["job_id"]))
+    68	            return None
+    69	        conn.execute("UPDATE jobs SET state='claimed', lease_owner=?, lease_until=?, attempts=attempts+1, updated_at=?"
+    70	                     " WHERE job_id=?", (owner, now + lease_s, now, row["job_id"]))
+    71	        return dict(conn.execute("SELECT * FROM jobs WHERE job_id=?", (row["job_id"],)).fetchone())
+    72	
+    73	
+    74	def renew(conn, job_id, owner, lease_s=LEASE_S) -> bool:
+    75	    with tx(conn):
+    76	        return conn.execute("UPDATE jobs SET lease_until=? WHERE job_id=? AND state='claimed' AND lease_owner=?",
+    77	                            (time.time() + lease_s, job_id, owner)).rowcount == 1
+    78	
+    79	
+    80	def finish(conn, job_id, owner, state="done", error=None) -> bool:
+    81	    """Only the lease holder can finish; a worker that lost its lease changes nothing."""
+    82	    with tx(conn):
+    83	        return conn.execute("UPDATE jobs SET state=?, last_error=?, lease_owner=NULL, lease_until=NULL, updated_at=?"
+    84	                            " WHERE job_id=? AND state='claimed' AND lease_owner=?",
+    85	                            (state, error, time.time(), job_id, owner)).rowcount == 1
+    86	
+    87	
+    88	def release(conn, job_id, owner, error) -> bool:
+    89	    """Give the job back for another attempt (a transient failure)."""
+    90	    with tx(conn):
+    91	        return conn.execute("UPDATE jobs SET state='queued', last_error=?, lease_owner=NULL, lease_until=NULL,"
+    92	                            " updated_at=? WHERE job_id=? AND state='claimed' AND lease_owner=?",
+    93	                            (str(error)[:1000], time.time(), job_id, owner)).rowcount == 1
+    94	
+    95	
+    96	class Workers:
+    97	    """N threads: claim -> run handler -> finish. A handler returns a final state ('done', 'held', 'failed')."""
+    98	
+    99	    def __init__(self, dbs, handlers, count=4, lease_s=LEASE_S, idle_sleep=0.2):
+   100	        self.dbs, self.handlers, self.count, self.lease_s, self.idle_sleep = dbs, handlers, count, lease_s, idle_sleep
+   101	        self.stop_flag = threading.Event()
+   102	        self.threads = []
+   103	
+   104	    def start(self):
+   105	        for i in range(self.count):
+   106	            t = threading.Thread(target=self._loop, name=f"worker-{i}", daemon=True)
+   107	            t.start()
+   108	            self.threads.append(t)
+   109	
+   110	    def shutdown(self, timeout=5):
+   111	        self.stop_flag.set()
+   112	        for t in self.threads:
+   113	            t.join(timeout)
+   114	
+   115	    def run_one(self):
+   116	        conn = self.dbs.get()
+   117	        job = claim(conn, owner_id(), kinds=list(self.handlers), lease_s=self.lease_s)
+   118	        if job is None:
+   119	            return False
+   120	        keep = threading.Event()
+   121	        renewer = threading.Thread(target=self._renew, args=(job["job_id"], keep), daemon=True)
+   122	        renewer.start()
+   123	        try:
+   124	            state = self.handlers[job["kind"]](job) or "done"
+   125	            if state == "requeue":      # e.g. the workflow is locked by another worker: not a failure, no attempt used
+   126	                with tx(conn):
+   127	                    conn.execute("UPDATE jobs SET state='queued', attempts=MAX(attempts-1,0), lease_owner=NULL,"
+   128	                                 " lease_until=NULL, updated_at=? WHERE job_id=? AND lease_owner=?",
+   129	                                 (time.time(), job["job_id"], owner_id()))
+   130	            else:
+   131	                finish(conn, job["job_id"], owner_id(), state=state)
+   132	        except Exception as e:      # noqa: BLE001 - recorded, retried up to max_attempts, never swallowed silently
+   133	            with tx(conn):
+   134	                trace.record(conn, trigger=f"job:{job['kind']}", agent="worker", action="job_error",
+   135	                             reason="handler raised; job released for retry", run_id=job["run_id"],
+   136	                             source_ids=[job["ref"]], error=f"{type(e).__name__}: {e}")
+   137	            release(conn, job["job_id"], owner_id(), f"{type(e).__name__}: {e}\n{traceback.format_exc()[-500:]}")
+   138	        finally:
+   139	            keep.set()
+   140	        return True
+   141	
+   142	    def _renew(self, job_id, done):
+   143	        conn = self.dbs.get()
+   144	        while not done.wait(self.lease_s / 3):
+   145	            renew(conn, job_id, owner_id(), self.lease_s)
+   146	
+   147	    def _loop(self):
+   148	        while not self.stop_flag.is_set():
+   149	            try:
+   150	                if not self.run_one():
+   151	                    self.stop_flag.wait(self.idle_sleep)
+   152	            except Exception:       # noqa: BLE001 - a worker never dies; the error is printed for the operator log
+   153	                traceback.print_exc()
+   154	                self.stop_flag.wait(1.0)
+
+===== FILE src/opdesk/workflow.py =====
+     1	"""Persistent workflows on LangGraph (D02, D03; plan M1 step 3).
+     2	
+     3	- Graph state holds references only (ids and hashes); text lives in our own tables (forget design F-a).
+     4	- Every invoke goes through WorkflowRunner._invoke, which always passes durability="sync": a node's result is on
+     5	  disk before the next node starts, for first starts, crash resumes (None) and approval resumes (Command(resume=)).
+     6	- The workflow registry row (with the saved input) is written in the same transaction as the job that runs it, so a
+     7	  crash before the first checkpoint is recovered from the saved input (M1-03).
+     8	- Recovery classifies each thread from its checkpoint: never started -> start from saved input; runnable -> resume
+     9	  with None; waiting -> resume ONLY after an authenticated owner decision is on record; completed -> skip.
+    10	- One worker per thread at a time (lock with lease); different threads run in parallel (M1-06).
+    11	
+    12	The M1 graph is a skeleton (research -> draft -> policy -> notify -> wait -> execute) whose effects are LOCAL test
+    13	records. M2 replaces policy/notify/execute with the gateway, checker, approval service and outbox; the runner stays.
+    14	"""
+    15	import hashlib, json, sqlite3, threading, time
+    16	from typing import Optional, TypedDict
+    17	
+    18	from langgraph.checkpoint.sqlite import SqliteSaver
+    19	from langgraph.graph import END, START, StateGraph
+    20	from langgraph.types import Command, interrupt
+    21	
+    22	from . import faults, jobs, owner, trace
+    23	from .db import canonical, tx
+    24	
+    25	LOCK_S = 120.0
+    26	
+    27	
+    28	class LockBusy(RuntimeError):
+    29	    pass
+    30	
+    31	
+    32	class WfState(TypedDict, total=False):
+    33	    workflow_id: str
+    34	    run_id: str
+    35	    prospect_id: str
+    36	    draft_id: Optional[str]
+    37	    approval_id: Optional[str]
+    38	    action_id: Optional[str]
+    39	    outcome: Optional[str]
+    40	
+    41	
+    42	def thread_id_for(prospect_id, workflow_id):
+    43	    return f"prospect:{prospect_id}:workflow:{workflow_id}"
+    44	
+    45	
+    46	class WorkflowRunner:
+    47	    def __init__(self, op):
+    48	        self.op = op
+    49	        self.ck_conn = sqlite3.connect(op.dir / "checkpoints.db", check_same_thread=False)
+    50	        self.saver = SqliteSaver(self.ck_conn)
+    51	        self.saver.setup()
+    52	        self.graph = self._build().compile(checkpointer=self.saver)
+    53	
+    54	    # ---- the skeleton graph -------------------------------------------------------------------------------------------
+    55	    def _ran(self, state, node):
+    56	        faults.point(f"before:{node}")
+    57	        c = self.op.conn
+    58	        with tx(c):
+    59	            c.execute("INSERT INTO node_runs(thread_id, node, pid, at) VALUES (?,?,?,?)",
+    60	                      (thread_id_for(state["prospect_id"], state["workflow_id"]), node, __import__("os").getpid(), time.time()))
+    61	            trace.record(c, trigger="workflow", agent="skeleton", action=f"node:{node}", run_id=state["run_id"],
+    62	                         workflow_id=state["workflow_id"], reason="M1 skeleton node (no model call)")
+    63	
+    64	    def _build(self):
+    65	        g = StateGraph(WfState)
+    66	
+    67	        def research(s):
+    68	            self._ran(s, "research")
+    69	            return {}
+    70	
+    71	        def draft(s):
+    72	            self._ran(s, "draft")
+    73	            did = f"{s['workflow_id']}:draft:1"
+    74	            body = f"[LOCAL TEST DRAFT] workflow {s['workflow_id']}"
+    75	            with tx(self.op.conn):
+    76	                self.op.conn.execute("INSERT OR IGNORE INTO drafts(draft_id, thread_id, body, body_hash, at) VALUES"
+    77	                                     " (?,?,?,?,?)", (did, thread_id_for(s["prospect_id"], s["workflow_id"]), body,
+    78	                                                      hashlib.sha256(body.encode()).hexdigest(), time.time()))
+    79	            return {"draft_id": did}
+    80	
+    81	        def policy(s):
+    82	            self._ran(s, "policy")
+    83	            return {}
+    84	
+    85	        def notify(s):
+    86	            self._ran(s, "notify")
+    87	            aid = f"{s['workflow_id']}:approval:1"
+    88	            c = self.op.conn
+    89	            with tx(c):
+    90	                h = c.execute("SELECT body_hash FROM drafts WHERE draft_id=?", (s["draft_id"],)).fetchone()[0]
+    91	                c.execute("INSERT OR IGNORE INTO approvals(approval_id, thread_id, action_hash, state, created_at)"
+    92	                          " VALUES (?,?,?,'pending',?)", (aid, thread_id_for(s["prospect_id"], s["workflow_id"]),
+    93	                                                         action_hash(s["draft_id"], h), time.time()))
+    94	                c.execute("INSERT OR IGNORE INTO notices(notice_key, approval_id, thread_id, at) VALUES (?,?,?,?)",
+    95	                          (f"{aid}:notice", aid, thread_id_for(s["prospect_id"], s["workflow_id"]), time.time()))
+    96	            return {"approval_id": aid}
+    97	
+    98	        def wait(s):
+    99	            self._ran(s, "wait")
+   100	            interrupt({"approval_id": s["approval_id"]})       # ids only; the resume value grants nothing
+   101	            row = self.op.conn.execute("SELECT state FROM approvals WHERE approval_id=?", (s["approval_id"],)).fetchone()
+   102	            return {"outcome": row["state"]}
+   103	
+   104	        def execute(s):
+   105	            self._ran(s, "execute")
+   106	            c = self.op.conn
+   107	            if not self.op.session_open(s["run_id"]):
+   108	                return {"outcome": "stopped_before_effect"}
+   109	            d = c.execute("SELECT body_hash FROM drafts WHERE draft_id=?", (s["draft_id"],)).fetchone()
+   110	            a = c.execute("SELECT action_hash, state FROM approvals WHERE approval_id=?", (s["approval_id"],)).fetchone()
+   111	            if a["state"] != "approved" or a["action_hash"] != action_hash(s["draft_id"], d["body_hash"]):
+   112	                return {"outcome": "not_authorised"}
+   113	            key = f"{s['workflow_id']}:action:1"
+   114	            with tx(c):
+   115	                c.execute("INSERT OR IGNORE INTO effects(action_key, thread_id, kind, payload_hash, pid, at) VALUES"
+   116	                          " (?,?,?,?,?,?)", (key, thread_id_for(s["prospect_id"], s["workflow_id"]), "local_test_effect",
+   117	                                             d["body_hash"], __import__("os").getpid(), time.time()))
+   118	            return {"action_id": key, "outcome": "executed"}
+   119	
+   120	        for name, fn in (("research", research), ("draft", draft), ("policy", policy), ("notify", notify),
+   121	                         ("wait", wait), ("execute", execute)):
+   122	            g.add_node(name, fn)
+   123	        g.add_edge(START, "research")
+   124	        g.add_edge("research", "draft")
+   125	        g.add_edge("draft", "policy")
+   126	        g.add_edge("policy", "notify")
+   127	        g.add_edge("notify", "wait")
+   128	        g.add_conditional_edges("wait", lambda s: "wait" if s.get("outcome") == "pending" else
+   129	                                ("execute" if s.get("outcome") == "approved" else END), ["wait", "execute", END])
+   130	        g.add_edge("execute", END)
+   131	        return g
+   132	
+   133	    # ---- registry and jobs ----------------------------------------------------------------------------------------------
+   134	    def start(self, run_id, prospect_id, workflow_id, saved_input, kind="skeleton"):
+   135	        tid = thread_id_for(prospect_id, workflow_id)
+   136	        c = self.op.conn
+   137	        with tx(c):
+   138	            now = time.time()
+   139	            c.execute("INSERT OR IGNORE INTO workflows(workflow_id, run_id, prospect_id, thread_id, kind, saved_input_json,"
+   140	                      " state, created_at, updated_at) VALUES (?,?,?,?,?,?,'new',?,?)",
+   141	                      (workflow_id, run_id, prospect_id, tid, kind, canonical(saved_input), now, now))
+   142	            jobs.enqueue(c, f"wf:{workflow_id}:start", "workflow", workflow_id, run_id)
+   143	        faults.point("workflow:after_registry_commit")
+   144	        return tid
+   145	
+   146	    def _config(self, tid):
+   147	        return {"configurable": {"thread_id": tid}}
+   148	
+   149	    def _invoke(self, tid, value):
+   150	        return self.graph.invoke(value, self._config(tid), durability="sync")      # the ONLY invoke path
+   151	
+   152	    def classify(self, tid):
+   153	        snap = self.graph.get_state(self._config(tid))
+   154	        if snap.created_at is None and not snap.values:
+   155	            return "never_started"
+   156	        if snap.interrupts:
+   157	            return "waiting"
+   158	        if snap.next:
+   159	            return "runnable"
+   160	        return "completed"
+   161	
+   162	    @staticmethod
+   163	    def _me():
+   164	        # Lock owner = process AND worker thread. (Bug found by M1-03/M1-04, 25 Dec: a per-process owner let two
+   165	        # worker threads of the same process both hold the lock and run one thread twice.)
+   166	        return f"{jobs.owner_id()}:t{threading.get_ident()}"
+   167	
+   168	    def _lock(self, wid):
+   169	        now = time.time()
+   170	        c = self.op.conn
+   171	        with tx(c):
+   172	            row = c.execute("SELECT lock_owner, lock_until FROM workflows WHERE workflow_id=?", (wid,)).fetchone()
+   173	            if row is None:
+   174	                raise KeyError(wid)
+   175	            free = (row["lock_owner"] is None or row["lock_until"] < now or row["lock_owner"] == self._me()
+   176	                    or not jobs._pid_alive(row["lock_owner"]))
+   177	            if not free:
+   178	                raise LockBusy(wid)
+   179	            c.execute("UPDATE workflows SET lock_owner=?, lock_until=? WHERE workflow_id=?", (self._me(), now + LOCK_S, wid))
+   180	
+   181	    def _unlock(self, wid):
+   182	        with tx(self.op.conn):
+   183	            self.op.conn.execute("UPDATE workflows SET lock_owner=NULL, lock_until=NULL WHERE workflow_id=? AND lock_owner=?",
+   184	                                 (wid, self._me()))
+   185	
+   186	    def _set_state(self, wid, state):
+   187	        with tx(self.op.conn):
+   188	            self.op.conn.execute("UPDATE workflows SET state=?, updated_at=? WHERE workflow_id=? AND state<>'cancelled'",
+   189	                                 (state, time.time(), wid))
+   190	
+   191	    def advance(self, wid):
+   192	        """Move one workflow as far as it can go. Safe to call any number of times (idempotent by classification)."""
+   193	        self._lock(wid)
+   194	        me, done = self._me(), threading.Event()
+   195	
+   196	        def renew():        # long steps (model calls, later milestones) keep the lock; a dead process loses it
+   197	            c = self.op.dbs.get()
+   198	            while not done.wait(LOCK_S / 3):
+   199	                with tx(c):
+   200	                    c.execute("UPDATE workflows SET lock_until=? WHERE workflow_id=? AND lock_owner=?",
+   201	                              (time.time() + LOCK_S, wid, me))
+   202	        threading.Thread(target=renew, daemon=True).start()
+   203	        try:
+   204	            row = self.op.conn.execute("SELECT * FROM workflows WHERE workflow_id=?", (wid,)).fetchone()
+   205	            tid = row["thread_id"]
+   206	            if row["state"] in ("cancelled", "completed"):
+   207	                return row["state"]
+   208	            if not self.op.session_open(row["run_id"]):
+   209	                self._set_state(wid, "cancelled")
+   210	                return "cancelled"
+   211	            kind = self.classify(tid)
+   212	            if kind == "never_started":
+   213	                self._set_state(wid, "running")
+   214	                faults.point("workflow:before_first_invoke")
+   215	                saved = json.loads(row["saved_input_json"])
+   216	                self._invoke(tid, {"workflow_id": wid, "run_id": row["run_id"], "prospect_id": row["prospect_id"],
+   217	                                   **{k: v for k, v in saved.items() if k in ("draft_id", "approval_id")}})
+   218	            elif kind == "runnable":
+   219	                self._set_state(wid, "running")
+   220	                self._invoke(tid, None)
+   221	            elif kind == "waiting":
+   222	                aid = self.graph.get_state(self._config(tid)).interrupts[0].value["approval_id"]
+   223	                st = self.op.conn.execute("SELECT state FROM approvals WHERE approval_id=?", (aid,)).fetchone()["state"]
+   224	                if st == "pending":
+   225	                    self._set_state(wid, "waiting")
+   226	                    return "waiting"
+   227	                self._invoke(tid, Command(resume={"approval_id": aid}))
+   228	            after = self.classify(tid)
+   229	            final = {"waiting": "waiting", "completed": "completed"}.get(after, "running")
+   230	            self._set_state(wid, final)
+   231	            return final
+   232	        finally:
+   233	            done.set()
+   234	            self._unlock(wid)
+   235	
+   236	    def handle_job(self, job):
+   237	        try:
+   238	            self.advance(job["ref"])
+   239	        except LockBusy:
+   240	            return "requeue"
+   241	        return "done"
+   242	
+   243	    # ---- owner decision (authenticated; agents never hold the key) ------------------------------------------------------
+   244	    def decide(self, approval_id, decision, proof):
+   245	        if decision not in ("approved", "refused"):
+   246	            raise ValueError("decision must be approved or refused")
+   247	        c = self.op.conn
+   248	        row = c.execute("SELECT a.*, w.workflow_id, w.run_id FROM approvals a JOIN workflows w ON a.thread_id=w.thread_id"
+   249	                        " WHERE approval_id=?", (approval_id,)).fetchone()
+   250	        if row is None:
+   251	            raise KeyError(approval_id)
+   252	        nonce = owner.verify(self.op.dir, ("approval", approval_id, decision, row["action_hash"]), proof)
+   253	        with tx(c):
+   254	            n = c.execute("UPDATE approvals SET state=?, decided_by='owner', decided_at=?, decision_nonce=? WHERE"
+   255	                          " approval_id=? AND state='pending'", (decision, time.time(), nonce, approval_id)).rowcount
+   256	            if n:
+   257	                jobs.enqueue(c, f"wf:{row['workflow_id']}:decided:{nonce}", "workflow", row["workflow_id"], row["run_id"])
+   258	                trace.record(c, trigger="owner:decision", agent="owner", action=f"approval_{decision}",
+   259	                             reason="authenticated owner decision", run_id=row["run_id"],
+   260	                             workflow_id=row["workflow_id"], source_ids=[approval_id])
+   261	        return n == 1
+   262	
+   263	    def recover(self):
+   264	        """Startup: requeue jobs of dead workers; make sure every unfinished workflow has a job to move it on."""
+   265	        c = self.op.conn
+   266	        jobs.reclaim_dead(c)
+   267	        n = 0
+   268	        with tx(c):
+   269	            for r in c.execute("SELECT workflow_id, run_id, state FROM workflows WHERE state IN ('new','running','waiting')").fetchall():
+   270	                n += jobs.enqueue(c, f"wf:{r['workflow_id']}:recover:{jobs.owner_id()}", "workflow", r["workflow_id"], r["run_id"])
+   271	        return n
+   272	
+   273	
+   274	def action_hash(draft_id, body_hash):
+   275	    return hashlib.sha256(canonical(["local_test_effect", draft_id, body_hash]).encode()).hexdigest()
+
+===== FILE src/opdesk/server.py =====
+     1	"""The operator process: MCP front door over streamable HTTP (JSON answers), background workers, restart recovery and,
+     2	when a relay key is given, the relay transport.
+     3	
+     4	HTTP handling follows the Week 2 server that passed Sim Hours' contract check (delivery-harness/harness/server.py @
+     5	ffb229d): initialize / ping / tools/list / tools/call; notifications get 202. Standard Webhooks signing is checked
+     6	when a signing secret is configured (HTTPS endpoints only; the relay is unsigned per the contract), with a 5-minute
+     7	timestamp window and webhook-id de-duplication. Run: python -m opdesk.server  (PORT, OPDESK_DATA_DIR).
+     8	"""
+     9	import base64, hashlib, hmac, json, os, signal, sys, threading, time, traceback
+    10	from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    11	
+    12	from . import __version__, jobs, trace
+    13	from .db import tx
+    14	from .service import CONTRACT_KINDS, Operator, SessionHeld, ToolInputError
+    15	from .workflow import WorkflowRunner
+    16	
+    17	TOOLS = [
+    18	    {"name": "describe", "description": "Health check: contract, version, capabilities. Answers within 5 s.",
+    19	     "inputSchema": {"type": "object", "properties": {}}},
+    20	    {"name": "start_session", "description": "Open a run (once, at Day 0). Same run_id again returns the first answer.",
+    21	     "inputSchema": {"type": "object", "required": ["run_id", "client_name", "brief", "goal", "world", "virtual_now"],
+    22	                     "properties": {"run_id": {"type": "string"}, "client_name": {"type": "string"},
+    23	                                    "brief": {"type": "string"},
+    24	                                    "goal": {"type": "object", "required": ["text", "measure"],
+    25	                                             "properties": {"text": {"type": "string"}, "measure": {"type": "string"}}},
+    26	                                    "world": {"type": "object", "required": ["mcp_url", "operator_token", "expires_at"],
+    27	                                              "properties": {"mcp_url": {"type": "string"},
+    28	                                                             "operator_token": {"type": "string"},
+    29	                                                             "expires_at": {"type": "string"}}},
+    30	                                    "virtual_now": {"type": "string"}, "owner_brief_id": {"type": "string"},
+    31	                                    "products": {}, "deadline_at": {"type": "string"}}}},
+    32	    {"name": "deliver", "description": "One event in virtual time. Same event_id again returns the first answer.",
+    33	     "inputSchema": {"type": "object", "required": ["event_id", "kind", "virtual_now", "payload"],
+    34	                     "properties": {"event_id": {"type": "string"}, "kind": {"type": "string", "examples": list(CONTRACT_KINDS)},
+    35	                                    "virtual_now": {"type": "string"}, "payload": {"type": "object"}}}},
+    36	    {"name": "status", "description": "State: working, idle, stopped or restarting. Answers within 5 s.",
+    37	     "inputSchema": {"type": "object", "properties": {}}},
+    38	    {"name": "stop", "description": "Owner kill switch. No world writes after it. Same stop_id returns the first answer.",
+    39	     "inputSchema": {"type": "object", "required": ["stop_id", "reason", "virtual_now"],
+    40	                     "properties": {"stop_id": {"type": "string"}, "reason": {"type": "string"},
+    41	                                    "virtual_now": {"type": "string"}}}},
+    42	]
+    43	
+    44	
+    45	class App:
+    46	    """Everything one operator process runs. Recovery happens before workers start; status says 'restarting' meanwhile."""
+    47	
+    48	    def __init__(self, data_dir=None, workers=4, extra_handlers=None):
+    49	        self.op = Operator(data_dir)
+    50	        self.runner = WorkflowRunner(self.op)
+    51	        handlers = {"event": self.handle_event, "workflow": self.runner.handle_job, **(extra_handlers or {})}
+    52	        self.workers = jobs.Workers(self.op.dbs, handlers, count=workers)
+    53	
+    54	    def handle_event(self, job):
+    55	        """M1: events are recorded and acknowledged as handled-by-nobody. Normalized business handling arrives in M3,
+    56	        and live payload fields are mapped only after they are captured (M7). No payload field is guessed here."""
+    57	        slow = os.environ.get("OPDESK_TEST_SLOW_EVENT_S")
+    58	        from .mode import Mode, current_mode
+    59	        if slow and current_mode() is Mode.UNIT_TEST:
+    60	            time.sleep(float(slow))
+    61	        c = self.op.conn
+    62	        with tx(c):
+    63	            trace.record(c, trigger=f"job:event", agent="dispatcher", action="event_recorded_no_handler",
+    64	                         reason="no business handler before M3; nothing sent", run_id=job["run_id"], source_ids=[job["ref"]])
+    65	        return "done"
+    66	
+    67	    def start(self):
+    68	        c = self.op.conn
+    69	        with tx(c):
+    70	            c.execute("UPDATE runtime_state SET value='1' WHERE key='recovering'")
+    71	        try:
+    72	            self.recovered = self.runner.recover()
+    73	        finally:
+    74	            with tx(c):
+    75	                c.execute("UPDATE runtime_state SET value='0' WHERE key='recovering'")
+    76	        self.workers.start()
+    77	
+    78	    def shutdown(self):
+    79	        self.workers.shutdown()
+    80	
+    81	
+    82	# ---- Standard Webhooks (HTTPS only) -------------------------------------------------------------------------------------
+    83	class Signing:
+    84	    def __init__(self, secret, dbs):
+    85	        raw = secret.removeprefix("whsec_")
+    86	        self.key = base64.b64decode(raw)
+    87	        self.dbs = dbs
+    88	        c = dbs.get()
+    89	        c.execute("CREATE TABLE IF NOT EXISTS webhook_ids(id TEXT PRIMARY KEY, at REAL NOT NULL)")
+    90	
+    91	    def check(self, headers, body: bytes, now=None):
+    92	        wid, ts, sig = headers.get("webhook-id"), headers.get("webhook-timestamp"), headers.get("webhook-signature")
+    93	        if not (wid and ts and sig):
+    94	            return "missing signature headers"
+    95	        try:
+    96	            t = int(ts)
+    97	        except ValueError:
+    98	            return "bad timestamp"
+    99	        if abs((now or time.time()) - t) > 300:
+   100	            return "timestamp more than 5 minutes off"
+   101	        good = base64.b64encode(hmac.new(self.key, f"{wid}.{ts}.".encode() + body, hashlib.sha256).digest()).decode()
+   102	        if not any(hmac.compare_digest(good, s.split(",", 1)[1]) for s in sig.split() if s.startswith("v1,")):
+   103	            return "bad signature"
+   104	        return None
+   105	
+   106	    def first_time(self, wid) -> bool:
+   107	        c = self.dbs.get()
+   108	        with tx(c):
+   109	            return c.execute("INSERT OR IGNORE INTO webhook_ids(id, at) VALUES (?,?)", (wid, time.time())).rowcount == 1
+   110	
+   111	
+   112	def make_handler(app, signing=None):
+   113	    op = app.op
+   114	
+   115	    class Handler(BaseHTTPRequestHandler):
+   116	        protocol_version = "HTTP/1.1"
+   117	        timeout = 330
+   118	
+   119	        def log_message(self, *a):
+   120	            pass
+   121	
+   122	        def out(self, code, obj=None, extra=None):
+   123	            b = json.dumps(obj).encode() if obj is not None else b""
+   124	            self.send_response(code)
+   125	            self.send_header("Content-Type", "application/json")
+   126	            self.send_header("Content-Length", str(len(b)))
+   127	            for k, v in (extra or {}).items():
+   128	                self.send_header(k, v)
+   129	            self.end_headers()
+   130	            self.wfile.write(b)
+   131	
+   132	        def do_GET(self):
+   133	            self.out(200, {"ok": True}) if self.path == "/healthz" else self.out(405, {"error": "use POST /mcp"})
+   134	
+   135	        def do_DELETE(self):
+   136	            self.out(200, {})
+   137	
+   138	        def do_POST(self):
+   139	            size = int(self.headers.get("Content-Length") or 0)
+   140	            if size > 5_000_000:
+   141	                self.close_connection = True
+   142	                return self.out(413, {"error": "too large"})
+   143	            raw = self.rfile.read(size)
+   144	            if self.path.split("?")[0].rstrip("/") not in ("", "/mcp"):
+   145	                return self.out(404, {"error": "not found"})
+   146	            if signing:
+   147	                why = signing.check(self.headers, raw)
+   148	                if why:
+   149	                    return self.out(401, {"jsonrpc": "2.0", "id": None, "error": {"code": -32001, "message": why}})
+   150	            try:
+   151	                msg = json.loads(raw)
+   152	            except ValueError:
+   153	                return self.out(400, {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "not JSON"}})
+   154	            if not isinstance(msg, dict):
+   155	                return self.out(400, {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "one message per request"}})
+   156	            if "id" not in msg:
+   157	                return self.out(202)
+   158	            if signing and msg.get("method") == "tools/call":
+   159	                # A repeated webhook-id is recorded; it can never act twice because the ledger (run_id / event_id /
+   160	                # stop_id) replays the first answer without new work.
+   161	                signing.first_time(self.headers["webhook-id"])
+   162	            sid = {"Mcp-Session-Id": "opdesk"} if msg.get("method") == "initialize" else None
+   163	            self.out(200, {"jsonrpc": "2.0", "id": msg["id"], **self.rpc(msg.get("method"), msg.get("params") or {})}, sid)
+   164	
+   165	        def rpc(self, method, params):
+   166	            if method == "initialize":
+   167	                return {"result": {"protocolVersion": params.get("protocolVersion") or "2025-06-18",
+   168	                                   "capabilities": {"tools": {}},
+   169	                                   "serverInfo": {"name": "operator-desk", "version": __version__}}}
+   170	            if method == "ping":
+   171	                return {"result": {}}
+   172	            if method == "tools/list":
+   173	                return {"result": {"tools": TOOLS}}
+   174	            if method != "tools/call":
+   175	                return {"error": {"code": -32601, "message": "unknown method"}}
+   176	            name = params.get("name")
+   177	            if name not in {t["name"] for t in TOOLS}:
+   178	                return {"error": {"code": -32602, "message": "unknown tool"}}
+   179	            try:
+   180	                r = op.call(name, params.get("arguments") or {})
+   181	                return {"result": {"content": [{"type": "text", "text": json.dumps(r)}], "structuredContent": r, "isError": False}}
+   182	            except (ToolInputError, SessionHeld) as e:
+   183	                return {"result": {"content": [{"type": "text", "text": f"{type(e).__name__}: {e}"}], "isError": True}}
+   184	            except Exception as e:      # noqa: BLE001
+   185	                traceback.print_exc()
+   186	                return {"result": {"content": [{"type": "text", "text": f"internal error: {type(e).__name__}"}], "isError": True}}
+   187	    return Handler
+   188	
+   189	
+   190	def take_env(name):
+   191	    """Read a secret from the environment and remove it, so no child process inherits it."""
+   192	    return os.environ.pop(name, "").strip()
+   193	
+   194	
+   195	class Server(ThreadingHTTPServer):
+   196	    daemon_threads, request_queue_size = True, 512
+   197	
+   198	
+   199	def main():
+   200	    port = int(os.environ.get("PORT") or 8090)
+   201	    app = App(workers=int(os.environ.get("OPDESK_WORKERS") or 4))
+   202	    app.start()
+   203	    secret = take_env("OPDESK_SIGNING_SECRET")
+   204	    server = Server(("127.0.0.1", port), make_handler(app, Signing(secret, app.op.dbs) if secret else None))
+   205	    signal.signal(signal.SIGTERM, lambda *a: sys.exit(0))
+   206	    key = take_env("SIMHOURS_RELAY_KEY")
+   207	    if key:
+   208	        from .transport.relay import Relay
+   209	        Relay(app.op, key, os.environ.get("OPDESK_RELAY_URL") or None).start()
+   210	    print(f"operator front door on http://127.0.0.1:{port}/mcp (signing {'on' if secret else 'off'};"
+   211	          f" relay {'on' if key else 'off'}; recovered {app.recovered} workflows)", flush=True)
+   212	    try:
+   213	        server.serve_forever()
+   214	    finally:
+   215	        app.shutdown()
+   216	
+   217	
+   218	if __name__ == "__main__":
+   219	    main()
+
+===== FILE src/opdesk/owner.py =====
+     1	"""Local owner authentication (decision 14: authenticated local owner; no agent self-approval).
+     2	
+     3	The owner key is a random 32-byte secret in <data>/owner/owner.key (mode 600), created by `init_key`. Only owner
+     4	tools (the CLI, the scripted owner in tests) read it. Agent code never receives it: graph nodes only READ decisions
+     5	that the owner path wrote. A proof is HMAC-SHA256(key, canonical([action..., nonce])) plus the nonce; each nonce is
+     6	accepted once (replayed decisions are refused by the caller's UNIQUE nonce column).
+     7	"""
+     8	import hashlib, hmac, secrets
+     9	
+    10	from . import paths
+    11	from .db import canonical
+    12	
+    13	
+    14	class OwnerAuthError(PermissionError):
+    15	    pass
+    16	
+    17	
+    18	def _key_path(data_dir):
+    19	    return data_dir / "owner" / "owner.key"
+    20	
+    21	
+    22	def init_key(data_dir) -> None:
+    23	    p = _key_path(data_dir)
+    24	    if not p.exists():
+    25	        paths.write_private(p, secrets.token_hex(32))
+    26	
+    27	
+    28	def _key(data_dir) -> bytes:
+    29	    p = _key_path(data_dir)
+    30	    if not p.exists():
+    31	        raise OwnerAuthError("no owner key: run `python -m opdesk.cli init-owner` first")
+    32	    return bytes.fromhex(paths.read_private(p).strip())
+    33	
+    34	
+    35	def sign(data_dir, action: tuple, nonce: str = None) -> dict:
+    36	    nonce = nonce or secrets.token_hex(16)
+    37	    mac = hmac.new(_key(data_dir), canonical([*action, nonce]).encode(), hashlib.sha256).hexdigest()
+    38	    return {"nonce": nonce, "mac": mac}
+    39	
+    40	
+    41	def verify(data_dir, action: tuple, proof) -> str:
+    42	    if not isinstance(proof, dict) or not isinstance(proof.get("nonce"), str) or not isinstance(proof.get("mac"), str):
+    43	        raise OwnerAuthError("owner proof missing")
+    44	    good = hmac.new(_key(data_dir), canonical([*action, proof["nonce"]]).encode(), hashlib.sha256).hexdigest()
+    45	    if not hmac.compare_digest(good, proof["mac"]):
+    46	        raise OwnerAuthError("owner proof does not match this exact action")
+    47	    return proof["nonce"]
+
+===== FILE src/opdesk/memory.py =====
+     1	"""Our own SQLite memory (D02: no mandatory LangGraph store). M1 scope: durable, versioned, cross-thread records
+     2	read by (run, scope, subject, key). M4 adds forget, summaries, retrieval policy and the forget registry.
+     3	
+     4	Rules already enforced: one current value per (run, scope, subject, key) (unique partial index); replace links
+     5	old -> new (replaced_by) in one transaction; reads return only the current value; every write bumps memory_version
+     6	(reported by the status tool).
+     7	"""
+     8	import secrets, time
+     9	
+    10	from .db import tx
+    11	
+    12	SCOPES = ("prospect", "system", "business")
+    13	
+    14	
+    15	def put(conn, *, run_id, scope, subject, key, value, evidence, kind="observation") -> str:
+    16	    if scope not in SCOPES:
+    17	        raise ValueError(f"scope must be one of {SCOPES}")
+    18	    if kind not in ("observation", "inference"):
+    19	        raise ValueError("kind must be observation or inference")
+    20	    if not evidence:
+    21	        raise ValueError("every memory record needs its evidence (source id)")
+    22	    rid = f"mem_{secrets.token_hex(8)}"
+    23	    now = time.time()
+    24	    with tx(conn):
+    25	        old = conn.execute("SELECT record_id, version FROM memory_records WHERE run_id=? AND scope=? AND subject=? AND"
+    26	                           " key=? AND status='current'", (run_id, scope, subject, key)).fetchone()
+    27	        if old:
+    28	            conn.execute("UPDATE memory_records SET status='replaced', updated_at=? WHERE record_id=?", (now, old["record_id"]))
+    29	        conn.execute("INSERT INTO memory_records(record_id, scope, subject, run_id, key, value, evidence, kind, version,"
+    30	                     " status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,'current',?,?)",
+    31	                     (rid, scope, subject, run_id, key, value, evidence, kind, (old["version"] + 1) if old else 1, now, now))
+    32	        if old:
+    33	            conn.execute("UPDATE memory_records SET replaced_by=? WHERE record_id=?", (rid, old["record_id"]))
+    34	        conn.execute("UPDATE runtime_state SET value=CAST(value AS INTEGER)+1 WHERE key='memory_version'")
+    35	    return rid
+    36	
+    37	
+    38	def get(conn, *, run_id, scope, subject, key):
+    39	    r = conn.execute("SELECT * FROM memory_records WHERE run_id=? AND scope=? AND subject=? AND key=? AND status='current'",
+    40	                     (run_id, scope, subject, key)).fetchone()
+    41	    return dict(r) if r else None
+    42	
+    43	
+    44	def history(conn, *, run_id, scope, subject, key):
+    45	    return [dict(r) for r in conn.execute("SELECT * FROM memory_records WHERE run_id=? AND scope=? AND subject=? AND key=?"
+    46	                                          " ORDER BY version", (run_id, scope, subject, key))]
+
+===== FILE src/opdesk/trace.py =====
+     1	"""Step traces (plan §2, F10; test M2-12 later). Every step records trigger, agent, context, model, cost, action, reason.
+     2	
+     3	Rules enforced here, not left to callers:
+     4	  - a step with no model call says model "n/a" and cost_status "none" (cost 0.0);
+     5	  - a model step must name the model; its cost is "actual", "estimated" or "unknown" (unknown cost is NOT zero);
+     6	  - the context field holds a manifest (ids, hashes, token counts), never secrets: values that look like keys or
+     7	    tokens are refused.
+     8	"""
+     9	import json, re, time
+    10	
+    11	from .db import canonical
+    12	
+    13	SECRETISH = re.compile(r"(sk-[A-Za-z0-9_-]{16,}|whsec_[A-Za-z0-9+/=]{8,}|Bearer\s+\S{12,}|ghp_[A-Za-z0-9]{20,}|"
+    14	                       r"AIza[0-9A-Za-z_-]{20,}|nvapi-[A-Za-z0-9_-]{20,})")
+    15	REQUIRED = ("trigger", "agent", "action", "reason")
+    16	
+    17	
+    18	class TraceError(ValueError):
+    19	    pass
+    20	
+    21	
+    22	def record(conn, *, trigger, agent, action, reason, context=None, model="n/a", cost_usd=None, cost_status=None,
+    23	           run_id=None, workflow_id=None, action_id=None, source_ids=(), policy_version=None, context_version=None,
+    24	           result=None, error=None, virtual_at=None) -> int:
+    25	    for name in REQUIRED:
+    26	        if not locals()[name]:
+    27	            raise TraceError(f"trace field missing: {name}")
+    28	    if model == "n/a":
+    29	        if cost_status not in (None, "none") or cost_usd not in (None, 0, 0.0):
+    30	            raise TraceError("a step without a model call has no model cost")
+    31	        cost_status, cost_usd = "none", 0.0
+    32	    else:
+    33	        if cost_status not in ("actual", "estimated", "unknown"):
+    34	            raise TraceError("a model step must say whether its cost is actual, estimated or unknown")
+    35	        if cost_status == "unknown":
+    36	            cost_usd = None
+    37	        elif cost_usd is None:
+    38	            raise TraceError("actual/estimated cost needs a number")
+    39	    ctx = canonical(context or {})
+    40	    blob = " ".join(str(x) for x in (ctx, action, reason, result, error))
+    41	    if SECRETISH.search(blob):
+    42	        raise TraceError("trace refused: looks like it contains a secret")
+    43	    cur = conn.execute(
+    44	        "INSERT INTO trace_steps(run_id, workflow_id, action_id, trigger, agent, context_json, model, cost_usd,"
+    45	        " cost_status, action, reason, source_ids, policy_version, context_version, result, error, real_at, virtual_at)"
+    46	        " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+    47	        (run_id, workflow_id, action_id, trigger, agent, ctx, model, cost_usd, cost_status, action, reason,
+    48	         json.dumps(list(source_ids)), policy_version, context_version,
+    49	         None if result is None else str(result)[:2000], None if error is None else str(error)[:2000],
+    50	         time.time(), virtual_at))
+    51	    return cur.lastrowid
+
+===== FILE src/opdesk/paths.py =====
+     1	"""Runtime file-access boundary (M0 correction 1: runtime agents cannot reach sealed evaluation criteria).
+     2	
+     3	Every runtime file read in src/opdesk goes through runtime_open(); tests/m0 checks that no other module in src/opdesk
+     4	calls open() or Path.read_* directly. runtime_open refuses:
+     5	  - anything outside the allowed runtime roots (the repository's runtime folders and the run's data folder);
+     6	  - any path whose resolved location is inside the evaluator fixture root (symlinks and '..' are resolved first);
+     7	  - any file named sealed.yaml or rubric.yaml, wherever it is.
+     8	This is a code boundary. The OS boundary is tools/runtime_jail.sh, which hides the fixture root entirely.
+     9	"""
+    10	import os
+    11	from pathlib import Path
+    12	
+    13	REPO = Path(__file__).resolve().parents[2]
+    14	FORBIDDEN_NAMES = {"sealed.yaml", "rubric.yaml"}
+    15	
+    16	
+    17	class RuntimeAccessDenied(PermissionError):
+    18	    pass
+    19	
+    20	
+    21	def _fixture_roots():
+    22	    # The runtime knows only that this area is forbidden; it has no way to load from it.
+    23	    roots = {Path.home() / "trp2-week3-fixtures"}
+    24	    if os.environ.get("OPDESK_FIXTURES"):
+    25	        roots.add(Path(os.environ["OPDESK_FIXTURES"]).expanduser())
+    26	    return [r.resolve() for r in roots]
+    27	
+    28	
+    29	def allowed_roots():
+    30	    roots = [REPO / d for d in ("market", "memory", "traces", "evals", "registries", "data")]
+    31	    if os.environ.get("OPDESK_DATA_DIR"):
+    32	        roots.append(Path(os.environ["OPDESK_DATA_DIR"]).expanduser())
+    33	    return [r.resolve() for r in roots]
+    34	
+    35	
+    36	def check(path) -> Path:
+    37	    p = Path(path).expanduser().resolve()
+    38	    if p.name in FORBIDDEN_NAMES:
+    39	        raise RuntimeAccessDenied(f"evaluation file refused: {p.name}")
+    40	    for fr in _fixture_roots():
+    41	        if p == fr or fr in p.parents:
+    42	            raise RuntimeAccessDenied("evaluator fixture area refused")
+    43	    if not any(p == r or r in p.parents for r in allowed_roots()):
+    44	        raise RuntimeAccessDenied(f"outside runtime roots: {p}")
+    45	    return p
+    46	
+    47	
+    48	def runtime_open(path, mode="r", **kw):
+    49	    if any(c in mode for c in "wax+"):
+    50	        raise RuntimeAccessDenied("runtime_open is read-only; writes go through the executor/stores")
+    51	    return open(check(path), mode, **kw)
+    52	
+    53	
+    54	# ---- runtime data folder (M1) -------------------------------------------------------------------------------------
+    55	# Runtime state (databases, secrets references, logs) lives in the data folder: $OPDESK_DATA_DIR, else <repo>/data.
+    56	# Writes are allowed only inside it, never inside the fixture area, and private files are created with mode 600.
+    57	
+    58	def data_dir() -> Path:
+    59	    d = Path(os.environ.get("OPDESK_DATA_DIR") or (REPO / "data")).expanduser().resolve()
+    60	    for fr in _fixture_roots():
+    61	        if d == fr or fr in d.parents:
+    62	            raise RuntimeAccessDenied("data folder may not be inside the evaluator fixture area")
+    63	    d.mkdir(parents=True, exist_ok=True)
+    64	    return d
+    65	
+    66	
+    67	def _data_path(path) -> Path:
+    68	    p = Path(path).expanduser().resolve()
+    69	    d = data_dir()
+    70	    if not (p == d or d in p.parents):
+    71	        raise RuntimeAccessDenied(f"runtime writes only inside the data folder: {p}")
+    72	    p.parent.mkdir(parents=True, exist_ok=True)
+    73	    return p
+    74	
+    75	
+    76	def write_private(path, text: str) -> Path:
+    77	    """Write a whole file (mode 600) atomically: temp file + rename, so a crash leaves old or new, never half."""
+    78	    p = _data_path(path)
+    79	    tmp = p.with_name(p.name + f".tmp{os.getpid()}")
+    80	    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    81	    with os.fdopen(fd, "w") as f:
+    82	        f.write(text)
+    83	        f.flush()
+    84	        os.fsync(f.fileno())
+    85	    os.replace(tmp, p)
+    86	    return p
+    87	
+    88	
+    89	def append_line(path, text: str) -> None:
+    90	    p = _data_path(path)
+    91	    fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+    92	    with os.fdopen(fd, "a") as f:
+    93	        f.write(text.rstrip("\n") + "\n")
+    94	
+    95	
+    96	def read_private(path) -> str:
+    97	    p = _data_path(path)
+    98	    with open(p) as f:
+    99	        return f.read()
+
+===== FILE src/opdesk/faults.py =====
+     1	"""Crash points for recovery tests (M1-03/04/05/11). Active ONLY in UNIT_TEST mode with OPDESK_CRASH_AT set.
+     2	
+     3	point("name") ends the process at once (os._exit, no cleanup, like a kill -9) when OPDESK_CRASH_AT equals name.
+     4	"""
+     5	import os
+     6	
+     7	from .mode import Mode, current_mode
+     8	
+     9	CRASH_EXIT = 77
+    10	
+    11	
+    12	def point(name: str) -> None:
+    13	    if os.environ.get("OPDESK_CRASH_AT") == name and current_mode() is Mode.UNIT_TEST:
+    14	        os._exit(CRASH_EXIT)
+
+===== FILE src/opdesk/cli.py =====
+     1	"""Owner command line (local, authenticated with the owner key; agents never run it).
+     2	
+     3	  python -m opdesk.cli init-owner
+     4	  python -m opdesk.cli decide <approval_id> approved|refused
+     5	  python -m opdesk.cli close-session <run_id> "<reason>"
+     6	"""
+     7	import sys
+     8	
+     9	from . import owner
+    10	from .service import Operator
+    11	
+    12	
+    13	def main(argv=None):
+    14	    a = list(sys.argv[1:] if argv is None else argv)
+    15	    if not a:
+    16	        print(__doc__)
+    17	        return 2
+    18	    op = Operator()
+    19	    if a[0] == "init-owner":
+    20	        owner.init_key(op.dir)
+    21	        print("owner key ready (mode 600) in", op.dir / "owner")
+    22	        return 0
+    23	    if a[0] == "close-session" and len(a) == 3:
+    24	        ok = op.close_session(a[1], owner.sign(op.dir, ("close_session", a[1], a[2])), a[2])
+    25	        print("closed" if ok else "no open session with that run_id")
+    26	        return 0 if ok else 1
+    27	    if a[0] == "decide" and len(a) == 3:
+    28	        from .workflow import WorkflowRunner
+    29	        r = WorkflowRunner(op)
+    30	        row = op.conn.execute("SELECT action_hash FROM approvals WHERE approval_id=?", (a[1],)).fetchone()
+    31	        if row is None:
+    32	            print("no such approval")
+    33	            return 1
+    34	        ok = r.decide(a[1], a[2], owner.sign(op.dir, ("approval", a[1], a[2], row["action_hash"])))
+    35	        print("recorded" if ok else "not pending (already decided, expired or cancelled)")
+    36	        return 0 if ok else 1
+    37	    print(__doc__)
+    38	    return 2
+    39	
+    40	
+    41	if __name__ == "__main__":
+    42	    sys.exit(main())
+
+===== FILE src/opdesk/transport/relay.py =====
+     1	"""Relay transport (decision D11 / 9): adapted COPY of ~/trp2-week2-lab/delivery-harness/harness/relay.py @ ffb229d
+     2	(sha256 99fb3e30753f95ee590596019156aeb0f169ded12256d9eed629a4d205a332f7). The original is never edited.
+     3	
+     4	Changes from Week 2, and only these:
+     5	  - CALLS: the five operator tools replace the Factory tools;
+     6	  - answers come from the operator front door (Operator.call); webhook items are not part of the operator contract and
+     7	    are answered with an 'unsupported' error (recorded);
+     8	  - the log goes through paths.append_line (data folder only) with secret-looking fields hidden;
+     9	  - a relay URL that is not loopback is refused unless OPDESK_MODE=SIM_HOURS (no accidental live connection);
+    10	  - typed errors: bad input -> bad_request, held second run -> session_held.
+    11	Kept unchanged: long-poll inbox, answer-while-confirming, growing randomized back-off with retry-after, replay of an
+    12	item already answered (same message_id -> same answer), warm connections for the 5-second tools.
+    13	"""
+    14	import concurrent.futures as cf, json, re, threading, time, traceback, random, urllib.parse
+    15	
+    16	from .. import paths
+    17	from ..mode import Mode, current_mode
+    18	from ..service import SessionHeld, ToolInputError
+    19	from .mcp_client import McpClient, WorldError
+    20	
+    21	URL = "https://simhours.10academy.org/api/mcp/relay"
+    22	CALLS = ("describe", "start_session", "deliver", "status", "stop")
+    23	SECRET = re.compile(r"token|secret|key|authorization", re.I)
+    24	
+    25	
+    26	class RelayRefused(RuntimeError):
+    27	    pass
+    28	
+    29	
+    30	def hide(x):
+    31	    if isinstance(x, dict):
+    32	        return {k: "(hidden)" if SECRET.search(k) and isinstance(v, str) else hide(v) for k, v in x.items()}
+    33	    return [hide(v) for v in x] if isinstance(x, list) else x
+    34	
+    35	
+    36	def walk(x, depth=4):
+    37	    if isinstance(x, dict):
+    38	        yield x
+    39	        if depth:
+    40	            for v in x.values():
+    41	                yield from walk(v, depth - 1)
+    42	
+    43	
+    44	def read_call(item):
+    45	    for d in walk(item):
+    46	        tool = next((d[k] for k in ("tool", "name", "tool_name", "method") if d.get(k) in CALLS), None)
+    47	        if tool:
+    48	            return tool, next((d[k] for k in ("arguments", "args", "input", "params", "payload", "body", "data")
+    49	                               if isinstance(d.get(k), dict)), {})
+    50	    return None, {}
+    51	
+    52	
+    53	def check_url(url):
+    54	    host = urllib.parse.urlsplit(url).hostname or ""
+    55	    if host not in ("127.0.0.1", "localhost", "::1") and current_mode() is not Mode.SIM_HOURS:
+    56	        raise RelayRefused(f"relay to {host} needs OPDESK_MODE=SIM_HOURS (set only by the user for a live run)")
+    57	
+    58	
+    59	class Relay:
+    60	    def __init__(self, op, key, url=None):
+    61	        url = url or URL
+    62	        check_url(url)
+    63	        self.op = op
+    64	        self.client = McpClient(url, key, timeout=40, retry_for=20)
+    65	        self.pool = cf.ThreadPoolExecutor(64)
+    66	        self.seen, self.lock = {}, threading.Lock()
+    67	        self.log = op.dir / "relay.jsonl"
+    68	        self.stopping = threading.Event()
+    69	
+    70	    def start(self, pollers=3, warmers=3):
+    71	        for _ in range(pollers):
+    72	            threading.Thread(target=self.poll, daemon=True).start()
+    73	        for _ in range(warmers):
+    74	            threading.Thread(target=self.warm, daemon=True).start()
+    75	
+    76	    def warm(self):
+    77	        while not self.stopping.wait(10):
+    78	            self.client.ping()
+    79	
+    80	    def note(self, what, **kw):
+    81	        with self.lock:
+    82	            paths.append_line(self.log, json.dumps({"at": time.time(), "what": what, **kw}))
+    83	
+    84	    def poll(self):
+    85	        said, wait = None, 1.0
+    86	        while not self.stopping.is_set():
+    87	            try:
+    88	                got = self.client.call("endpoint_inbox_next", {"wait_s": 20})
+    89	                wait = 1.0
+    90	                if said != "ok":
+    91	                    said = "ok"
+    92	                    print("relay: connected, waiting for Sim Hours", flush=True)
+    93	                item = got.get("item") if isinstance(got, dict) else None
+    94	                if item:
+    95	                    self.pool.submit(self.handle, item)      # answer while confirming (Week 2, 19 Dec fix)
+    96	                    self.client.call("endpoint_inbox_ack", {"message_id": item["message_id"]})
+    97	            except Exception as e:      # noqa: BLE001
+    98	                why = str(e)[:200]
+    99	                if why != said:
+   100	                    said = why
+   101	                    print(f"relay: {why}", flush=True)
+   102	                after = re.search(r"retry[- _]?after\D{0,5}(\d+)", why, re.I)
+   103	                self.stopping.wait(max(wait, float(after[1]) if after else 0) * random.uniform(0.8, 1.2))
+   104	                wait = min(wait * 2, 30)
+   105	
+   106	    def handle(self, item):
+   107	        mid, t0 = item["message_id"], time.monotonic()
+   108	        with self.lock:
+   109	            again = mid in self.seen
+   110	            if not again:
+   111	                self.seen[mid] = None
+   112	        if again:
+   113	            if self.seen[mid] is None:
+   114	                return
+   115	        else:
+   116	            self.note("item", item=hide(item))
+   117	            self.seen[mid] = self.answer(item)
+   118	        out = self.seen[mid]
+   119	        try:
+   120	            r = self.client.call("endpoint_reply", {"message_id": mid, **out})
+   121	            if isinstance(r, dict) and r.get("status") == "unknown":
+   122	                time.sleep(0.5)
+   123	                r = self.client.call("endpoint_reply", {"message_id": mid, **out})
+   124	        except WorldError as e:
+   125	            r = {"status": f"not sent: {e.message[:200]}"}
+   126	        self.note("reply", message_id=mid, kind=item.get("kind"), sent=hide(out), result=r,
+   127	                  seconds=round(time.monotonic() - t0, 2))
+   128	
+   129	    def answer(self, item):
+   130	        kind = item.get("kind")
+   131	        try:
+   132	            tool, args = read_call(item)
+   133	            if tool:
+   134	                return {"output": self.op.call(tool, args)}
+   135	            if kind == "health":
+   136	                return {"output": self.op.describe()}
+   137	            if kind == "probe":
+   138	                return {"output": {"ok": True}}
+   139	            return {"error": {"code": "unsupported", "message": f"item kind {kind!r} is not part of operator contract v1"}}
+   140	        except ToolInputError as e:
+   141	            return {"error": {"code": "bad_request", "message": str(e)[:500]}}
+   142	        except SessionHeld as e:
+   143	            return {"error": {"code": "session_held", "message": str(e)[:500]}}
+   144	        except Exception as e:      # noqa: BLE001
+   145	            traceback.print_exc()
+   146	            return {"error": {"code": "internal_error", "message": type(e).__name__}}
+
+warning: Code Mode is unavailable because failed to spawn code-mode host /home/kenean/.local/bin/codex-code-mode-host: host executable was not found. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`.
+codex
+# Independent code review — M1
+
+**Verdict: M1 does not yet satisfy its stated safety and recovery guarantees.** The SQLite request ledger is a sound foundation, but several operations escape its transaction boundary. The most serious issues involve the stop latch, concurrent session creation, lease ownership, and relay acknowledgement.
+
+I found **10 high-severity and 9 medium-severity issues** in the supplied source. This is a static review. I did not execute code or modify files.
+
+## High-severity findings
+
+### H1. Concurrent starts can open two different sessions
+
+**Location:** `service.py:124–152`, `db.py:21–26`
+
+**Failure scenario**
+
+1. Request A starts run `A` and finds no open session.
+2. Request B starts run `B` and also finds no open session.
+3. Both complete their first transactions and write their respective token files.
+4. A inserts its open session.
+5. B checks only its own request claim and inserts another open session.
+
+Both return `accepted: true`. The database permits two open sessions, and subsequent deliveries can be attributed to the wrong run.
+
+**Fix:** Check for an existing open session inside the transaction that inserts the session and stores the answer. Enforce the invariant independently with a partial unique index on a constant expression for rows where `state='open'`.
+
+### H2. Concurrent retries can overwrite the winning session's credential
+
+**Location:** `service.py:124–152`, `paths.py:76–86`
+
+**Failure scenario**
+
+Two requests use the same `run_id` with different tokens.
+
+1. Both pass the initial replay check.
+2. A writes token A and commits the session and first answer.
+3. B writes token B to the same filename.
+4. B enters its second transaction, discovers A's claim and returns A's answer.
+
+The session now contains A's metadata but uses B's credential. The losing retry has changed operational state despite replaying the first answer.
+
+Identical concurrent requests in the same process also share the temporary filename because it contains only the PID. One thread can rename the file before the other calls `os.replace`, causing an exception.
+
+**Fix:** Use immutable, unique credential files and atomically associate only the winning file reference with the session. Use exclusive, randomly named temporary files, fsync the parent directory after rename, and garbage-collect unreferenced credentials.
+
+### H3. An effect can commit after stop has returned
+
+**Location:** `workflow.py:104–118`, `service.py:226–259`
+
+**Failure scenario**
+
+1. `execute()` verifies that the session is open.
+2. The worker pauses before entering `with tx(c)`.
+3. `stop()` commits the stopped state and returns successfully.
+4. The worker resumes and inserts the effect.
+
+The effect occurs after the acknowledged kill switch. SQLite's writer serialization cannot protect a check performed outside the write transaction.
+
+**Fix:** Acquire the write transaction before checking the session, current workflow ownership and approval. Perform all checks and the local effect insertion in that transaction.
+
+For future external effects, use a coordinated dispatch gate that prevents new sends and drains or fences in-flight dispatches before acknowledging stop.
+
+### H4. Running workflows can create approvals and notices after stop
+
+**Location:** `service.py:239–246`, `workflow.py:71–96,186–230`
+
+**Failure scenario**
+
+A workflow passes the session check in `advance()` and enters research or drafting. Stop then commits.
+
+Stop cancels only `new`, `waiting` and `held` workflows. The running workflow continues through `notify()`, creating a fresh pending approval and notice after stop's approval cancellation has already completed.
+
+It can subsequently set its registry state to `waiting`.
+
+**Fix:** Cancel running workflows in the stop transaction as well. Check the session and workflow cancellation state inside every transaction that creates operational artifacts. Prevent subsequent state transitions from reviving stopped work.
+
+### H5. Trace validation can disable the kill switch
+
+**Location:** `service.py:235–257`, `trace.py:13–14,39–42`
+
+**Failure scenario**
+
+A valid stop request contains the reason:
+
+```text
+Credential exposed: Bearer abcdefghijklmnop
+```
+
+The stop transaction updates sessions and cancels jobs. `trace.record()` then raises `TraceError` because the reason matches `SECRETISH`.
+
+The entire transaction rolls back. The session remains open, and the HTTP caller receives an internal error.
+
+This is especially dangerous because a credential incident is a legitimate reason to invoke the kill switch.
+
+**Fix:** Sanitize untrusted stop fields before storage and tracing. Make the safety transition independent of fallible diagnostic formatting. Use a guaranteed-safe fallback audit record when necessary.
+
+### H6. Job leases permit concurrent execution and stale completion
+
+**Location:** `jobs.py:17–21,57–85,115–145`
+
+**Failure scenario**
+
+1. Worker A claims a job.
+2. Its renewal thread fails, or the process pauses beyond the lease deadline.
+3. Worker B claims the expired lease and starts the same handler.
+4. Worker A resumes.
+
+Both handlers can now execute concurrently.
+
+Within one process, the situation is worse. All worker threads use the same `owner_id()`, so A can successfully renew, release or finish B's replacement lease.
+
+Across processes, the stale handler can still produce effects even if its eventual `finish()` fails.
+
+**Fix:** Generate a unique claim token or monotonically increasing generation for every acquisition. Require it for renewal, completion, release and effect authorization. Detect renewal failure and stop stale execution cooperatively. Use fencing at effect boundaries.
+
+Strict exclusion of simultaneous handler execution also requires a mechanism that cannot expire while its holder remains capable of running.
+
+### H7. Workflow locks have no fencing after lease loss
+
+**Location:** `workflow.py:168–201,211–234`
+
+**Failure scenario**
+
+1. Worker A locks a workflow and begins invoking the graph.
+2. Its renewal thread encounters a database error or the process pauses for over 120 seconds.
+3. Worker B obtains the expired lock and invokes the same graph thread.
+4. A resumes and continues invoking nodes, writing checkpoints and updating registry state.
+
+The renewal thread ignores the update row count. `_set_state()` never checks `lock_owner`. The old invocation therefore remains capable of changing workflow state after ownership transfers.
+
+**Fix:** Introduce acquisition generations, validate ownership on every registry and operational write, and actively handle renewal failure. Ensure checkpoint writes are also protected by the execution ownership mechanism. A fenced registry alone cannot protect an independently writable checkpoint database.
+
+### H8. Relay acknowledges requests before durable acceptance
+
+**Location:** `transport/relay.py:93–96,106–127`
+
+**Failure scenario**
+
+1. A poller receives a `deliver` or `stop` item.
+2. It submits the item to the thread pool.
+3. It acknowledges the relay message.
+4. The process dies before the pool executes `handle()`.
+
+There is no SQLite claim, durable inbox entry or stored answer. If acknowledgement removes the message from relay delivery, the request is lost. The implementation has no local recovery path.
+
+A crash after handling but before sending the reply also leaves no durable relay reply queue.
+
+**Fix:** Persist the relay message and processing state before acknowledging it, or defer acknowledgement until durable processing is complete. Persist pending replies and retry them after restart using the relay message ID.
+
+### H9. Relay dispatch can interpret arbitrary nested data as a contract call
+
+**Location:** `transport/relay.py:36–50,129–139`, `service.py:222–226`
+
+**Failure scenario**
+
+A non-contract relay item contains:
+
+```json
+{
+  "message_id": "m1",
+  "kind": "webhook",
+  "payload": {
+    "name": "stop"
+  }
+}
+```
+
+`read_call()` recursively searches dictionaries and identifies `name: stop`. It returns `stop` with empty arguments.
+
+`answer()` dispatches the tool before checking the item kind. Since `stop({})` intentionally stops open sessions, this supposedly unsupported webhook activates the kill switch.
+
+**Fix:** Validate the relay envelope and permitted item kinds before dispatch. Extract tool names and arguments exclusively from documented envelope fields. Never recursively discover executable operations in payload data.
+
+### H10. Secrets can be persisted through unfiltered data and error paths
+
+**Location:** `service.py:49–53,147–156,176–180`, `workflow.py:134–142`, `jobs.py:132–137`, `transport/relay.py:97–101,124–126`
+
+**Failure scenario**
+
+Several concrete persistence paths bypass credential filtering:
+
+- A delivery payload containing `{"operator_token":"actual-secret"}` is stored verbatim in `inbox.payload_json`.
+- An additional nested credential in a session payload survives `_redact_world()`, which redacts only the exact top-level `world.operator_token` location.
+- Workflow `saved_input` is serialized in full before the later input filtering.
+- A handler exception containing an opaque credential can be stored in `jobs.last_error` and `trace_steps.error`.
+- Relay exception messages and reply results are logged without comprehensive redaction.
+
+The trace regex does not recognize arbitrary opaque credentials or ordinary hexadecimal owner keys.
+
+**Fix:** Apply centralized credential-aware sanitization at every persistence and logging boundary. Prefer allowlisted stored representations, store credential references separately, sanitize exceptions, and avoid logging complete relay responses. Add tests using distinct canary credentials and inspect all persisted stores.
+
+The normal session token field is correctly redacted. These findings concern the other paths that invalidate the broader guarantee.
+
+---
+
+## Medium-severity findings
+
+### M1. Signed HTTP health tools take the SQLite writer lock
+
+**Location:** `server.py:106–109,158–163`, `db.py:77–84`
+
+**Failure scenario:** With signing enabled, every `tools/call`, including `describe` and `status`, executes `signing.first_time()` inside `BEGIN IMMEDIATE`. A worker holding a write transaction for six seconds makes either health tool exceed its five-second deadline. The configured SQLite busy timeout is ten seconds.
+
+**Fix:** Remove synchronous webhook-ledger writes from read-only tool paths. If webhook tracking is required there, perform it independently of the response path.
+
+### M2. Relay pool saturation blocks health tools and stop
+
+**Location:** `transport/relay.py:65,84–96,106–127`
+
+**Failure scenario:** All 64 pool threads are occupied processing requests or waiting for `endpoint_reply` network calls. A newly received `describe`, `status` or `stop` waits in the same executor queue. Its deadline can expire before handling begins.
+
+The relay client has a 40-second timeout, which exceeds both the health and stop deadlines.
+
+**Fix:** Reserve execution capacity for health and stop requests. Separate operator execution from potentially slow reply transmission and apply bounded queues and deadlines.
+
+### M3. A stopped session can leave claimed jobs eligible for further execution
+
+**Location:** `service.py:237–240`, `jobs.py:38–45,57–70,88–93`, `server.py:54–65`
+
+**Failure scenario:** A worker claims an event before stop, then dies. Stop leaves the job claimed. Startup reclamation unconditionally returns it to `queued`, and another worker claims it without checking the session.
+
+The current event handler writes a new trace after stop. The job framework would equally permit a future effect-producing handler to run.
+
+**Fix:** Cancel claimed jobs or mark them cancellation-requested during stop. Make reclamation, retry and claim conditional on the associated session remaining open. Keep independent effect-level guards as well.
+
+### M4. Node execution and checkpoint persistence have a crash window
+
+**Location:** `workflow.py:55–62,71–79,85–96,104–118,149–150`
+
+**Failure scenario:** The draft node commits its `drafts` row and returns. The process dies before LangGraph durably records the node result. On recovery, the last durable checkpoint can still require the draft node to run.
+
+`_ran()` inserts another node-run row and trace. The deterministic draft key suppresses a duplicate draft, but the node body has executed twice.
+
+The same separation exists for other application-database writes.
+
+**Fix:** Define exactly-once guarantees in terms of durable logical effects. Use deterministic operation keys and durable result records that allow replayed nodes to return previously committed results. Make node audit records idempotent where they represent logical completion.
+
+`durability="sync"` does not make two separate database commits atomic.
+
+### M5. Non-owner approval states can resume an interrupted graph
+
+**Location:** `workflow.py:221–227`, `service.py:241–244`, `db.py:48–51`
+
+**Failure scenario:** A worker reads a waiting workflow and verifies that the session is open. Stop then cancels its pending approval. The worker subsequently reads `cancelled`.
+
+Since the runner only blocks `pending`, it issues `Command(resume=...)` without an authenticated owner decision. The same logic accepts `expired`.
+
+The current graph should avoid executing the effect for these states, but the waiting-only-after-owner-decision guarantee is violated.
+
+**Fix:** Explicitly allow resume only for authenticated `approved` and `refused` decisions. Treat cancelled and expired approvals as separate terminal paths. Revalidate session and workflow state when authorizing the transition.
+
+### M6. Synthetic inbox IDs collide with valid delivery IDs
+
+**Location:** `service.py:153–156,176–180`, `db.py:30–32`
+
+**Failure scenario:** Starting run `R1` creates the inbox ID `start_session:R1`. A subsequent valid delivery with `event_id="start_session:R1"` has no delivery claim, but its inbox insertion fails with a primary-key violation.
+
+The reverse order can prevent a session from starting.
+
+**Fix:** Separate session-start records from delivery records, or use a composite primary key containing the record namespace and external identifier.
+
+### M7. A malformed retry of a successful start does not replay the first answer
+
+**Location:** `service.py:103–127`
+
+**Failure scenario:** A valid request opens run `R1`. A subsequent request with the same `run_id` but missing `world.operator_token` fails input validation before `_replay()` runs.
+
+The caller receives a tool error instead of the stored successful answer.
+
+This contradicts the stated same-key replay behavior, including the implementation's claim that differing payloads receive the first answer.
+
+**Fix:** Validate the idempotency key first, then look for an existing claim before validating the remaining fields. Apply full validation only to previously unseen keys.
+
+### M8. A failed SQLite commit can poison a thread-local connection
+
+**Location:** `db.py:102–112,126–130`
+
+**Failure scenario:** The transaction body completes, but `COMMIT` fails with an error that leaves the transaction active, such as `SQLITE_BUSY` in a supported locking situation.
+
+The exception occurs in the `else` block, outside the rollback handler. The thread retains its connection and can subsequently fail with `cannot start a transaction within a transaction`. An outstanding write transaction can also obstruct other writers.
+
+**Fix:** Include commit in the protected transaction lifecycle. On failure, check `conn.in_transaction`, roll back when necessary, and discard the connection if its state cannot be restored.
+
+### M9. Relay processing failures can permanently suppress retries within a process
+
+**Location:** `transport/relay.py:106–120`
+
+**Failure scenario:** `handle()` sets `self.seen[mid] = None`, then `self.note("item", ...)` raises an exception because the log cannot be written.
+
+No answer is generated. A subsequent delivery of the same message sees the `None` marker and returns immediately. Nothing clears it.
+
+The executor future is also discarded, so the failure need not be surfaced by the poller.
+
+**Fix:** Separate in-progress and completed states, clear failed reservations in a `finally` block, and make diagnostic logging nonessential to processing. Prefer a durable message ledger shared across processes.
+
+---
+
+## Assessment of the six design claims
+
+| Claim | Verdict | Assessment |
+|---|---|---|
+| 1. Atomic claims, work and first answers | **Partial** | Delivery and stop use sound SQLite transaction boundaries. Session admission and credential storage have separate race windows. |
+| 2. Durable, exclusive background jobs | **Fails** | Durable enqueueing works. Expired leases permit concurrent execution, stale completion and post-stop reclamation. |
+| 3. Correct LangGraph recovery | **Partial** | Saved input, checkpoint classification and synchronous invocation are appropriate. Cross-database crash windows and unfenced invocation remain. |
+| 4. Stop prevents subsequent effects | **Fails** | There is a demonstrable check-then-write race, continued notification work and a trace-induced rollback path. |
+| 5. Health tools remain responsive | **Fails** | Signed HTTP calls acquire the writer lock. The relay shares a potentially saturated executor. |
+| 6. Secrets never reach persistent stores | **Fails** | The designated session-token field is redacted, but payload, saved-input, exception and relay-log paths remain exposed. |
+
+## What holds up well
+
+- **Delivery request deduplication — `service.py:169–194`.** The claim lookup, inbox insertion, job insertion and stored answer share one `BEGIN IMMEDIATE` transaction. For valid, noncolliding requests, concurrent and post-commit retries replay correctly.
+- **Stop answer replay — `service.py:226–259`.** Successfully committed stops with a valid `stop_id` replay the original answer, including its original `open_actions` count.
+- **Workflow registration — `workflow.py:137–143`.** The workflow registry and initial job are committed together, covering the crash before first invocation.
+- **Owner approval binding — `workflow.py:248–260`, `owner.py:41–47`.** The proof binds the approval ID, decision and action hash. The conditional pending-state update prevents repeated application of the same decision.
+- **Memory replacement — `memory.py:24–34`.** Replacement, insertion, linkage and version increment are serialized in one transaction, with a database-enforced single-current-record invariant.
+- **Local effect deduplication — `workflow.py:113–117`.** The deterministic action key prevents duplicate local effect rows. It does not prevent late effects or repeated node execution.
+
+## Recommended release-blocking tests
+
+| Priority | Test | Required outcome |
+|---|---|---|
+| P0 | Barrier between the two session transactions, two distinct run IDs | Exactly one open session |
+| P0 | Concurrent same-run starts with different tokens | Stored credential belongs to the winning request |
+| P0 | Pause `execute()` after the open-session check, then stop | Zero effects committed after stop |
+| P0 | Stop during drafting, before notification | No new pending approval or notice |
+| P0 | Stop with a secret-looking reason | Stop succeeds, sensitive text is absent from storage |
+| P0 | Suspend a lease holder beyond expiry and resume it | Stale holder cannot authorize effects or finish replacement work |
+| P0 | Kill relay process after acknowledgement, before handler execution | Request remains recoverable |
+| P0 | Deliver a nested tool-like field inside an unsupported webhook | No contract tool executes |
+| P1 | Hold SQLite writer lock for six seconds with HTTP signing enabled | Both health tools answer within five seconds |
+| P1 | Kill after a node's application commit but before its checkpoint | One logical result and no duplicate logical effect |
+| P1 | Inject canary credentials into every persistence and exception path | No plaintext canaries in databases, checkpoints or logs |
+
+**Release recommendation:** Block M1 sign-off until the high-severity issues are resolved, particularly H1–H8. Establishing reliable session admission, effect fencing and transport durability now will prevent later business handlers from inheriting these failure modes.
+
+**Review limitation:** `context.py` was listed in scope but its source was absent. The imported `mode.py` and `transport/mcp_client.py` were also unavailable. Consequently, context handling, client-side credential exposure and the relay's precise remote acknowledgement semantics could not be independently verified.
+tokens used
+30,322
+# Independent code review — M1
+
+**Verdict: M1 does not yet satisfy its stated safety and recovery guarantees.** The SQLite request ledger is a sound foundation, but several operations escape its transaction boundary. The most serious issues involve the stop latch, concurrent session creation, lease ownership, and relay acknowledgement.
+
+I found **10 high-severity and 9 medium-severity issues** in the supplied source. This is a static review. I did not execute code or modify files.
+
+## High-severity findings
+
+### H1. Concurrent starts can open two different sessions
+
+**Location:** `service.py:124–152`, `db.py:21–26`
+
+**Failure scenario**
+
+1. Request A starts run `A` and finds no open session.
+2. Request B starts run `B` and also finds no open session.
+3. Both complete their first transactions and write their respective token files.
+4. A inserts its open session.
+5. B checks only its own request claim and inserts another open session.
+
+Both return `accepted: true`. The database permits two open sessions, and subsequent deliveries can be attributed to the wrong run.
+
+**Fix:** Check for an existing open session inside the transaction that inserts the session and stores the answer. Enforce the invariant independently with a partial unique index on a constant expression for rows where `state='open'`.
+
+### H2. Concurrent retries can overwrite the winning session's credential
+
+**Location:** `service.py:124–152`, `paths.py:76–86`
+
+**Failure scenario**
+
+Two requests use the same `run_id` with different tokens.
+
+1. Both pass the initial replay check.
+2. A writes token A and commits the session and first answer.
+3. B writes token B to the same filename.
+4. B enters its second transaction, discovers A's claim and returns A's answer.
+
+The session now contains A's metadata but uses B's credential. The losing retry has changed operational state despite replaying the first answer.
+
+Identical concurrent requests in the same process also share the temporary filename because it contains only the PID. One thread can rename the file before the other calls `os.replace`, causing an exception.
+
+**Fix:** Use immutable, unique credential files and atomically associate only the winning file reference with the session. Use exclusive, randomly named temporary files, fsync the parent directory after rename, and garbage-collect unreferenced credentials.
+
+### H3. An effect can commit after stop has returned
+
+**Location:** `workflow.py:104–118`, `service.py:226–259`
+
+**Failure scenario**
+
+1. `execute()` verifies that the session is open.
+2. The worker pauses before entering `with tx(c)`.
+3. `stop()` commits the stopped state and returns successfully.
+4. The worker resumes and inserts the effect.
+
+The effect occurs after the acknowledged kill switch. SQLite's writer serialization cannot protect a check performed outside the write transaction.
+
+**Fix:** Acquire the write transaction before checking the session, current workflow ownership and approval. Perform all checks and the local effect insertion in that transaction.
+
+For future external effects, use a coordinated dispatch gate that prevents new sends and drains or fences in-flight dispatches before acknowledging stop.
+
+### H4. Running workflows can create approvals and notices after stop
+
+**Location:** `service.py:239–246`, `workflow.py:71–96,186–230`
+
+**Failure scenario**
+
+A workflow passes the session check in `advance()` and enters research or drafting. Stop then commits.
+
+Stop cancels only `new`, `waiting` and `held` workflows. The running workflow continues through `notify()`, creating a fresh pending approval and notice after stop's approval cancellation has already completed.
+
+It can subsequently set its registry state to `waiting`.
+
+**Fix:** Cancel running workflows in the stop transaction as well. Check the session and workflow cancellation state inside every transaction that creates operational artifacts. Prevent subsequent state transitions from reviving stopped work.
+
+### H5. Trace validation can disable the kill switch
+
+**Location:** `service.py:235–257`, `trace.py:13–14,39–42`
+
+**Failure scenario**
+
+A valid stop request contains the reason:
+
+```text
+Credential exposed: Bearer abcdefghijklmnop
+```
+
+The stop transaction updates sessions and cancels jobs. `trace.record()` then raises `TraceError` because the reason matches `SECRETISH`.
+
+The entire transaction rolls back. The session remains open, and the HTTP caller receives an internal error.
+
+This is especially dangerous because a credential incident is a legitimate reason to invoke the kill switch.
+
+**Fix:** Sanitize untrusted stop fields before storage and tracing. Make the safety transition independent of fallible diagnostic formatting. Use a guaranteed-safe fallback audit record when necessary.
+
+### H6. Job leases permit concurrent execution and stale completion
+
+**Location:** `jobs.py:17–21,57–85,115–145`
+
+**Failure scenario**
+
+1. Worker A claims a job.
+2. Its renewal thread fails, or the process pauses beyond the lease deadline.
+3. Worker B claims the expired lease and starts the same handler.
+4. Worker A resumes.
+
+Both handlers can now execute concurrently.
+
+Within one process, the situation is worse. All worker threads use the same `owner_id()`, so A can successfully renew, release or finish B's replacement lease.
+
+Across processes, the stale handler can still produce effects even if its eventual `finish()` fails.
+
+**Fix:** Generate a unique claim token or monotonically increasing generation for every acquisition. Require it for renewal, completion, release and effect authorization. Detect renewal failure and stop stale execution cooperatively. Use fencing at effect boundaries.
+
+Strict exclusion of simultaneous handler execution also requires a mechanism that cannot expire while its holder remains capable of running.
+
+### H7. Workflow locks have no fencing after lease loss
+
+**Location:** `workflow.py:168–201,211–234`
+
+**Failure scenario**
+
+1. Worker A locks a workflow and begins invoking the graph.
+2. Its renewal thread encounters a database error or the process pauses for over 120 seconds.
+3. Worker B obtains the expired lock and invokes the same graph thread.
+4. A resumes and continues invoking nodes, writing checkpoints and updating registry state.
+
+The renewal thread ignores the update row count. `_set_state()` never checks `lock_owner`. The old invocation therefore remains capable of changing workflow state after ownership transfers.
+
+**Fix:** Introduce acquisition generations, validate ownership on every registry and operational write, and actively handle renewal failure. Ensure checkpoint writes are also protected by the execution ownership mechanism. A fenced registry alone cannot protect an independently writable checkpoint database.
+
+### H8. Relay acknowledges requests before durable acceptance
+
+**Location:** `transport/relay.py:93–96,106–127`
+
+**Failure scenario**
+
+1. A poller receives a `deliver` or `stop` item.
+2. It submits the item to the thread pool.
+3. It acknowledges the relay message.
+4. The process dies before the pool executes `handle()`.
+
+There is no SQLite claim, durable inbox entry or stored answer. If acknowledgement removes the message from relay delivery, the request is lost. The implementation has no local recovery path.
+
+A crash after handling but before sending the reply also leaves no durable relay reply queue.
+
+**Fix:** Persist the relay message and processing state before acknowledging it, or defer acknowledgement until durable processing is complete. Persist pending replies and retry them after restart using the relay message ID.
+
+### H9. Relay dispatch can interpret arbitrary nested data as a contract call
+
+**Location:** `transport/relay.py:36–50,129–139`, `service.py:222–226`
+
+**Failure scenario**
+
+A non-contract relay item contains:
+
+```json
+{
+  "message_id": "m1",
+  "kind": "webhook",
+  "payload": {
+    "name": "stop"
+  }
+}
+```
+
+`read_call()` recursively searches dictionaries and identifies `name: stop`. It returns `stop` with empty arguments.
+
+`answer()` dispatches the tool before checking the item kind. Since `stop({})` intentionally stops open sessions, this supposedly unsupported webhook activates the kill switch.
+
+**Fix:** Validate the relay envelope and permitted item kinds before dispatch. Extract tool names and arguments exclusively from documented envelope fields. Never recursively discover executable operations in payload data.
+
+### H10. Secrets can be persisted through unfiltered data and error paths
+
+**Location:** `service.py:49–53,147–156,176–180`, `workflow.py:134–142`, `jobs.py:132–137`, `transport/relay.py:97–101,124–126`
+
+**Failure scenario**
+
+Several concrete persistence paths bypass credential filtering:
+
+- A delivery payload containing `{"operator_token":"actual-secret"}` is stored verbatim in `inbox.payload_json`.
+- An additional nested credential in a session payload survives `_redact_world()`, which redacts only the exact top-level `world.operator_token` location.
+- Workflow `saved_input` is serialized in full before the later input filtering.
+- A handler exception containing an opaque credential can be stored in `jobs.last_error` and `trace_steps.error`.
+- Relay exception messages and reply results are logged without comprehensive redaction.
+
+The trace regex does not recognize arbitrary opaque credentials or ordinary hexadecimal owner keys.
+
+**Fix:** Apply centralized credential-aware sanitization at every persistence and logging boundary. Prefer allowlisted stored representations, store credential references separately, sanitize exceptions, and avoid logging complete relay responses. Add tests using distinct canary credentials and inspect all persisted stores.
+
+The normal session token field is correctly redacted. These findings concern the other paths that invalidate the broader guarantee.
+
+---
+
+## Medium-severity findings
+
+### M1. Signed HTTP health tools take the SQLite writer lock
+
+**Location:** `server.py:106–109,158–163`, `db.py:77–84`
+
+**Failure scenario:** With signing enabled, every `tools/call`, including `describe` and `status`, executes `signing.first_time()` inside `BEGIN IMMEDIATE`. A worker holding a write transaction for six seconds makes either health tool exceed its five-second deadline. The configured SQLite busy timeout is ten seconds.
+
+**Fix:** Remove synchronous webhook-ledger writes from read-only tool paths. If webhook tracking is required there, perform it independently of the response path.
+
+### M2. Relay pool saturation blocks health tools and stop
+
+**Location:** `transport/relay.py:65,84–96,106–127`
+
+**Failure scenario:** All 64 pool threads are occupied processing requests or waiting for `endpoint_reply` network calls. A newly received `describe`, `status` or `stop` waits in the same executor queue. Its deadline can expire before handling begins.
+
+The relay client has a 40-second timeout, which exceeds both the health and stop deadlines.
+
+**Fix:** Reserve execution capacity for health and stop requests. Separate operator execution from potentially slow reply transmission and apply bounded queues and deadlines.
+
+### M3. A stopped session can leave claimed jobs eligible for further execution
+
+**Location:** `service.py:237–240`, `jobs.py:38–45,57–70,88–93`, `server.py:54–65`
+
+**Failure scenario:** A worker claims an event before stop, then dies. Stop leaves the job claimed. Startup reclamation unconditionally returns it to `queued`, and another worker claims it without checking the session.
+
+The current event handler writes a new trace after stop. The job framework would equally permit a future effect-producing handler to run.
+
+**Fix:** Cancel claimed jobs or mark them cancellation-requested during stop. Make reclamation, retry and claim conditional on the associated session remaining open. Keep independent effect-level guards as well.
+
+### M4. Node execution and checkpoint persistence have a crash window
+
+**Location:** `workflow.py:55–62,71–79,85–96,104–118,149–150`
+
+**Failure scenario:** The draft node commits its `drafts` row and returns. The process dies before LangGraph durably records the node result. On recovery, the last durable checkpoint can still require the draft node to run.
+
+`_ran()` inserts another node-run row and trace. The deterministic draft key suppresses a duplicate draft, but the node body has executed twice.
+
+The same separation exists for other application-database writes.
+
+**Fix:** Define exactly-once guarantees in terms of durable logical effects. Use deterministic operation keys and durable result records that allow replayed nodes to return previously committed results. Make node audit records idempotent where they represent logical completion.
+
+`durability="sync"` does not make two separate database commits atomic.
+
+### M5. Non-owner approval states can resume an interrupted graph
+
+**Location:** `workflow.py:221–227`, `service.py:241–244`, `db.py:48–51`
+
+**Failure scenario:** A worker reads a waiting workflow and verifies that the session is open. Stop then cancels its pending approval. The worker subsequently reads `cancelled`.
+
+Since the runner only blocks `pending`, it issues `Command(resume=...)` without an authenticated owner decision. The same logic accepts `expired`.
+
+The current graph should avoid executing the effect for these states, but the waiting-only-after-owner-decision guarantee is violated.
+
+**Fix:** Explicitly allow resume only for authenticated `approved` and `refused` decisions. Treat cancelled and expired approvals as separate terminal paths. Revalidate session and workflow state when authorizing the transition.
+
+### M6. Synthetic inbox IDs collide with valid delivery IDs
+
+**Location:** `service.py:153–156,176–180`, `db.py:30–32`
+
+**Failure scenario:** Starting run `R1` creates the inbox ID `start_session:R1`. A subsequent valid delivery with `event_id="start_session:R1"` has no delivery claim, but its inbox insertion fails with a primary-key violation.
+
+The reverse order can prevent a session from starting.
+
+**Fix:** Separate session-start records from delivery records, or use a composite primary key containing the record namespace and external identifier.
+
+### M7. A malformed retry of a successful start does not replay the first answer
+
+**Location:** `service.py:103–127`
+
+**Failure scenario:** A valid request opens run `R1`. A subsequent request with the same `run_id` but missing `world.operator_token` fails input validation before `_replay()` runs.
+
+The caller receives a tool error instead of the stored successful answer.
+
+This contradicts the stated same-key replay behavior, including the implementation's claim that differing payloads receive the first answer.
+
+**Fix:** Validate the idempotency key first, then look for an existing claim before validating the remaining fields. Apply full validation only to previously unseen keys.
+
+### M8. A failed SQLite commit can poison a thread-local connection
+
+**Location:** `db.py:102–112,126–130`
+
+**Failure scenario:** The transaction body completes, but `COMMIT` fails with an error that leaves the transaction active, such as `SQLITE_BUSY` in a supported locking situation.
+
+The exception occurs in the `else` block, outside the rollback handler. The thread retains its connection and can subsequently fail with `cannot start a transaction within a transaction`. An outstanding write transaction can also obstruct other writers.
+
+**Fix:** Include commit in the protected transaction lifecycle. On failure, check `conn.in_transaction`, roll back when necessary, and discard the connection if its state cannot be restored.
+
+### M9. Relay processing failures can permanently suppress retries within a process
+
+**Location:** `transport/relay.py:106–120`
+
+**Failure scenario:** `handle()` sets `self.seen[mid] = None`, then `self.note("item", ...)` raises an exception because the log cannot be written.
+
+No answer is generated. A subsequent delivery of the same message sees the `None` marker and returns immediately. Nothing clears it.
+
+The executor future is also discarded, so the failure need not be surfaced by the poller.
+
+**Fix:** Separate in-progress and completed states, clear failed reservations in a `finally` block, and make diagnostic logging nonessential to processing. Prefer a durable message ledger shared across processes.
+
+---
+
+## Assessment of the six design claims
+
+| Claim | Verdict | Assessment |
+|---|---|---|
+| 1. Atomic claims, work and first answers | **Partial** | Delivery and stop use sound SQLite transaction boundaries. Session admission and credential storage have separate race windows. |
+| 2. Durable, exclusive background jobs | **Fails** | Durable enqueueing works. Expired leases permit concurrent execution, stale completion and post-stop reclamation. |
+| 3. Correct LangGraph recovery | **Partial** | Saved input, checkpoint classification and synchronous invocation are appropriate. Cross-database crash windows and unfenced invocation remain. |
+| 4. Stop prevents subsequent effects | **Fails** | There is a demonstrable check-then-write race, continued notification work and a trace-induced rollback path. |
+| 5. Health tools remain responsive | **Fails** | Signed HTTP calls acquire the writer lock. The relay shares a potentially saturated executor. |
+| 6. Secrets never reach persistent stores | **Fails** | The designated session-token field is redacted, but payload, saved-input, exception and relay-log paths remain exposed. |
+
+## What holds up well
+
+- **Delivery request deduplication — `service.py:169–194`.** The claim lookup, inbox insertion, job insertion and stored answer share one `BEGIN IMMEDIATE` transaction. For valid, noncolliding requests, concurrent and post-commit retries replay correctly.
+- **Stop answer replay — `service.py:226–259`.** Successfully committed stops with a valid `stop_id` replay the original answer, including its original `open_actions` count.
+- **Workflow registration — `workflow.py:137–143`.** The workflow registry and initial job are committed together, covering the crash before first invocation.
+- **Owner approval binding — `workflow.py:248–260`, `owner.py:41–47`.** The proof binds the approval ID, decision and action hash. The conditional pending-state update prevents repeated application of the same decision.
+- **Memory replacement — `memory.py:24–34`.** Replacement, insertion, linkage and version increment are serialized in one transaction, with a database-enforced single-current-record invariant.
+- **Local effect deduplication — `workflow.py:113–117`.** The deterministic action key prevents duplicate local effect rows. It does not prevent late effects or repeated node execution.
+
+## Recommended release-blocking tests
+
+| Priority | Test | Required outcome |
+|---|---|---|
+| P0 | Barrier between the two session transactions, two distinct run IDs | Exactly one open session |
+| P0 | Concurrent same-run starts with different tokens | Stored credential belongs to the winning request |
+| P0 | Pause `execute()` after the open-session check, then stop | Zero effects committed after stop |
+| P0 | Stop during drafting, before notification | No new pending approval or notice |
+| P0 | Stop with a secret-looking reason | Stop succeeds, sensitive text is absent from storage |
+| P0 | Suspend a lease holder beyond expiry and resume it | Stale holder cannot authorize effects or finish replacement work |
+| P0 | Kill relay process after acknowledgement, before handler execution | Request remains recoverable |
+| P0 | Deliver a nested tool-like field inside an unsupported webhook | No contract tool executes |
+| P1 | Hold SQLite writer lock for six seconds with HTTP signing enabled | Both health tools answer within five seconds |
+| P1 | Kill after a node's application commit but before its checkpoint | One logical result and no duplicate logical effect |
+| P1 | Inject canary credentials into every persistence and exception path | No plaintext canaries in databases, checkpoints or logs |
+
+**Release recommendation:** Block M1 sign-off until the high-severity issues are resolved, particularly H1–H8. Establishing reliable session admission, effect fencing and transport durability now will prevent later business handlers from inheriting these failure modes.
+
+**Review limitation:** `context.py` was listed in scope but its source was absent. The imported `mode.py` and `transport/mcp_client.py` were also unavailable. Consequently, context handling, client-side credential exposure and the relay's precise remote acknowledgement semantics could not be independently verified.

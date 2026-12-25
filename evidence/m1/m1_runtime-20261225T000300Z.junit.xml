@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="1" failures="0" skipped="0" tests="1" time="0.150" timestamp="2026-12-25T03:03:01.730363+03:00" hostname="kenean-ThinkPad-T14-Gen-2i"><testcase classname="tests.m1_runtime.test_m1_runtime_server" name="test_server_in_runtime_jail_works_and_sees_no_fixtures" time="0.001"><error message="failed on setup with &quot;Failed: runtime-jail suite must run inside tools/runtime_jail.sh (run_suite.py --runtime-jail)&quot;">request = &lt;SubRequest '_require_netjail' for &lt;Function test_server_in_runtime_jail_works_and_sees_no_fixtures&gt;&gt;
+
+    @pytest.fixture(autouse=True)
+    def _require_netjail(request):
+        if request.node.get_closest_marker("install"):
+            return
+        if not in_netjail():
+            pytest.fail("not inside tools/netjail.sh: run tests with tools/run_suite.py (or tools/netjail.sh)")
+        if Path(str(request.node.fspath)).parent.name.endswith("_runtime") and os.environ.get("OPDESK_RUNTIME_JAIL") != "1":
+&gt;           pytest.fail("runtime-jail suite must run inside tools/runtime_jail.sh (run_suite.py --runtime-jail)")
+E           Failed: runtime-jail suite must run inside tools/runtime_jail.sh (run_suite.py --runtime-jail)
+
+tests/conftest.py:75: Failed</error></testcase></testsuite></testsuites>

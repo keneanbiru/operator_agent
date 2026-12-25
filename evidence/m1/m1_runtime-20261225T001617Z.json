@@ -1,0 +1,30 @@
+{
+ "milestone": "m1",
+ "suite": "m1_runtime",
+ "command": "/home/kenean/micromamba/envs/operator/bin/python -m pytest tests/m1_runtime --junitxml=/home/kenean/trp2-week3-operator/evidence/m1/m1_runtime-20261225T001617Z.junit.xml -q -p no:cacheprovider",
+ "started_utc": "2026-12-25T00:16:17+00:00",
+ "finished_utc": "2026-12-25T00:16:20+00:00",
+ "elapsed_s": 3.21,
+ "exit_code": 0,
+ "git_commit": "c7e0ebf87975fc421b43e98b816a509a37566bbf",
+ "git_dirty_before_run": true,
+ "python": "3.12.16",
+ "mode": "UNIT_TEST",
+ "network": "none: bwrap --unshare-net (tools/netjail.sh)",
+ "jail": "runtime (fixtures hidden)",
+ "counts": {
+  "passed": 1,
+  "failed": 0,
+  "error": 0,
+  "skipped": 0
+ },
+ "tests": [
+  {
+   "id": "tests.m1_runtime.test_m1_runtime_server::test_server_in_runtime_jail_works_and_sees_no_fixtures",
+   "outcome": "passed",
+   "seconds": 1.463,
+   "message": null
+  }
+ ],
+ "junit": "evidence/m1/m1_runtime-20261225T001617Z.junit.xml"
+}

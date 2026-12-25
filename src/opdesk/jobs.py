@@ -1,5 +1,11 @@
 """Durable background jobs (D10, plan M1 step 4).
 
+Lease identity (review H6, 25 Dec): every claim gets its OWN token "pid:<pid>:<nonce>:c<random>", so a worker that
+lost its lease (expired, reclaimed) can neither renew nor finish nor release the new holder's lease, even inside the
+same process. A job whose session is no longer open is never claimed, reclaimed or retried (review M3). Leases bound
+how long a dead worker blocks a job; they do NOT fence a paused-but-alive worker: effects are fenced separately at
+the effect itself (workflow guard now, outbox in M2).
+
 Jobs are inserted in the same transaction as the inbox row that caused them (service.deliver), so a committed
 answer always has its job. Workers claim a job with a lease (real clock, never virtual time: M1-12), renew it while
 working, and finish it only if they still hold the lease. A lease whose owner process is dead is taken back at
@@ -8,7 +14,7 @@ startup; a lease that runs out is taken back by any worker. A job is tried at mo
 """
 import os, secrets, threading, time, traceback
 
-from . import trace
+from . import redact, trace
 from .db import tx
 
 LEASE_S = 30.0
@@ -16,6 +22,13 @@ LEASE_S = 30.0
 
 def owner_id():
     return f"pid:{os.getpid()}:{_NONCE}"
+
+
+def new_token():
+    return f"{owner_id()}:c{secrets.token_hex(6)}"
+
+
+OPEN_RUN = "(run_id IS NULL OR run_id IN (SELECT run_id FROM sessions WHERE state='open'))"
 
 
 _NONCE = secrets.token_hex(4)
@@ -39,10 +52,12 @@ def reclaim_dead(conn) -> int:
     """Startup sweep: claimed jobs whose owner process is gone go back to the queue."""
     with tx(conn):
         rows = conn.execute("SELECT job_id, lease_owner FROM jobs WHERE state='claimed'").fetchall()
-        dead = [r["job_id"] for r in rows if r["lease_owner"] != owner_id() and not _pid_alive(r["lease_owner"])]
+        dead = [r["job_id"] for r in rows if not _pid_alive(r["lease_owner"])]
         for j in dead:
-            conn.execute("UPDATE jobs SET state='queued', lease_owner=NULL, lease_until=NULL, updated_at=? WHERE job_id=?",
-                         (time.time(), j))
+            conn.execute("UPDATE jobs SET state='queued', lease_owner=NULL, lease_until=NULL, updated_at=? WHERE job_id=?"
+                         f" AND {OPEN_RUN}", (time.time(), j))
+            conn.execute("UPDATE jobs SET state='cancelled', lease_owner=NULL, lease_until=NULL, updated_at=?"
+                         " WHERE job_id=? AND state='claimed'", (time.time(), j))      # its session is not open
     return len(dead)
 
 
@@ -54,10 +69,12 @@ def enqueue(conn, job_key, kind, ref, run_id=None, state="queued", max_attempts=
     return cur.rowcount == 1
 
 
-def claim(conn, owner, kinds=None, lease_s=LEASE_S):
+def claim(conn, owner=None, kinds=None, lease_s=LEASE_S):
+    """Returns the job with job['lease_token'] = the token that must be shown to renew/finish/release."""
     now = time.time()
+    token = owner or new_token()
     with tx(conn):
-        q = ("SELECT * FROM jobs WHERE (state='queued' OR (state='claimed' AND lease_until < ?))"
+        q = (f"SELECT * FROM jobs WHERE (state='queued' OR (state='claimed' AND lease_until < ?)) AND {OPEN_RUN}"
              + (f" AND kind IN ({','.join('?' * len(kinds))})" if kinds else "") + " ORDER BY job_id LIMIT 1")
         row = conn.execute(q, (now, *(kinds or ()))).fetchone()
         if row is None:
@@ -67,8 +84,10 @@ def claim(conn, owner, kinds=None, lease_s=LEASE_S):
                          " last_error=COALESCE(last_error,'') || ' [attempts exhausted]' WHERE job_id=?", (now, row["job_id"]))
             return None
         conn.execute("UPDATE jobs SET state='claimed', lease_owner=?, lease_until=?, attempts=attempts+1, updated_at=?"
-                     " WHERE job_id=?", (owner, now + lease_s, now, row["job_id"]))
-        return dict(conn.execute("SELECT * FROM jobs WHERE job_id=?", (row["job_id"],)).fetchone())
+                     " WHERE job_id=?", (token, now + lease_s, now, row["job_id"]))
+        job = dict(conn.execute("SELECT * FROM jobs WHERE job_id=?", (row["job_id"],)).fetchone())
+        job["lease_token"] = token
+        return job
 
 
 def renew(conn, job_id, owner, lease_s=LEASE_S) -> bool:
@@ -114,35 +133,40 @@ class Workers:
 
     def run_one(self):
         conn = self.dbs.get()
-        job = claim(conn, owner_id(), kinds=list(self.handlers), lease_s=self.lease_s)
+        job = claim(conn, kinds=list(self.handlers), lease_s=self.lease_s)
         if job is None:
             return False
+        tok = job["lease_token"]
         keep = threading.Event()
-        renewer = threading.Thread(target=self._renew, args=(job["job_id"], keep), daemon=True)
+        renewer = threading.Thread(target=self._renew, args=(job["job_id"], tok, keep), daemon=True)
         renewer.start()
         try:
             state = self.handlers[job["kind"]](job) or "done"
             if state == "requeue":      # e.g. the workflow is locked by another worker: not a failure, no attempt used
                 with tx(conn):
                     conn.execute("UPDATE jobs SET state='queued', attempts=MAX(attempts-1,0), lease_owner=NULL,"
-                                 " lease_until=NULL, updated_at=? WHERE job_id=? AND lease_owner=?",
-                                 (time.time(), job["job_id"], owner_id()))
+                                 " lease_until=NULL, updated_at=? WHERE job_id=? AND state='claimed' AND lease_owner=?",
+                                 (time.time(), job["job_id"], tok))
             else:
-                finish(conn, job["job_id"], owner_id(), state=state)
+                finish(conn, job["job_id"], tok, state=state)
         except Exception as e:      # noqa: BLE001 - recorded, retried up to max_attempts, never swallowed silently
             with tx(conn):
                 trace.record(conn, trigger=f"job:{job['kind']}", agent="worker", action="job_error",
                              reason="handler raised; job released for retry", run_id=job["run_id"],
                              source_ids=[job["ref"]], error=f"{type(e).__name__}: {e}")
-            release(conn, job["job_id"], owner_id(), f"{type(e).__name__}: {e}\n{traceback.format_exc()[-500:]}")
+            release(conn, job["job_id"], tok, redact.text(f"{type(e).__name__}: {e}\n{traceback.format_exc()[-500:]}"))
         finally:
             keep.set()
         return True
 
-    def _renew(self, job_id, done):
+    def _renew(self, job_id, tok, done):
         conn = self.dbs.get()
         while not done.wait(self.lease_s / 3):
-            renew(conn, job_id, owner_id(), self.lease_s)
+            try:
+                if not renew(conn, job_id, tok, self.lease_s):
+                    return          # lease lost (cancelled by stop or taken back): nothing more to renew
+            except Exception:       # noqa: BLE001 - a failed renewal lets the lease run out; effects are fenced elsewhere
+                traceback.print_exc()
 
     def _loop(self):
         while not self.stop_flag.is_set():

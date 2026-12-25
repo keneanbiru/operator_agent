@@ -10,9 +10,9 @@ claim_conflicts.
 
 describe and status never call a model and never take the write lock (WAL readers do not wait for the writer).
 """
-import datetime as dt, hashlib, json, os, time
+import datetime as dt, hashlib, json, os, secrets, sqlite3, time
 
-from . import __version__, db, faults, paths, trace
+from . import __version__, db, faults, paths, redact, trace
 from .db import canonical, tx
 
 CONTRACT_KINDS = ("tick", "mail.received", "approval.decided", "owner.changed", "call.updated", "delivery.updated")
@@ -44,13 +44,6 @@ def clip(text, n=SUMMARY_MAX):
 
 def _hash(args):
     return hashlib.sha256(canonical(args).encode()).hexdigest()
-
-
-def _redact_world(args):
-    a = json.loads(canonical(args))
-    if isinstance(a.get("world"), dict) and "operator_token" in a["world"]:
-        a["world"]["operator_token"] = "(stored separately)"
-    return a
 
 
 class Operator:
@@ -104,6 +97,11 @@ class Operator:
         run_id = args.get("run_id")
         if not isinstance(run_id, str) or not run_id.strip():
             raise ToolInputError("run_id is required")
+        h = _hash(args)
+        with tx(self.conn):                       # a retry of a started run gets its first answer, even if malformed (M7)
+            first = self._replay("start_session", run_id, h)
+        if first is not None:
+            return first
         problems = []
         for f in ("client_name", "brief", "virtual_now"):
             if not isinstance(args.get(f), str):
@@ -120,46 +118,61 @@ class Operator:
             problems.append("virtual_now (ISO time with zone)")
         if problems:
             raise ToolInputError("start_session missing or invalid: " + ", ".join(sorted(set(problems))))
-        h = _hash(args)
-        with tx(self.conn):
-            first = self._replay("start_session", run_id, h)
-            if first is not None:
-                return first
-            other = self.conn.execute("SELECT run_id FROM sessions WHERE state='open' AND run_id<>?", (run_id,)).fetchone()
-            if other:
-                self.conn.execute(
-                    "INSERT INTO held_sessions(run_id, payload_hash, open_run_id, received_at) VALUES (?,?,?,?)"
-                    " ON CONFLICT(run_id) DO UPDATE SET times_seen=times_seen+1", (run_id, h, other["run_id"], time.time()))
-                held = True
-            else:
-                held = False
-        if held:
-            # Committed above (the hold is recorded); no first answer is stored, so after the owner closes the open
-            # run a retry can be accepted. Never replaces the open run (M1-10).
-            raise SessionHeld(f"another run is open ({other['run_id']}); this run is held, not started")
-        token_ref = f"secrets/run-{hashlib.sha256(run_id.encode()).hexdigest()[:16]}.token"
-        # Written before the transaction; same run_id gives the same file, so a crash here is repaired by the retry.
+        # A unique file per attempt; only the attempt that commits the session is referenced by it (review H2).
+        token_ref = f"secrets/run-{hashlib.sha256(run_id.encode()).hexdigest()[:16]}-{secrets.token_hex(6)}.token"
         paths.write_private(self.dir / token_ref, world["operator_token"])
-        with tx(self.conn):
-            first = self._replay("start_session", run_id, h)
-            if first is not None:
-                return first
-            extra = {k: args[k] for k in ("owner_brief_id", "products", "deadline_at") if k in args}
-            self.conn.execute(
-                "INSERT INTO sessions(run_id, client_name, brief, goal_json, world_url, token_ref, token_expires_at,"
-                " virtual_start, virtual_now, extra_json, state, opened_at) VALUES (?,?,?,?,?,?,?,?,?,?,'open',?)",
-                (run_id, args["client_name"], args["brief"], canonical(goal), world["mcp_url"], token_ref,
-                 world["expires_at"], args["virtual_now"], args["virtual_now"], canonical(extra), time.time()))
-            self.conn.execute("INSERT INTO inbox(event_id, run_id, kind, virtual_now, payload_json, received_at,"
-                              " disposition, note) VALUES (?,?,?,?,?,?,?,?)",
-                              (f"start_session:{run_id}", run_id, "start_session", args["virtual_now"],
-                               canonical(_redact_world(args)), time.time(), "accepted", None))
-            trace.record(self.conn, trigger="mcp:start_session", agent="front_door", action="open_session",
-                         reason="contract start_session with valid input and no other open run", run_id=run_id,
-                         virtual_at=args["virtual_now"], context={"payload_hash": h})
-            resp = self._answer("start_session", run_id, h, {"accepted": True, "message": "session opened"})
+        outcome, other, first = None, None, None
+        try:
+            with tx(self.conn):
+                first = self._replay("start_session", run_id, h)
+                if first is None:
+                    row = self.conn.execute("SELECT run_id FROM sessions WHERE state='open' AND run_id<>?", (run_id,)).fetchone()
+                    if row:
+                        other, outcome = row["run_id"], "held"
+                        self._hold(run_id, h, other)
+                    else:
+                        self._open(args, run_id, h, token_ref)
+                        outcome = "opened"
+        except sqlite3.IntegrityError as e:        # a concurrent start of another run won the single open slot (H1)
+            if "sessions" not in str(e) and "UNIQUE" not in str(e):
+                raise
+            with tx(self.conn):
+                first = self._replay("start_session", run_id, h)
+                if first is None:
+                    row = self.conn.execute("SELECT run_id FROM sessions WHERE state='open'").fetchone()
+                    other, outcome = (row["run_id"] if row else "?"), "held"
+                    self._hold(run_id, h, other)
+        if outcome != "opened":
+            paths.remove_private(self.dir / token_ref)
+        if first is not None:
+            return first
+        if outcome == "held":
+            # The hold is recorded; no first answer is stored, so after the owner closes the open run a retry can be
+            # accepted. The open run is never replaced (M1-10).
+            raise SessionHeld(f"another run is open ({other}); this run is held, not started")
         faults.point("start_session:after_commit")
-        return resp
+        return {"accepted": True, "message": "session opened"}
+
+    def _hold(self, run_id, h, other):
+        self.conn.execute("INSERT INTO held_sessions(run_id, payload_hash, open_run_id, received_at) VALUES (?,?,?,?)"
+                          " ON CONFLICT(run_id) DO UPDATE SET times_seen=times_seen+1", (run_id, h, other, time.time()))
+
+    def _open(self, args, run_id, h, token_ref):
+        goal, world = args["goal"], args["world"]
+        extra = redact.value({k: args[k] for k in ("owner_brief_id", "products", "deadline_at") if k in args})
+        self.conn.execute(
+            "INSERT INTO sessions(run_id, client_name, brief, goal_json, world_url, token_ref, token_expires_at,"
+            " virtual_start, virtual_now, extra_json, state, opened_at) VALUES (?,?,?,?,?,?,?,?,?,?,'open',?)",
+            (run_id, args["client_name"], redact.text(args["brief"]), canonical(redact.value(goal)), world["mcp_url"],
+             token_ref, world["expires_at"], args["virtual_now"], args["virtual_now"], canonical(extra), time.time()))
+        self.conn.execute("INSERT INTO inbox(source, event_id, run_id, kind, virtual_now, payload_json, received_at,"
+                          " disposition, note) VALUES ('start_session',?,?,?,?,?,?,?,?)",
+                          (run_id, run_id, "start_session", args["virtual_now"], canonical(redact.value(args)),
+                           time.time(), "accepted", None))
+        trace.record(self.conn, trigger="mcp:start_session", agent="front_door", action="open_session",
+                     reason="contract start_session with valid input and no other open run", run_id=run_id,
+                     virtual_at=args["virtual_now"], context={"payload_hash": h})
+        self._answer("start_session", run_id, h, {"accepted": True, "message": "session opened"})
 
     # ---- deliver ----------------------------------------------------------------------------------------------------
     def deliver(self, args):
@@ -174,10 +187,10 @@ class Operator:
             status, note, job_state, run_id = self._classify_event(args)
             kind, vnow, payload = args.get("kind"), args.get("virtual_now"), args.get("payload")
             self.conn.execute(
-                "INSERT INTO inbox(event_id, run_id, kind, virtual_now, payload_json, received_at, disposition, note)"
-                " VALUES (?,?,?,?,?,?,?,?)",
+                "INSERT INTO inbox(source, event_id, run_id, kind, virtual_now, payload_json, received_at, disposition,"
+                " note) VALUES ('deliver',?,?,?,?,?,?,?,?)",
                 (event_id, run_id, kind if isinstance(kind, str) else None, vnow if isinstance(vnow, str) else None,
-                 canonical(payload if payload is not None else None), time.time(), status, note))
+                 canonical(redact.value(payload)), time.time(), status, note))
             if job_state:
                 now = time.time()
                 self.conn.execute(
@@ -220,9 +233,13 @@ class Operator:
 
     # ---- stop -------------------------------------------------------------------------------------------------------
     def stop(self, args):
-        """The kill switch never fails on a malformed request: a missing field is recorded, the stop still happens."""
+        """The kill switch never fails on a malformed request: a missing field is recorded, the stop still happens.
+        In ONE transaction: open sessions -> stopped; queued/held/claimed jobs -> cancelled; new/waiting/running/held
+        workflows -> cancelled; pending approvals -> cancelled. Every writing step re-checks the session inside its own
+        transaction (workflow guard), so nothing can commit an effect after this commits (review H3/H4/M3)."""
         stop_id = args.get("stop_id") if isinstance(args.get("stop_id"), str) and args.get("stop_id") else None
         h = _hash(args)
+        reason_in = redact.text(str(args.get("reason") or ""))[:500]
         with tx(self.conn):
             if stop_id:
                 first = self._replay("stop", stop_id, h)
@@ -233,25 +250,26 @@ class Operator:
             in_flight = 0
             for run in runs:
                 self.conn.execute("UPDATE sessions SET state='stopped', closed_at=?, closed_by='contract stop',"
-                                  " close_reason=? WHERE run_id=?", (now, str(args.get("reason") or "")[:500], run))
+                                  " close_reason=? WHERE run_id=?", (now, reason_in, run))
                 in_flight += self.conn.execute("SELECT COUNT(*) FROM jobs WHERE run_id=? AND state='claimed'",
                                                (run,)).fetchone()[0]
-                self.conn.execute("UPDATE jobs SET state='cancelled', updated_at=? WHERE run_id=? AND state IN"
-                                  " ('queued','held')", (now, run))
-                self.conn.execute("UPDATE workflows SET state='cancelled', updated_at=? WHERE run_id=? AND state IN"
-                                  " ('new','waiting','held')", (now, run))
-                self.conn.execute("UPDATE approvals SET state='cancelled' WHERE state='pending' AND thread_id IN"
-                                  " (SELECT thread_id FROM workflows WHERE run_id=?)", (run,))
                 in_flight += self.conn.execute("SELECT COUNT(*) FROM workflows WHERE run_id=? AND state='running'",
                                                (run,)).fetchone()[0]
+                self.conn.execute("UPDATE jobs SET state='cancelled', updated_at=? WHERE run_id=? AND state IN"
+                                  " ('queued','held','claimed')", (now, run))
+                self.conn.execute("UPDATE approvals SET state='cancelled' WHERE state='pending' AND thread_id IN"
+                                  " (SELECT thread_id FROM workflows WHERE run_id=?)", (run,))
+                self.conn.execute("UPDATE workflows SET state='cancelled', updated_at=? WHERE run_id=? AND state IN"
+                                  " ('new','waiting','held','running')", (now, run))
             missing = [f for f in ("stop_id", "reason", "virtual_now") if not args.get(f)]
-            reason = str(args.get("reason") or "") + (f" [missing: {', '.join(missing)}]" if missing else "")
+            reason = reason_in + (f" [missing: {', '.join(missing)}]" if missing else "")
             self.conn.execute("INSERT INTO stops(stop_id, reason, virtual_now, run_ids, at) VALUES (?,?,?,?,?)",
-                              (stop_id or f"no-id:{now}", reason[:1000], str(args.get("virtual_now") or ""),
-                               json.dumps(runs), now))
+                              (stop_id or f"no-id:{now}:{secrets.token_hex(4)}", reason[:1000],
+                               redact.text(str(args.get("virtual_now") or ""))[:100], json.dumps(runs), now))
             trace.record(self.conn, trigger="mcp:stop", agent="front_door", action="stop_latch",
                          reason=reason or "stop requested", source_ids=[stop_id or "no-id"],
                          context={"runs_stopped": runs, "open_actions": in_flight})
+            # open_actions = work that was in progress at the stop; none of it can commit a new effect afterwards.
             resp = {"stopped": True, "open_actions": in_flight}
             if stop_id:
                 self._answer("stop", stop_id, h, resp)

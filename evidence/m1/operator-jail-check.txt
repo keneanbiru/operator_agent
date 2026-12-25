@@ -1,0 +1,5 @@
+# tools/operator_jail.sh check 2026-12-25T00:02:08Z
+outside: interim-eval interim-packages sources 
+inside:  []
+inside netns differs from host: no-shared-network-as-intended
+inside read sealed: cat: '/home/kenean/trp2-week3-fixtures/interim-eval/*/*/sealed.yaml': No such file or directory

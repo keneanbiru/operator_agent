@@ -1,0 +1,36 @@
+"""One place that makes data safe to store or log (Codex review H10, H5).
+
+- Values under secret-like key names (token, secret, password, authorization, api key, credential, ...) are replaced.
+- Text that looks like a known credential (provider keys, whsec_, Bearer ..., GitHub tokens, private key blocks) is
+  replaced inside any string, wherever it appears.
+Used for: stored event payloads, saved workflow input, job and trace errors, stop reasons, relay logs.
+Limit (documented in CLAIMS later): an opaque secret with no telling key name and no known shape cannot be recognised.
+"""
+import re
+
+SECRET_KEY = re.compile(r"(token|secret|passw|authori[sz]ation|credential|(api|relay|access|private|signing|owner|"
+                        r"secret)[_-]?key|^key$)", re.I)
+SECRET_TEXT = re.compile(
+    r"(sk-[A-Za-z0-9_-]{16,}|whsec_[A-Za-z0-9+/=]{8,}|Bearer\s+[^\s\"']{8,}|gh[pousr]_[A-Za-z0-9]{20,}|"
+    r"github_pat_[A-Za-z0-9_]{20,}|AIza[0-9A-Za-z_-]{20,}|nvapi-[A-Za-z0-9_-]{20,}|"
+    r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(-----END [A-Z ]*PRIVATE KEY-----|$))")
+MARK = "(redacted)"
+
+
+def text(s):
+    return SECRET_TEXT.sub(MARK, s) if isinstance(s, str) else s
+
+
+def value(x, depth=0):
+    if depth > 30:
+        return MARK
+    if isinstance(x, dict):
+        return {k: (MARK if isinstance(k, str) and SECRET_KEY.search(k) and x[k] not in (None, "") else value(v, depth + 1))
+                for k, v in x.items()}
+    if isinstance(x, list):
+        return [value(v, depth + 1) for v in x]
+    return text(x)
+
+
+def has_secret_text(s) -> bool:
+    return bool(SECRET_TEXT.search(s or ""))

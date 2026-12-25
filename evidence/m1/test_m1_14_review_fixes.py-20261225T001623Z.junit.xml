@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="17" time="47.764" timestamp="2026-12-25T03:16:24.565238+03:00" hostname="kenean-ThinkPad-T14-Gen-2i"><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_h1_concurrent_starts_of_different_runs_open_exactly_one" time="1.458" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_h2_same_run_concurrent_different_tokens_keeps_winner_token" time="1.437" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_h3_stop_between_check_and_effect_commits_no_effect" time="3.582" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_h4_stop_during_drafting_creates_no_approval_or_notice" time="3.421" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_h5_stop_with_secret_looking_reason_succeeds_and_hides_it" time="1.450" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_h7_worker_that_lost_its_lock_cannot_write" time="3.197" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_h6_stale_job_lease_cannot_renew_finish_or_release" time="0.400" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_m3_claimed_job_of_stopped_run_is_not_revived" time="0.095" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_m4_crash_after_node_commit_before_checkpoint_one_logical_result" time="3.412" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_m5_cancelled_or_expired_approval_never_resumes" time="1.677" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_m6_event_id_that_looks_like_a_session_record_does_not_collide" time="1.390" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_m7_malformed_retry_of_started_run_gets_first_answer" time="1.445" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_m1_signed_health_tools_not_blocked_by_writer_lock" time="7.593"><failure message="pytest.PytestUnhandledThreadExceptionWarning: Exception in thread Thread-1&#10;Enable tracemalloc to get traceback where the object was allocated.&#10;See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.">&gt;   threading.Timer(6, lambda: hold.execute("ROLLBACK")).start()
+                               ^^^^^^^^^^^^^^^^^^^^^^^^
+E   sqlite3.ProgrammingError: SQLite objects created in a thread can only be used in that same thread. The object was created in thread id 128796853118848 and this is thread id 128796761740992.
+
+tests/m1/test_m1_14_review_fixes.py:218: ProgrammingError
+
+The above exception was the direct cause of the following exception:
+
+cls = &lt;class '_pytest.runner.CallInfo'&gt;
+func = &lt;function call_and_report.&lt;locals&gt;.&lt;lambda&gt; at 0x7523d6bd2d40&gt;
+when = 'call'
+reraise = (&lt;class '_pytest.outcomes.Exit'&gt;, &lt;class 'KeyboardInterrupt'&gt;)
+
+    @classmethod
+    def from_call(
+        cls,
+        func: Callable[[], TResult],
+        when: Literal["collect", "setup", "call", "teardown"],
+        reraise: type[BaseException] | tuple[type[BaseException], ...] | None = None,
+    ) -&gt; CallInfo[TResult]:
+        """Call func, wrapping the result in a CallInfo.
+    
+        :param func:
+            The function to call. Called without arguments.
+        :type func: Callable[[], _pytest.runner.TResult]
+        :param when:
+            The phase in which the function is called.
+        :param reraise:
+            Exception or exceptions that shall propagate if raised by the
+            function, instead of being wrapped in the CallInfo.
+        """
+        excinfo = None
+        instant = timing.Instant()
+        try:
+&gt;           result: TResult | None = func()
+                                     ^^^^^^
+
+../micromamba/envs/operator/lib/python3.12/site-packages/_pytest/runner.py:361: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../micromamba/envs/operator/lib/python3.12/site-packages/_pytest/runner.py:250: in &lt;lambda&gt;
+    lambda: runtest_hook(item=item, **kwds),
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../micromamba/envs/operator/lib/python3.12/site-packages/pluggy/_caller.py:197: in __call__
+    return self._hookexec(
+../micromamba/envs/operator/lib/python3.12/site-packages/pluggy/_manager.py:183: in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../micromamba/envs/operator/lib/python3.12/site-packages/_pytest/logging.py:878: in pytest_runtest_call
+    yield
+../micromamba/envs/operator/lib/python3.12/site-packages/_pytest/capture.py:906: in pytest_runtest_call
+    return (yield)
+            ^^^^^
+../micromamba/envs/operator/lib/python3.12/site-packages/pluggy/_execution.py:64: in run_old_style_hookwrapper
+    return result.get_result()
+           ^^^^^^^^^^^^^^^^^^^
+../micromamba/envs/operator/lib/python3.12/site-packages/pluggy/_execution.py:49: in run_old_style_hookwrapper
+    res = yield
+          ^^^^^
+../micromamba/envs/operator/lib/python3.12/site-packages/pluggy/_execution.py:64: in run_old_style_hookwrapper
+    return result.get_result()
+           ^^^^^^^^^^^^^^^^^^^
+../micromamba/envs/operator/lib/python3.12/site-packages/pluggy/_execution.py:49: in run_old_style_hookwrapper
+    res = yield
+          ^^^^^
+../micromamba/envs/operator/lib/python3.12/site-packages/_pytest/skipping.py:268: in pytest_runtest_call
+    return (yield)
+            ^^^^^
+../micromamba/envs/operator/lib/python3.12/site-packages/_pytest/threadexception.py:143: in pytest_runtest_call
+    collect_thread_exception(item.config)
+../micromamba/envs/operator/lib/python3.12/site-packages/_pytest/threadexception.py:66: in collect_thread_exception
+    raise errors[0]
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+config = &lt;_pytest.config.Config object at 0x7523d97edc70&gt;
+
+    def collect_thread_exception(config: Config) -&gt; None:
+        pop_thread_exception = config.stash[thread_exceptions].pop
+        errors: list[pytest.PytestUnhandledThreadExceptionWarning | RuntimeError] = []
+        meta = None
+        hook_error = None
+        try:
+            while True:
+                try:
+                    meta = pop_thread_exception()
+                except IndexError:
+                    break
+    
+                if isinstance(meta, BaseException):
+                    hook_error = RuntimeError("Failed to process thread exception")
+                    hook_error.__cause__ = meta
+                    errors.append(hook_error)
+                    continue
+    
+                msg = meta.msg
+                try:
+&gt;                   warnings.warn(pytest.PytestUnhandledThreadExceptionWarning(msg))
+E                   pytest.PytestUnhandledThreadExceptionWarning: Exception in thread Thread-1
+E                   Enable tracemalloc to get traceback where the object was allocated.
+E                   See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+../micromamba/envs/operator/lib/python3.12/site-packages/_pytest/threadexception.py:54: PytestUnhandledThreadExceptionWarning</failure></testcase><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_h8_relay_crash_after_answer_before_ack_is_answered_again_without_new_work" time="5.871" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_h9_tool_like_fields_inside_data_never_execute" time="2.022" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_h10_canary_credentials_absent_from_every_store" time="4.259" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_h8_relay_crash_after_ack_keeps_the_answer_for_the_retry" time="4.788" /></testsuite></testsuites>

@@ -1,0 +1,126 @@
+{
+ "milestone": "m1",
+ "suite": "test_m1_14_review_fixes.py",
+ "command": "/home/kenean/micromamba/envs/operator/bin/python -m pytest tests/m1/test_m1_14_review_fixes.py -W error::pytest.PytestUnhandledThreadExceptionWarning -rw --junitxml=/home/kenean/trp2-week3-operator/evidence/m1/test_m1_14_review_fixes.py-20261225T001623Z.junit.xml -q -p no:cacheprovider",
+ "started_utc": "2026-12-25T00:16:23+00:00",
+ "finished_utc": "2026-12-25T00:17:12+00:00",
+ "elapsed_s": 49.46,
+ "exit_code": 1,
+ "git_commit": "c7e0ebf87975fc421b43e98b816a509a37566bbf",
+ "git_dirty_before_run": true,
+ "python": "3.12.16",
+ "mode": "UNIT_TEST",
+ "network": "none: bwrap --unshare-net (tools/netjail.sh)",
+ "jail": "evaluator (netjail)",
+ "counts": {
+  "passed": 16,
+  "failed": 1,
+  "error": 0,
+  "skipped": 0
+ },
+ "tests": [
+  {
+   "id": "tests.m1.test_m1_14_review_fixes::test_h1_concurrent_starts_of_different_runs_open_exactly_one",
+   "outcome": "passed",
+   "seconds": 1.458,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_14_review_fixes::test_h2_same_run_concurrent_different_tokens_keeps_winner_token",
+   "outcome": "passed",
+   "seconds": 1.437,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_14_review_fixes::test_h3_stop_between_check_and_effect_commits_no_effect",
+   "outcome": "passed",
+   "seconds": 3.582,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_14_review_fixes::test_h4_stop_during_drafting_creates_no_approval_or_notice",
+   "outcome": "passed",
+   "seconds": 3.421,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_14_review_fixes::test_h5_stop_with_secret_looking_reason_succeeds_and_hides_it",
+   "outcome": "passed",
+   "seconds": 1.45,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_14_review_fixes::test_h7_worker_that_lost_its_lock_cannot_write",
+   "outcome": "passed",
+   "seconds": 3.197,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_14_review_fixes::test_h6_stale_job_lease_cannot_renew_finish_or_release",
+   "outcome": "passed",
+   "seconds": 0.4,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_14_review_fixes::test_m3_claimed_job_of_stopped_run_is_not_revived",
+   "outcome": "passed",
+   "seconds": 0.095,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_14_review_fixes::test_m4_crash_after_node_commit_before_checkpoint_one_logical_result",
+   "outcome": "passed",
+   "seconds": 3.412,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_14_review_fixes::test_m5_cancelled_or_expired_approval_never_resumes",
+   "outcome": "passed",
+   "seconds": 1.677,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_14_review_fixes::test_m6_event_id_that_looks_like_a_session_record_does_not_collide",
+   "outcome": "passed",
+   "seconds": 1.39,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_14_review_fixes::test_m7_malformed_retry_of_started_run_gets_first_answer",
+   "outcome": "passed",
+   "seconds": 1.445,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_14_review_fixes::test_m1_signed_health_tools_not_blocked_by_writer_lock",
+   "outcome": "failed",
+   "seconds": 7.593,
+   "message": "pytest.PytestUnhandledThreadExceptionWarning: Exception in thread Thread-1\nEnable tracemalloc to get traceback where the object was allocated.\nSee https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info."
+  },
+  {
+   "id": "tests.m1.test_m1_14_review_fixes::test_h8_relay_crash_after_answer_before_ack_is_answered_again_without_new_work",
+   "outcome": "passed",
+   "seconds": 5.871,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_14_review_fixes::test_h9_tool_like_fields_inside_data_never_execute",
+   "outcome": "passed",
+   "seconds": 2.022,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_14_review_fixes::test_h10_canary_credentials_absent_from_every_store",
+   "outcome": "passed",
+   "seconds": 4.259,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_14_review_fixes::test_h8_relay_crash_after_ack_keeps_the_answer_for_the_retry",
+   "outcome": "passed",
+   "seconds": 4.788,
+   "message": null
+  }
+ ],
+ "junit": "evidence/m1/test_m1_14_review_fixes.py-20261225T001623Z.junit.xml"
+}

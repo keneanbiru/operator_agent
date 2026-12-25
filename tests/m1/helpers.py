@@ -32,8 +32,9 @@ class Proc:
         self.port = free_port()
         self.url = f"http://127.0.0.1:{self.port}/mcp"
         self.log = Path(data_dir) / f"server-{self.port}.log"
+        self.logf = open(self.log, "w")
         self.p = subprocess.Popen([PY, "-m", "opdesk.server"], cwd=ROOT, env=env_for(data_dir, PORT=self.port, **extra),
-                                  stdout=open(self.log, "w"), stderr=subprocess.STDOUT)
+                                  stdout=self.logf, stderr=subprocess.STDOUT)
         for _ in range(200):
             try:
                 urllib.request.urlopen(f"http://127.0.0.1:{self.port}/healthz", timeout=1).read()
@@ -48,9 +49,12 @@ class Proc:
         if self.p.poll() is None:
             self.p.send_signal(signal.SIGKILL)
         self.p.wait(10)
+        self.logf.close()
 
     def wait_exit(self, t=20):
-        return self.p.wait(t)
+        code = self.p.wait(t)
+        self.logf.close()
+        return code
 
 
 def rpc(url, method, params=None, timeout=130, headers=None):

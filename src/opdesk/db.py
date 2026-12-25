@@ -24,12 +24,14 @@ CREATE TABLE sessions(
   virtual_start TEXT NOT NULL, virtual_now TEXT NOT NULL, extra_json TEXT NOT NULL,
   state TEXT NOT NULL CHECK(state IN ('open','stopped','closed')), opened_at REAL NOT NULL, closed_at REAL,
   closed_by TEXT, close_reason TEXT);
+CREATE UNIQUE INDEX sessions_one_open ON sessions(state) WHERE state = 'open';
 CREATE TABLE held_sessions(
   run_id TEXT PRIMARY KEY, payload_hash TEXT NOT NULL, open_run_id TEXT NOT NULL, received_at REAL NOT NULL,
   times_seen INTEGER NOT NULL DEFAULT 1);
 CREATE TABLE inbox(
-  event_id TEXT PRIMARY KEY, run_id TEXT, kind TEXT, virtual_now TEXT, payload_json TEXT NOT NULL,
-  received_at REAL NOT NULL, disposition TEXT NOT NULL, note TEXT);
+  source TEXT NOT NULL CHECK(source IN ('deliver','start_session')), event_id TEXT NOT NULL, run_id TEXT, kind TEXT,
+  virtual_now TEXT, payload_json TEXT NOT NULL, received_at REAL NOT NULL, disposition TEXT NOT NULL, note TEXT,
+  PRIMARY KEY(source, event_id));
 CREATE TABLE jobs(
   job_id INTEGER PRIMARY KEY AUTOINCREMENT, job_key TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, ref TEXT NOT NULL,
   run_id TEXT, state TEXT NOT NULL CHECK(state IN ('queued','claimed','done','failed','held','cancelled')),
@@ -101,15 +103,16 @@ def migrate(conn) -> list:
 
 @contextlib.contextmanager
 def tx(conn):
-    """One write transaction. BEGIN IMMEDIATE takes the write lock at the start, so two writers never interleave."""
+    """One write transaction. BEGIN IMMEDIATE takes the write lock at the start, so two writers never interleave.
+    A failed COMMIT is rolled back too, so the connection never stays inside a half-open transaction (review M8)."""
     conn.execute("BEGIN IMMEDIATE")
     try:
         yield conn
-    except BaseException:
-        conn.execute("ROLLBACK")
-        raise
-    else:
         conn.execute("COMMIT")
+    except BaseException:
+        if conn.in_transaction:
+            conn.execute("ROLLBACK")
+        raise
 
 
 def canonical(obj) -> str:

@@ -3,15 +3,14 @@
 Rules enforced here, not left to callers:
   - a step with no model call says model "n/a" and cost_status "none" (cost 0.0);
   - a model step must name the model; its cost is "actual", "estimated" or "unknown" (unknown cost is NOT zero);
-  - the context field holds a manifest (ids, hashes, token counts), never secrets: values that look like keys or
-    tokens are refused.
+  - the context field holds a manifest (ids, hashes, token counts), never secrets: credential-looking text in any
+    field is REDACTED before storage (never raised: a trace must not be able to undo a safety action such as a stop,
+    review H5).
 """
-import json, re, time
+import json, time
 
+from . import redact
 from .db import canonical
-
-SECRETISH = re.compile(r"(sk-[A-Za-z0-9_-]{16,}|whsec_[A-Za-z0-9+/=]{8,}|Bearer\s+\S{12,}|ghp_[A-Za-z0-9]{20,}|"
-                       r"AIza[0-9A-Za-z_-]{20,}|nvapi-[A-Za-z0-9_-]{20,})")
 REQUIRED = ("trigger", "agent", "action", "reason")
 
 
@@ -36,10 +35,10 @@ def record(conn, *, trigger, agent, action, reason, context=None, model="n/a", c
             cost_usd = None
         elif cost_usd is None:
             raise TraceError("actual/estimated cost needs a number")
-    ctx = canonical(context or {})
-    blob = " ".join(str(x) for x in (ctx, action, reason, result, error))
-    if SECRETISH.search(blob):
-        raise TraceError("trace refused: looks like it contains a secret")
+    ctx = canonical(redact.value(context or {}))
+    action, reason = redact.text(str(action)), redact.text(str(reason))
+    result = None if result is None else redact.text(str(result))
+    error = None if error is None else redact.text(str(error))
     cur = conn.execute(
         "INSERT INTO trace_steps(run_id, workflow_id, action_id, trigger, agent, context_json, model, cost_usd,"
         " cost_status, action, reason, source_ids, policy_version, context_version, result, error, real_at, virtual_at)"

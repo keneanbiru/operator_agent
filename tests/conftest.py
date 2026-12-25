@@ -71,7 +71,7 @@ def _require_netjail(request):
         return
     if not in_netjail():
         pytest.fail("not inside tools/netjail.sh: run tests with tools/run_suite.py (or tools/netjail.sh)")
-    if "m0_runtime" in str(request.node.fspath) and os.environ.get("OPDESK_RUNTIME_JAIL") != "1":
+    if Path(str(request.node.fspath)).parent.name.endswith("_runtime") and os.environ.get("OPDESK_RUNTIME_JAIL") != "1":
         pytest.fail("runtime-jail suite must run inside tools/runtime_jail.sh (run_suite.py --runtime-jail)")
 
 

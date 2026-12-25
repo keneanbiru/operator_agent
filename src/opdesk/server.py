@@ -42,6 +42,9 @@ TOOLS = [
 ]
 
 
+WRITE_TOOLS = ("start_session", "deliver", "stop")
+
+
 class App:
     """Everything one operator process runs. Recovery happens before workers start; status says 'restarting' meanwhile."""
 
@@ -155,9 +158,9 @@ def make_handler(app, signing=None):
                 return self.out(400, {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "one message per request"}})
             if "id" not in msg:
                 return self.out(202)
-            if signing and msg.get("method") == "tools/call":
-                # A repeated webhook-id is recorded; it can never act twice because the ledger (run_id / event_id /
-                # stop_id) replays the first answer without new work.
+            if signing and msg.get("method") == "tools/call" and (msg.get("params") or {}).get("name") in WRITE_TOOLS:
+                # Recorded for the write tools only (describe/status never take the write lock, review M1). A repeated
+                # webhook-id cannot act twice: the ledger (run_id / event_id / stop_id) replays the first answer.
                 signing.first_time(self.headers["webhook-id"])
             sid = {"Mcp-Session-Id": "opdesk"} if msg.get("method") == "initialize" else None
             self.out(200, {"jsonrpc": "2.0", "id": msg["id"], **self.rpc(msg.get("method"), msg.get("params") or {})}, sid)

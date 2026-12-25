@@ -7,7 +7,7 @@ calls open() or Path.read_* directly. runtime_open refuses:
   - any file named sealed.yaml or rubric.yaml, wherever it is.
 This is a code boundary. The OS boundary is tools/runtime_jail.sh, which hides the fixture root entirely.
 """
-import os
+import os, secrets
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -76,13 +76,18 @@ def _data_path(path) -> Path:
 def write_private(path, text: str) -> Path:
     """Write a whole file (mode 600) atomically: temp file + rename, so a crash leaves old or new, never half."""
     p = _data_path(path)
-    tmp = p.with_name(p.name + f".tmp{os.getpid()}")
+    tmp = p.with_name(p.name + f".tmp{os.getpid()}.{secrets.token_hex(6)}")      # unique per writer (review H2)
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as f:
         f.write(text)
         f.flush()
         os.fsync(f.fileno())
     os.replace(tmp, p)
+    dfd = os.open(p.parent, os.O_RDONLY)          # make the rename itself durable
+    try:
+        os.fsync(dfd)
+    finally:
+        os.close(dfd)
     return p
 
 
@@ -97,3 +102,11 @@ def read_private(path) -> str:
     p = _data_path(path)
     with open(p) as f:
         return f.read()
+
+
+def remove_private(path) -> None:
+    p = _data_path(path)
+    try:
+        p.unlink()
+    except FileNotFoundError:
+        pass

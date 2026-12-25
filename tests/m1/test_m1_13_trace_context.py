@@ -39,9 +39,11 @@ def test_trace_rules(tmp_path, monkeypatch):
         trace.record(c, **base, model="m1", cost_status="actual")     # actual without number
     sid = trace.record(c, **base, model="m1", cost_status="unknown", cost_usd=0.5)
     assert c.execute("SELECT cost_usd, cost_status FROM trace_steps WHERE step_id=?", (sid,)).fetchone()[:] == (None, "unknown")
+    # Secret-looking text is redacted, never raised (a trace must not be able to undo a stop: review H5)
     for planted in ("sk-or-v1-" + "a" * 40, "whsec_" + "Q" * 20, "Bearer " + "x" * 30, "nvapi-" + "z" * 30):
-        with pytest.raises(trace.TraceError, match="secret"):
-            trace.record(c, **base, context={"note": planted})
+        sid = trace.record(c, **{**base, "reason": f"r {planted}"}, context={"note": planted}, error=planted)
+        row = c.execute("SELECT context_json, reason, error FROM trace_steps WHERE step_id=?", (sid,)).fetchone()
+        assert planted not in "".join(row) and "(redacted)" in row["reason"]
 
 
 def test_context_manager_interface():
@@ -69,3 +71,14 @@ def test_secret_scan_excuses_only_the_exact_public_example(tmp_path, root):
     near_miss = next(iter(secret_scan.PUBLIC_EXAMPLES)).decode()[:-1] + "x"     # built here, only in tmp
     (tmp_path / "b.py").write_text(f'S = "{near_miss}"\n')
     assert [w for _, w in secret_scan.scan(tmp_path)[0]] == ["key-shaped text (webhook_secret)"]
+
+
+def test_every_graph_invoke_goes_through_the_sync_wrapper(root):
+    """D03: all persistent invocations use durability='sync'. Only WorkflowRunner._invoke may call invoke/stream."""
+    import re
+    hits = []
+    for p in (root / "src" / "opdesk").rglob("*.py"):
+        for i, line in enumerate(p.read_text().splitlines(), 1):
+            if re.search(r"\.(invoke|stream|ainvoke|astream)\(", line):
+                hits.append((p.name, line.strip()))
+    assert hits == [("workflow.py", 'return self.graph.invoke(value, self._config(tid), durability="sync")      # the ONLY invoke path')]
