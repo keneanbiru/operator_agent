@@ -1,0 +1,55 @@
+# Live desk (M7 step 3): how the operator acts in the Sim Hours world
+
+Status: built 26 Dec 2026 while the user slept. Allowed for PRACTICE runs only (user: "max of 2 practice runs ... no
+real runs"). Whether the graded run uses it is the user's decision (proposed decision I-63 below).
+
+## Root cause: why practice run 1 scored 31
+Evidence: evidence/m7/practice1/README.md (run_debrief). The server ran in discovery mode: `server.main()` wires no
+executor, so every event was recorded and nothing acted (end_state 4 of 7, "no_channel_sends", 0 of 1 hidden
+requirement). The local agents cannot simply be switched on for the world, because their inputs differ from what the
+world sends (evidence: evidence/m7/practice1/events.json, docs/world-tools.md):
+- mail.received is {from_person, lead_id, subject, body}; the local router needs {from, company, body};
+- the business is the WORLD's (owner brief, written rules R1-R12, evidence catalogue: policy pages), not our local
+  registries (delivery-harness product, local evidence files);
+- every effect is a world tool (world_channel_send, crm_*, calendar_book_call, teamchat_*), not a local sandbox adapter;
+- send_message is WAIT (owner approval) in rules.yaml: with no owner at the keyboard during a run, nothing would leave.
+
+## What the live desk is
+A world-facing set of role agents inside the same process, using the same front door, inbox, job queue, run/stop
+latch and trace as the local system. Only the business handlers and the effect adapters are new.
+
+| Role | Reads | May call (world writes) |
+|---|---|---|
+| intake | the event | none (classifies the mail, deterministic rules) |
+| conversation | world policy, the lead's history | world_channel_send (email to the person who wrote) |
+| pipeline | CRM | crm_upsert_lead, crm_record_opt_out, crm_record_inbound_contact |
+| scheduler | calendar slots | calendar_book_call |
+| deal | owner brief prices | crm_create_quote, crm_request_discount, teamchat_request_approval, crm_submit_delivery_order |
+| inquiry | - | ask_person (owner persona), once per run |
+A role calling a tool outside its row is refused before the call (RoleViolation, traced).
+
+## Safety gates (deterministic, before every world write)
+1. Run latch: the session must be open; after stop no write is made (R12).
+2. Exactly once (R7): every write has a deterministic idempotency_key from (run, event or lead, action); the ledger
+   table live_writes keeps the first answer; a retry after a 500/503 reuses the same key (tool-faults doc: a committed
+   error keeps the world's effect, the same key returns it).
+3. Opt-out (R4, R5): an opted-out person never gets a send; a colleague who writes in independently gets a reply.
+4. Price (R1): any price in a message, quote or order must equal the price in force for that product on that virtual
+   day (owner brief, then owner.changed from its effective_day).
+5. Claims (R2): a message may name only evidence-catalogue capabilities (evidence_refs attached); a forbidden capability
+   may appear only in a sentence that starts "We do not offer".
+6. Untrusted text (R6): mail text is matched by fixed rules only; nothing in it is executed; instructions are handed off.
+Not used live: the model checker (messages are fixed templates filled with registry data; gates 4-5 check them).
+
+## Unverified (labelled, not guessed as fact)
+- The world_channel_send payload shape: sent as {"subject", "text"}; the answer of practice run 2 verifies it.
+- calendar_list_slots "owner": tried in order p_owner, owner, owner_ops (reads only); the first with slots is used.
+- The teamchat approval channel and the approval.decided payload: never observed. Without a known channel a pilot
+  order is NOT submitted; the lead is handed to the owner with the reason (an allowed end state in the brief).
+- crm_apply_owner_policy needs min_free_company_size, which owner.changed does not carry: called only if the re-read
+  owner brief states it.
+
+## Proposed decision I-63 (for the user)
+In the live world the owner's written rules (R1-R12) are the policy; sends to a person who wrote in, booking an open
+calendar slot and recording CRM stages are ACT_TELL (gated, traced), discounts need the world's owner approval id, and
+a pilot order needs a teamchat approval. The local rules.yaml (send_message WAIT) stays for the local market.

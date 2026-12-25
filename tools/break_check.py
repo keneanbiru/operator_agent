@@ -52,7 +52,10 @@ BREAKS_M1 = [
     ("no back-off for a locked job", "src/opdesk/jobs.py", '             " AND not_before <= ?"', '             " AND ? IS NOT NULL"',
      "n9"),
     ("saved input not read", "src/opdesk/workflow.py",
-     '            inp = self.saved_input(s["workflow_id"])', "            inp = {}", "m1_03 or m9"),
+     '            # into graph state, so checkpoints hold no customer text (third review M9, fourth review M13).\n'
+     '            inp = self.saved_input(s["workflow_id"])',
+     '            # into graph state, so checkpoints hold no customer text (third review M9, fourth review M13).\n'
+     '            inp = {}', "m1_03 or m9"),
     ("owner close leaves work", "src/opdesk/service.py",
      '                self._end_run(run_id, "closed", "owner", redact.text(reason)[:500])',
      "                self.conn.execute(\"UPDATE sessions SET state='closed' WHERE run_id=?\", (run_id,))", "n8"),
@@ -75,9 +78,10 @@ BREAKS_M1 = [
     ("relay message locks never released", "src/opdesk/transport/relay.py",
      "                    self._msg_locks.pop(mid, None)", "                    pass", "m12"),
     ("saved input copied into checkpoints", "src/opdesk/workflow.py",
-     '                self._invoke(tid, {"workflow_id": wid, "run_id": row["run_id"], "prospect_id": row["prospect_id"]}, token)',
+     '                self._invoke(tid, {"workflow_id": wid, "run_id": row["run_id"], "prospect_id": row["prospect_id"]},\n'
+     '                             token, gk)',
      '                self._invoke(tid, {"workflow_id": wid, "run_id": row["run_id"], "prospect_id": row["prospect_id"],'
-     ' "saved_input": self.saved_input(wid)}, token)', "m9"),
+     ' "saved_input": self.saved_input(wid)},\n                             token, gk)', "m9"),
 ]
 
 
@@ -407,6 +411,36 @@ BREAKS_M7 = [
      "        answered_by = getattr(answer, \"model\", None) or client.name\n", "", "free_routes"),
     ("retry mutates the shared route list", "src/opdesk/checker.py",
      "        return FreeRoutes([copy.copy(r) for r in self.routes])", "        return self", "free_routes"),
+    # live desk (docs/live-desk.md)
+    ("live: a done write is called again", "src/opdesk/live.py",
+     '            if row is not None and row["state"] == "done":\n                return json.loads(row["answer_json"])',
+     '            if False:\n                pass', "live_desk"),
+    ("live: writes after stop", "src/opdesk/live.py",
+     "            if not self.open(run):\n                self._trace(run, role, \"write_refused_stopped\"",
+     "            if False:\n                self._trace(run, role, \"write_refused_stopped\"", "live_desk"),
+    ("live: opted-out person may get a send", "src/opdesk/live.py",
+     '                raise GateRefused(f"{person} opted out (R4)")', "                pass", "live_desk"),
+    ("live: any price may be sent", "src/opdesk/live.py",
+     '                    raise GateRefused(f"price {m[0]} is not a price in force (R1)")', "                    pass",
+     "live_desk"),
+    ("live: forbidden claims may be sent", "src/opdesk/live.py",
+     "if capabilities_named(sentence, cat.get(\"forbidden\", [])) and not sentence.startswith(\"We do not offer\"):",
+     "if False:", "live_desk"),
+    ("live: roles are not checked", "src/opdesk/live.py",
+     "        if tool not in ROLES.get(role, ()):", "        if False:", "live_desk"),
+    ("live: owner.changed ignored for prices", "src/opdesk/live.py",
+     '            if ch["product_id"] == product_id and ch["effective_day"] <= day:', "            if False:",
+     "live_desk"),
+    ("live: duplicate events handled twice", "src/opdesk/live.py",
+     '                return "done"          # a duplicate delivery', '                pass          # a duplicate delivery',
+     "live_desk"),
+    ("live: temporary errors not retried", "src/opdesk/live.py",
+     '                if n == tries - 1 or not getattr(e, "transient", False) or not self.open(run):', "                if True:",
+     "live_desk"),
+    ("live: rejected approval still orders", "src/opdesk/live.py",
+     """        if order is None or '"approved"' not in status:""", "        if order is None:", "live_desk"),
+    ("live: injection mail answered normally", "src/opdesk/live.py",
+     '    elif "instruction" in names:\n        out["intent"] = "instruction"\n', "", "live_desk"),
 ]
 BREAKS = {"m1": BREAKS_M1, "m2": BREAKS_M2, "m3": BREAKS_M3, "m4": BREAKS_M4, "m5": BREAKS_M5, "m7": BREAKS_M7}
 

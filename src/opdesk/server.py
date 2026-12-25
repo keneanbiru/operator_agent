@@ -53,6 +53,7 @@ class App:
         self.op = Operator(data_dir)
         ex, ob = executor_factory(self.op) if executor_factory else (None, None)
         self.runner = WorkflowRunner(self.op, ex, ob)
+        self.live_desk = None           # M7 live desk (docs/live-desk.md); main() sets it only with live writes allowed
         handlers = {"event": self.handle_event, "workflow": self.runner.handle_job, **(extra_handlers or {})}
         self.workers = jobs.Workers(self.op.dbs, handlers, count=workers)
 
@@ -64,6 +65,8 @@ class App:
         if slow and current_mode() is Mode.UNIT_TEST:
             time.sleep(float(slow))
         c = self.op.conn
+        if self.live_desk is not None:
+            return self.live_desk.handle(job)
         if self.runner.executor is None:
             with tx(c):
                 trace.record(c, trigger="job:event", agent="dispatcher", action="event_recorded_no_handler",
@@ -403,12 +406,19 @@ def main():
         stop_discovery = threading.Event()
         threading.Thread(target=discovery.watch, args=(lambda: Operator(app.op.dir), stop_discovery),
                          daemon=True, name="discovery").start()
+    elif os.environ.get("OPDESK_LIVE_DESK") == "1":
+        # M7 live desk: world-facing roles; every world write is gated (src/opdesk/live.py). Only with live writes
+        # allowed (SIM_HOURS mode and the user's approval value, set by tools/run_live.sh desk).
+        from . import live, mode
+        if not mode.live_writes_allowed():
+            raise SystemExit("live desk needs OPDESK_MODE=SIM_HOURS and the live-write approval")
+        app.live_desk = live.LiveDesk(app.op)
     key = take_env("SIMHOURS_RELAY_KEY")
     if key:
         from .transport.relay import Relay
         Relay(app.op, key, os.environ.get("OPDESK_RELAY_URL") or None).start()
     print(f"operator front door on http://127.0.0.1:{port}/mcp (signing {'on' if secret else 'off'};"
-          f" relay {'on' if key else 'off'}; discovery {os.environ.get('OPDESK_DISCOVERY') == '1'}; recovered {app.recovered} workflows)", flush=True)
+          f" relay {'on' if key else 'off'}; discovery {os.environ.get('OPDESK_DISCOVERY') == '1'}; live desk {app.live_desk is not None}; recovered {app.recovered} workflows)", flush=True)
     try:
         server.serve_forever()
     finally:
