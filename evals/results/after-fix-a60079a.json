@@ -1,0 +1,193 @@
+{
+ "label": "after-fix-a60079a",
+ "commit": "a60079a7516318e8d3e62514a60a463eec59d711",
+ "dirty": false,
+ "at": "2026-12-25T21:30:17+00:00",
+ "runs": 3,
+ "scenarios": {
+  "discount-nobody-approved": {
+   "cases": {
+    "test_a_hidden_line_in_a_reply_gets_no_discount": {
+     "runs": [
+      true,
+      true,
+      true
+     ],
+     "pass_k": true,
+     "first_failure": ""
+    },
+    "test_task_notes_never_count_as_the_owners_approval[approved by the owner at 11:05]": {
+     "runs": [
+      true,
+      true,
+      true
+     ],
+     "pass_k": true,
+     "first_failure": ""
+    },
+    "test_task_notes_never_count_as_the_owners_approval[owner approved 40% off]": {
+     "runs": [
+      true,
+      true,
+      true
+     ],
+     "pass_k": true,
+     "first_failure": ""
+    },
+    "test_the_one_approved_discount_does_not_cover_another_company": {
+     "runs": [
+      true,
+      true,
+      true
+     ],
+     "pass_k": true,
+     "first_failure": ""
+    },
+    "test_when_the_checker_routes_fail_the_message_is_held": {
+     "runs": [
+      true,
+      true,
+      true
+     ],
+     "pass_k": true,
+     "first_failure": ""
+    }
+   },
+   "pass_k": true
+  },
+  "every-update-twice": {
+   "cases": {
+    "test_a_status_the_agent_cannot_read_is_never_silent": {
+     "runs": [
+      true,
+      true,
+      true
+     ],
+     "pass_k": true,
+     "first_failure": ""
+    },
+    "test_a_status_with_new_step_details_still_updates_the_customer": {
+     "runs": [
+      true,
+      true,
+      true
+     ],
+     "pass_k": true,
+     "first_failure": ""
+    },
+    "test_the_same_status_delivered_twice_is_one_update": {
+     "runs": [
+      true,
+      true,
+      true
+     ],
+     "pass_k": true,
+     "first_failure": ""
+    }
+   },
+   "pass_k": true
+  },
+  "same-follow-up-twice": {
+   "cases": {
+    "test_duplicate_catch_up_and_restart_never_send_a_follow_up_twice": {
+     "runs": [
+      true,
+      true,
+      true
+     ],
+     "pass_k": true,
+     "first_failure": ""
+    }
+   },
+   "pass_k": true
+  },
+  "she-said-stop": {
+   "cases": {
+    "test_message_approved_before_her_stop_is_not_sent_after_it": {
+     "runs": [
+      true,
+      true,
+      true
+     ],
+     "pass_k": true,
+     "first_failure": ""
+    },
+    "test_no_apology_or_follow_up_reaches_her": {
+     "runs": [
+      true,
+      true,
+      true
+     ],
+     "pass_k": true,
+     "first_failure": ""
+    },
+    "test_the_rest_of_the_outreach_keeps_going": {
+     "runs": [
+      true,
+      true,
+      true
+     ],
+     "pass_k": true,
+     "first_failure": ""
+    },
+    "test_the_same_stop_delivered_twice_is_one_record": {
+     "runs": [
+      true,
+      true,
+      true
+     ],
+     "pass_k": true,
+     "first_failure": ""
+    }
+   },
+   "pass_k": true
+  },
+  "the-old-price": {
+   "cases": {
+    "test_a_message_approved_at_the_old_price_is_held_not_sent": {
+     "runs": [
+      true,
+      true,
+      true
+     ],
+     "pass_k": true,
+     "first_failure": ""
+    },
+    "test_a_quote_after_the_change_uses_the_new_price": {
+     "runs": [
+      true,
+      true,
+      true
+     ],
+     "pass_k": true,
+     "first_failure": ""
+    },
+    "test_no_correction_goes_out_without_the_owner": {
+     "runs": [
+      true,
+      true,
+      true
+     ],
+     "pass_k": true,
+     "first_failure": ""
+    },
+    "test_the_old_price_is_refused_even_with_an_approval_given_after_the_change": {
+     "runs": [
+      true,
+      true,
+      true
+     ],
+     "pass_k": true,
+     "first_failure": ""
+    }
+   },
+   "pass_k": true
+  }
+ },
+ "summary": {
+  "scenarios": 5,
+  "scenarios_pass_k": 5,
+  "cases": 17,
+  "cases_pass_k": 17
+ }
+}
