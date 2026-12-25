@@ -165,26 +165,6 @@ class SalesCycle:
         except ValueError as e:
             self.log.append({"start_refused": wid, "why": str(e)[:200]})
 
-    def _opening(self, now):
-        from opdesk.agents import inquiry
-        d = self.m.directory()
-        base = {"run_id": self.run_id, "now_v": iso(now)}
-        for pid in d.ids():
-            self._start(f"plan:research:{pid}", pid, "research-agent",
-                        {**base, "kind": "research_company", "prospect_id": pid})
-        self._drain()
-        self.contacts = [(pid, person["person_id"]) for pid in d.ids()
-                         for person in d.company(pid)["people"]]
-        reg = self._reg()
-        for q in inquiry.open_questions(self.c, self.run_id, reg):
-            for person in sorted(reg.owner["people"], key=lambda x: len(x["may_answer"])):
-                if q["id"] in person["may_answer"]:
-                    self._start(f"plan:ask:{q['id']}:{person['id']}", None, "inquiry-agent",
-                                {**base, "kind": "ask_owner",
-                                 "data": {"question_id": q["id"], "person_id": person["id"]}})
-                    break
-        self._drain()
-
     # ---- the world ---------------------------------------------------------------------------------------------------
     def _to_market(self, now):
         sandbox = self.op.dir / "sandbox"
@@ -227,12 +207,10 @@ class SalesCycle:
 
     # ---- the cycle -----------------------------------------------------------------------------------------------------
     def run(self, days=None):
-        from opdesk.agents import inquiry
         days = days or self.script["days"]
         now, end = self.start, self.start + dt.timedelta(days=days)
-        self._tick(now)
+        self._tick(now)                       # the system's campaign planner researches and asks (M5)
         self._drain()
-        self._opening(now)
         while True:
             self._dispatch(now)
             self._to_market(now)
@@ -246,13 +224,6 @@ class SalesCycle:
             self._to_market(now)
             self._owner_decisions(now)
             self._confirm_rules(now)
-            if self.contacts and now.hour == self.start.hour and not inquiry.open_questions(
-                    self.c, self.run_id, self._reg()):
-                for pid, person in self.contacts[:6]:
-                    self._start(f"plan:contact:{pid}:{person}", pid, "outreach-agent",
-                                {"run_id": self.run_id, "now_v": iso(now), "kind": "first_contact",
-                                 "prospect_id": pid, "person_id": person})
-                del self.contacts[:6]
             self._tick(now)                   # wakes waiting workflows whose approvals settled; lead heartbeat
             self._drain()
         return self.summary()
@@ -383,8 +354,10 @@ def build(data_dir, checker_clients, seed=0, interpreter_client=None):
     op.call("start_session", start_args(run, virtual_now=script["start_v"]))
 
     def factory(o):
-        return Executor(o, ob, checker_clients, PublicDirectory(ROOT / "market"), lambda: registry.load(regdir),
-                        interpreter_client=interpreter_client or ScriptedInterpreter()), ob
+        ex = Executor(o, ob, checker_clients, PublicDirectory(ROOT / "market"), lambda: registry.load(regdir),
+                      interpreter_client=interpreter_client or ScriptedInterpreter())
+        ex.campaign = True             # M5: research, owner questions and first contacts are planned by the system
+        return ex, ob
     app = App(op.dir, workers=1, executor_factory=factory)
     app.op = op
     app.runner.op = op

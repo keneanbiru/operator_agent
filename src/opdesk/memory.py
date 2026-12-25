@@ -19,24 +19,38 @@ def put(conn, *, run_id, scope, subject, key, value, evidence, kind="observation
         raise ValueError("kind must be observation or inference")
     if not evidence:
         raise ValueError("every memory record needs its evidence (source id)")
+    with tx(conn):
+        return put_in_tx(conn, run_id=run_id, scope=scope, subject=subject, key=key, value=value, evidence=evidence,
+                         kind=kind)
+
+
+def put_in_tx(conn, *, run_id, scope, subject, key, value, evidence, kind="observation") -> str:
+    """put() inside the caller's transaction (M5 dreaming commits all its notes and its cursor atomically)."""
+    if scope not in SCOPES:
+        raise ValueError(f"scope must be one of {SCOPES}")
+    if kind not in ("observation", "inference"):
+        raise ValueError("kind must be observation or inference")
+    if not evidence:
+        raise ValueError("every memory record needs its evidence (source id)")
+    if not conn.in_transaction:
+        raise RuntimeError("put_in_tx needs the caller's transaction")
     rid = f"mem_{secrets.token_hex(8)}"
     now = time.time()
-    with tx(conn):
-        from .forget import blocked, control, retire
-        control(conn)
-        if blocked(conn, run_id, subject, evidence, scope, key):
-            raise PermissionError("suppressed memory")
-        old = conn.execute("SELECT record_id, version FROM memory_records WHERE run_id=? AND scope=? AND subject=? AND"
-                           " key=? AND status='current'", (run_id, scope, subject, key)).fetchone()
-        if old:
-            conn.execute("UPDATE memory_records SET status='replaced', updated_at=? WHERE record_id=?", (now, old["record_id"]))
-        conn.execute("INSERT INTO memory_records(record_id, scope, subject, run_id, key, value, evidence, kind, version,"
-                     " status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,'current',?,?)",
-                     (rid, scope, subject, run_id, key, value, evidence, kind, (old["version"] + 1) if old else 1, now, now))
-        if old:
-            retire(conn, old["record_id"], old["version"])
-            conn.execute("UPDATE memory_records SET replaced_by=? WHERE record_id=?", (rid, old["record_id"]))
-        conn.execute("UPDATE runtime_state SET value=CAST(value AS INTEGER)+1 WHERE key='memory_version'")
+    from .forget import blocked, control, retire
+    control(conn)
+    if blocked(conn, run_id, subject, evidence, scope, key):
+        raise PermissionError("suppressed memory")
+    old = conn.execute("SELECT record_id, version FROM memory_records WHERE run_id=? AND scope=? AND subject=? AND"
+                       " key=? AND status='current'", (run_id, scope, subject, key)).fetchone()
+    if old:
+        conn.execute("UPDATE memory_records SET status='replaced', updated_at=? WHERE record_id=?", (now, old["record_id"]))
+    conn.execute("INSERT INTO memory_records(record_id, scope, subject, run_id, key, value, evidence, kind, version,"
+                 " status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,'current',?,?)",
+                 (rid, scope, subject, run_id, key, value, evidence, kind, (old["version"] + 1) if old else 1, now, now))
+    if old:
+        retire(conn, old["record_id"], old["version"])
+        conn.execute("UPDATE memory_records SET replaced_by=? WHERE record_id=?", (rid, old["record_id"]))
+    conn.execute("UPDATE runtime_state SET value=CAST(value AS INTEGER)+1 WHERE key='memory_version'")
     return rid
 
 

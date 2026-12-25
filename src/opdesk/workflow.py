@@ -379,8 +379,11 @@ class WorkflowRunner:
             if blocked(c, run_id, prospect_id):
                 raise PermissionError("suppressed workflow")
             now = time.time()
-            c.execute("INSERT OR IGNORE INTO workflows(workflow_id, run_id, prospect_id, thread_id, kind, saved_input_json,"
-                      " state, created_at, updated_at) VALUES (?,?,?,?,?,?,'new',?,?)",
+            # ON CONFLICT(workflow_id) only: a repeated start is idempotent, but any OTHER constraint failure (e.g. a
+            # NULL prospect) must raise. "INSERT OR IGNORE" swallowed it and the job below was queued for a workflow
+            # that did not exist (M5 root cause, tests/m5/test_root_fixes.py).
+            c.execute("INSERT INTO workflows(workflow_id, run_id, prospect_id, thread_id, kind, saved_input_json,"
+                      " state, created_at, updated_at) VALUES (?,?,?,?,?,?,'new',?,?) ON CONFLICT(workflow_id) DO NOTHING",
                       (workflow_id, run_id, prospect_id, tid, kind, canonical(redact.value(saved_input)), now, now))
             jobs.enqueue(c, f"wf:{workflow_id}:start", "workflow", workflow_id, run_id)
         if not atomic:

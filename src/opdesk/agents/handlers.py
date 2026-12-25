@@ -44,8 +44,15 @@ class Ctx:
         return RoleOutput(self.entry["id"], self.entry["handler"], self.task.kind)
 
     def templates(self):
+        """The playbook's templates with the owner's later edits (M5 owner corrections) applied; the read is traced
+        with the correction ids, so a trace shows which wording produced an action."""
         name = self.entry["playbook"]
-        return self.view.track(f"playbook:{name}", load_playbook(name))
+        book = load_playbook(name)
+        edits = self.view.template_edits(name)
+        for key, (text, _cid) in edits.items():
+            book[key] = text
+        ref = f"playbook:{name}" + "".join(f"+{cid}" for _t, cid in sorted(edits.values(), key=lambda x: x[1]))
+        return self.view.track(ref, book)
 
     def proposal(self, kind, payload, *, basis="plan", refs=(), product_id=None,
                  booking=None, pilot=None, identity=None):
@@ -186,6 +193,9 @@ def _available(body, start, now):
         r"available|confirmed?|works for (?:me|us)|free (?:at|on))\b", body, re.I))
 
 
+REPEAT_LIMIT = 5
+
+
 def conversation(ctx):
     if ctx.task.kind == "booking_conflict":
         out = ctx.output("booking_conflict")
@@ -230,6 +240,20 @@ def conversation(ctx):
     def reply(text, pid=None, kind="send_message"):
         add(kind, _message(t.person_id, book["subject"], text), product_id=pid)
 
+    # OI-30 / I-61 (user 25 Dec): the same demand repeated by the same person is answered normally REPEAT_LIMIT times;
+    # the next repeat gets one fixed holding message; later repeats get no reply (the owner already has the request).
+    # Opt-outs, instructions and declines are never limited.
+    if name not in ("opt_out", "instruction", "decline"):
+        seen = ctx.view.repeats(event, name)
+        if seen == REPEAT_LIMIT:
+            out.notes.append(f"Same request repeated {seen + 1} times: holding message, no further answers.")
+            reply(book["repeat_hold"])
+            handoff("repeat_handoff")          # makes the holding message true: the owner now has the request
+            return out
+        if seen > REPEAT_LIMIT:
+            out.silent_repeat = True
+            out.notes.append(f"Same request repeated {seen + 1} times: holding message already sent; no reply.")
+            return out
     if name == "opt_out":
         out.stage = "opted_out"
         add("internal_note", {"body": book["opt_out"]})

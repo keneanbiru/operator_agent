@@ -350,3 +350,48 @@ tests/m3/hybrid_cases, exception removed.
 - Deletion is claimed as logical forget plus verified byte scans in the tested stores only (CLAIMS.md).
 
 ### M4 VERDICT: **PASS (local gate L4)**, independent review pending
+
+## M5: forecasts and learning, owner corrections, dreaming (closed 25 Dec 2026)
+Built by Claude alone (user 25 Dec: no more Codex for development). Plan section 8.
+- Campaign planner inside the system (I-56): research, owner questions and first contacts are planned on ticks, one
+  plan per virtual day (before M5 only the local test driver did this; a live run would not have started outreach).
+- Forecasts (I-57): one per first contact, recorded before the contact starts, immutable (triggers), scored once by
+  the Brier score from durable records; a wrong forecast changes the planner's strategy (M5-01/02).
+- Owner corrections (I-58): signed edit/reject of an output the system wrote; edits change later work and survive
+  restart; CLI `opdesk.cli correct` / `corrections` (M5-03).
+- Dreaming (I-59): weekly + targeted, deterministic, $0, bounded; merges duplicates with provenance, flags
+  contradictions, never resurrects forgotten memory, crash-safe (M5-04/05/07). Learning and dreaming cannot change
+  authority (M5-06).
+
+Root causes found and fixed (each: cause shown with evidence first, test failing before the fix):
+1. Owner-question workflows failed with KeyError: `workflow.start` used INSERT OR IGNORE, which in SQLite also
+   swallows a NOT NULL failure, so a job was queued for a workflow row that was never written. Fixed with
+   ON CONFLICT(workflow_id) DO NOTHING (only the duplicate start is ignored); tests/m5/test_root_fixes.py.
+2. Every forecast scored 0 although 19 replies were "scheduling": scoring read agent_runs key "evt:<id>:<agent>";
+   the executor stores "<workflow id>:<agent>". Fixed by using inbound.workflow(); test_outcome_scored_by_declared_rule.
+3. Learning arrived after every person was contacted (7-day horizon). Horizon tied to the owner's follow-up gap (48 h).
+Investigated, not a defect: more sends than M4's cycle (a pre-existing reply loop whose end at M4 was chance, OI-30);
+one reply pending approval at the end of the cycle (arrived on the last tick).
+4. Repeated requests (OI-30, user decision I-61): five answers, one holding message, then no reply. First counted by
+   identical text; the local cycle showed the same demand comes back with a fact appended, so one person got 7
+   answers. Now counted by person + interpreted kind of request (inbound_intents). Cycle: 628 -> 194 sent messages.
+5. A break was missed ("opt-out limited like a repeated demand"): the test checked only the intent label. It now
+   checks the behaviour (no reply, not silent, opt-out note); proven to fail under the break.
+6. Own mistakes fixed: the owner CLI opened a file directly (sandbox rule, M0); an M3 cycle test encoded the
+   pre-I-61 behaviour (updated to the rule, stricter); `--runtime-jail` given after the milestone (no tests ran).
+
+### Final results (25 Dec, jailed)
+| Suite | Result |
+|---|---|
+| M0 / M1 / M2 | 92 / 102 / 170 passed |
+| M3 / M4 | 279 / 66 passed (runtime jail); breaks 20/20, 16/16 caught |
+| M5 | 29 passed (runtime jail); breaks 20/20 caught (18 M5 protections + 2 for I-61; re-run after the opt-out test fix) |
+| Generated docs | CONTEXT.md, CLAIMS.md (M5 section from evidence/m5/cycle-learning.json), OFFER.md match |
+| Secret scan | 8 real values checked, 0 findings |
+
+### Open at close
+- No independent (second-model) review (I-60, user decision). Learning made calibration worse in the local market
+  (Brier 0.250 -> 0.338): disclosed, no improvement claimed.
+- Live use of every M5 part is M7. OI-31 (free route rate-limited) is the first M7 task.
+
+### M5 VERDICT: **PASS (local gate L5)**, no independent review (I-60)

@@ -273,6 +273,35 @@ CREATE TABLE inbound_dispositions(run_id TEXT NOT NULL, event_id TEXT NOT NULL,
  outcome TEXT NOT NULL CHECK(outcome IN ('reply_sent','owner_handoff','no_reply_needed')),
  reason TEXT NOT NULL CHECK(length(reason)>0), at REAL NOT NULL, PRIMARY KEY(run_id,event_id));
 """),
+    ("008_m5_learning", """
+CREATE TABLE campaign_days(run_id TEXT NOT NULL, day TEXT NOT NULL, strategy_version INTEGER NOT NULL,
+ planned_json TEXT NOT NULL, at_v TEXT NOT NULL, PRIMARY KEY(run_id, day));
+CREATE TABLE strategies(run_id TEXT NOT NULL, version INTEGER NOT NULL, reply_rate REAL NOT NULL,
+ daily_contacts INTEGER NOT NULL CHECK(daily_contacts >= 0), reason TEXT NOT NULL, evidence_json TEXT NOT NULL,
+ at_v TEXT NOT NULL, PRIMARY KEY(run_id, version));
+CREATE TABLE forecasts(forecast_id TEXT PRIMARY KEY, run_id TEXT NOT NULL, subject TEXT NOT NULL,
+ metric TEXT NOT NULL, prediction REAL NOT NULL CHECK(prediction >= 0 AND prediction <= 1),
+ outcome_rule TEXT NOT NULL, created_at_v TEXT NOT NULL, horizon_v TEXT NOT NULL, strategy_version INTEGER NOT NULL,
+ evidence TEXT NOT NULL, outcome INTEGER CHECK(outcome IN (0,1)), scored_at_v TEXT, brier REAL);
+CREATE TRIGGER forecasts_no_retro_edit BEFORE UPDATE OF forecast_id, run_id, subject, metric, prediction,
+ outcome_rule, created_at_v, horizon_v, strategy_version, evidence ON forecasts
+ BEGIN SELECT RAISE(ABORT, 'forecasts are immutable once recorded'); END;
+CREATE TRIGGER forecasts_score_once BEFORE UPDATE OF outcome, brier, scored_at_v ON forecasts
+ WHEN OLD.outcome IS NOT NULL BEGIN SELECT RAISE(ABORT, 'a forecast is scored once'); END;
+CREATE TRIGGER forecasts_no_delete BEFORE DELETE ON forecasts
+ BEGIN SELECT RAISE(ABORT, 'forecasts are never deleted'); END;
+CREATE TABLE dream_runs(run_id TEXT NOT NULL, period TEXT NOT NULL, cursor REAL NOT NULL, merged INTEGER NOT NULL,
+ contradictions INTEGER NOT NULL, skipped TEXT, at_v TEXT NOT NULL, PRIMARY KEY(run_id, period));
+CREATE TABLE owner_corrections(correction_id TEXT PRIMARY KEY, run_id TEXT NOT NULL, target TEXT NOT NULL,
+ original_json TEXT NOT NULL, verdict TEXT NOT NULL CHECK(verdict IN ('edit','reject')), scope TEXT NOT NULL,
+ text TEXT, lesson TEXT NOT NULL CHECK(length(lesson)>0), who TEXT NOT NULL, at_v TEXT NOT NULL,
+ owner_nonce TEXT NOT NULL UNIQUE);
+CREATE TABLE inbound_intents(run_id TEXT NOT NULL, event_id TEXT NOT NULL, person_id TEXT, intent TEXT NOT NULL,
+ at_v TEXT NOT NULL, PRIMARY KEY(run_id, event_id));
+CREATE INDEX inbound_intents_person ON inbound_intents(run_id, person_id, intent);
+CREATE TABLE memory_contradictions(run_id TEXT NOT NULL, scope TEXT NOT NULL, subject TEXT NOT NULL, key TEXT NOT NULL,
+ record_ids_json TEXT NOT NULL, found_at_v TEXT NOT NULL, PRIMARY KEY(run_id, scope, subject, key));
+"""),
 ]
 # Applied migrations are immutable: tests/m1 pins the sha256 of each one. Schema changes go into a NEW entry.
 

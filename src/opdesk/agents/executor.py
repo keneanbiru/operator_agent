@@ -35,6 +35,28 @@ class View:
         self.manifest = []
         self.size = contexts.estimate_tokens(canonical([entry, dataclasses.asdict(task)]))
 
+    def repeats(self, event, intent):
+        """How many EARLIER messages from the same sender in this run were interpreted as the same request (intent).
+        I-61: counted by meaning, not exact text - the same demand comes back with small changes (a fact appended)."""
+        self.require("inbox:event")
+        person = (event.get("payload") or {}).get("from")
+        n = 0
+        for eid, at in self._c.execute("SELECT event_id, at_v FROM inbound_intents WHERE run_id=? AND person_id=? "
+                                       "AND intent=? AND event_id!=?",
+                                       (self._task.run_id, person, intent, event["event_id"])):
+            mine, theirs = policy.vtime(event["virtual_now"]), policy.vtime(at)
+            if theirs < mine or (theirs == mine and eid < event["event_id"]):
+                n += 1
+        return n
+
+    def template_edits(self, playbook):
+        """Owner edits of this playbook's templates in this run (feedback.overlay); not a capability read: the
+        playbook named in the agent's own registry entry is always readable by that agent."""
+        if self._entry.get("playbook") != playbook:
+            raise RoleViolation("template edits of another agent's playbook")
+        from .. import feedback
+        return feedback.overlay(self._c, self._task.run_id, playbook)
+
     def require(self, ref):
         if ref not in self._reads:
             raise RoleViolation(f"read outside role permissions: {ref}")
@@ -205,6 +227,8 @@ class Executor:
             interpreter_client = interpreter.default_client()
         self.interpreter_client = interpreter_client
         self.directory = directory
+        # M5: the campaign planner runs on ticks only where a campaign is wanted (cycle driver, live wiring in M7)
+        self.campaign = False
         self.reg_loader = reg_loader
 
     def _trace(self, agent_id, task, reg, entry, view, action, reason, results):
@@ -555,12 +579,12 @@ class Executor:
                 with tx(c):
                     if guard is not None:
                         check_guard(c)
-                    inbound.interpreted(c, task.run_id, message[-1], out.intent, results)
+                    inbound.interpreted(c, task.run_id, message[-1], out.intent, results, silent=out.silent_repeat)
             elif message and task.kind == "owner_answer":
                 c.execute("UPDATE messages SET processed=1 WHERE run_id=? AND role=? AND event_id=?", message)
             response = {
                 "agent": agent_id, "intent": out.intent, "stage": stage_after,
-                "results": results, "facts": count,
+                "results": results, "facts": count, "silent": out.silent_repeat,
             }
             if workflow_id is not None:
                 self._trace(
@@ -571,7 +595,7 @@ class Executor:
                     if guard is not None:
                         check_guard(c)
                     if task.kind == "mail_received":
-                        inbound.interpreted(c, task.run_id, message[-1], out.intent, results)
+                        inbound.interpreted(c, task.run_id, message[-1], out.intent, results, silent=out.silent_repeat)
                     c.execute(
                         "INSERT OR IGNORE INTO agent_runs(run_key,agent,run_id,result_json,at) "
                         "VALUES(?,?,?,?,?)",

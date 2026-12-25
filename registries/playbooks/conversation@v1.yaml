@@ -7,6 +7,8 @@ templates:
   opt_out: "The person requested no further contact."
   discount: "We cannot offer a discount without the owner's approval. The listed price stands."
   discount_handoff: "A prospect requested a price concession. Please decide how to respond."
+  repeat_handoff: "A prospect sent the same request six times. Replies to it have stopped. Please decide how to respond."
+  repeat_hold: "Sorry, we cannot reply to this request again. It is with the owner for a decision; please wait patiently for the result."
   price: "The listed price is {amount} per {unit}."
   price_handoff: "The current product listing does not identify a single applicable price. Please review the inquiry."
   limitation: "{limitation}"

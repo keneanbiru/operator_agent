@@ -44,3 +44,50 @@ paraphrases that share no search terms. The context cases measure prompt
 contents and estimated size. They do not establish exact provider token usage.
 M0 and M1 own rerunning isolation checks on a host that supports network and
 runtime namespaces. See evidence/m4/addendum-report.md for diagnostic limits.
+
+## M5 claims and limits
+
+**Forecasts before action.** The campaign planner runs inside the system on every tick
+(src/opdesk/campaign.py). Before it starts a first contact it records one forecast: metric
+`positive_reply_before_follow_up`, the outcome rule, the horizon (the owner's `unanswered_gap_hours`, when a
+follow-up becomes due), the strategy version and the evidence. Database triggers make a
+forecast immutable and scorable once. Scoring uses the Brier score from durable records only.
+
+**Local four-week cycle** (scripted market, tools/m5_learning_report.py). Seeds 0, 1, 2 gave identical outcomes: the seed changes only event ids and call-slot times in the scripted market, so they are one result, not independent samples.
+38 of 38 forecasts scored; Brier 0.2961; observed positive-reply rate
+0.3684. Contacts per day: 01-04: 6 (v0), 01-05: 6 (v0), 01-06: 6 (v0), 01-07: 8 (v1), 01-08: 8 (v1), 01-09: 4 (v1).
+
+| Strategy | Forecast | Contacts | Positive replies | Observed rate | Brier |
+|---|---|---|---|---|---|
+| v0 | 0.50 | 18 | 3 | 0.17 | 0.250 |
+| v1 | 0.25 | 20 | 11 | 0.55 | 0.338 |
+
+* v1 at 2027-01-07T00:00: forecast wrong: predicted 0.50, observed 0.25 over 12 contacts (Brier 0.250); reply-rate estimate -> 0.25 (all 12 scored), contacts/day 6 -> 8
+* v2 at 2027-01-10T00:00: forecast wrong: predicted 0.25, observed 0.56 over 16 contacts (Brier 0.344); reply-rate estimate -> 0.35 (all 34 scored), contacts/day 8 -> 6
+
+A wrong forecast changed what the planner did next (contacts per day, never above the owner's
+daily cap). In this market the change made calibration **worse**: the first companies contacted
+replied less than the later ones, so the early estimate was not representative. No improvement
+is claimed; samples are small (one scripted market, 38 people).
+
+**Owner corrections.** The owner can edit or reject an output the system wrote, with a signed
+proof, from a person whose authority covers that action kind (src/opdesk/feedback.py). An edit
+replaces a template's wording (same placeholders, so prices and claims still come from the
+registry); later work by that playbook uses it, after restarts too. A rejection is stored
+with the original and the lesson. The deterministic agents do not read lesson text: only
+template edits change their behaviour. Prospect text has no path to a correction.
+
+**Dreaming.** Deterministic, no model call ($0), bounded per run, weekly in virtual time plus a
+targeted run after an owner correction; skipped without new evidence. It merges duplicate values
+into a sourced note, flags differing values without choosing one, and forget removes its notes.
+In the local cycle: week:2027-W01: no new evidence, week:2027-W02: 0 merged, 0 flagged, week:2027-W03: 1 merged, 0 flagged, week:2027-W04: no new evidence, week:2027-W05: 0 merged, 1 flagged. Learning and dreaming change only the planner's own strategy and
+memory notes; tests check that prices, rules, tiers, approvals and budgets stay unchanged.
+
+**Repeated demands** (owner decision, 25 Dec). The same request from the same person (same kind of
+request, even when the wording changes) is answered normally five times (each reply still needs the owner's approval). The sixth time the prospect gets
+one fixed message ("Sorry, we cannot reply to this request again. It is with the owner for a
+decision; please wait patiently for the result.") and the owner gets the request. Later repeats get
+no reply. Opt-outs, instructions and declines are never limited. In the local cycle this cut sent
+messages from 628 to 194 (one person: 82 replies before, 6 now).
+
+**Open.** No independent (second-model) review of M5 was run. Live use of all M5 parts belongs to M7.

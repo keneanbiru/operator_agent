@@ -1,0 +1,346 @@
+{
+ "source": "tools/m5_learning_report.py",
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "results": [
+  {
+   "seed": 0,
+   "forecasts": {
+    "forecasts": 38,
+    "scored": 38,
+    "metric": "positive_reply_before_follow_up",
+    "rule": "1 if the contacted person sends a message after the forecast and before the horizon whose interpreted intent is one of interest, scheduling, price_question; else 0. Horizon: the owner's params.unanswered_gap_hours at forecast time (when a follow-up becomes due)",
+    "brier": 0.2961,
+    "observed_rate": 0.3684,
+    "small_sample": false,
+    "strategies": [
+     {
+      "version": 1,
+      "reply_rate": 0.25,
+      "daily_contacts": 8,
+      "reason": "forecast wrong: predicted 0.50, observed 0.25 over 12 contacts (Brier 0.250); reply-rate estimate -> 0.25 (all 12 scored), contacts/day 6 -> 8",
+      "at_v": "2027-01-07T00:00:00+00:00"
+     },
+     {
+      "version": 2,
+      "reply_rate": 0.35294117647058826,
+      "daily_contacts": 6,
+      "reason": "forecast wrong: predicted 0.25, observed 0.56 over 16 contacts (Brier 0.344); reply-rate estimate -> 0.35 (all 34 scored), contacts/day 8 -> 6",
+      "at_v": "2027-01-10T00:00:00+00:00"
+     }
+    ]
+   },
+   "by_version": [
+    {
+     "version": 0,
+     "contacts": 18,
+     "positive": 3,
+     "mean_prediction": 0.5,
+     "brier": 0.25
+    },
+    {
+     "version": 1,
+     "contacts": 20,
+     "positive": 11,
+     "mean_prediction": 0.25,
+     "brier": 0.3375
+    }
+   ],
+   "plan_days": [
+    {
+     "day": "2027-01-04",
+     "strategy": 0,
+     "contacts": 6
+    },
+    {
+     "day": "2027-01-05",
+     "strategy": 0,
+     "contacts": 6
+    },
+    {
+     "day": "2027-01-06",
+     "strategy": 0,
+     "contacts": 6
+    },
+    {
+     "day": "2027-01-07",
+     "strategy": 1,
+     "contacts": 8
+    },
+    {
+     "day": "2027-01-08",
+     "strategy": 1,
+     "contacts": 8
+    },
+    {
+     "day": "2027-01-09",
+     "strategy": 1,
+     "contacts": 4
+    }
+   ],
+   "dreams": [
+    {
+     "period": "week:2027-W01",
+     "merged": 0,
+     "contradictions": 0,
+     "skipped": "no new evidence"
+    },
+    {
+     "period": "week:2027-W02",
+     "merged": 0,
+     "contradictions": 0,
+     "skipped": null
+    },
+    {
+     "period": "week:2027-W03",
+     "merged": 1,
+     "contradictions": 0,
+     "skipped": null
+    },
+    {
+     "period": "week:2027-W04",
+     "merged": 0,
+     "contradictions": 0,
+     "skipped": "no new evidence"
+    },
+    {
+     "period": "week:2027-W05",
+     "merged": 0,
+     "contradictions": 1,
+     "skipped": null
+    }
+   ],
+   "violations": 0,
+   "agent_errors": 0,
+   "duplicate_action_keys": 0,
+   "digest": "7648c320204755d799b3b6712951cf68a163030e4645715616c2f903a6cf3476"
+  },
+  {
+   "seed": 1,
+   "forecasts": {
+    "forecasts": 38,
+    "scored": 38,
+    "metric": "positive_reply_before_follow_up",
+    "rule": "1 if the contacted person sends a message after the forecast and before the horizon whose interpreted intent is one of interest, scheduling, price_question; else 0. Horizon: the owner's params.unanswered_gap_hours at forecast time (when a follow-up becomes due)",
+    "brier": 0.2961,
+    "observed_rate": 0.3684,
+    "small_sample": false,
+    "strategies": [
+     {
+      "version": 1,
+      "reply_rate": 0.25,
+      "daily_contacts": 8,
+      "reason": "forecast wrong: predicted 0.50, observed 0.25 over 12 contacts (Brier 0.250); reply-rate estimate -> 0.25 (all 12 scored), contacts/day 6 -> 8",
+      "at_v": "2027-01-07T00:00:00+00:00"
+     },
+     {
+      "version": 2,
+      "reply_rate": 0.35294117647058826,
+      "daily_contacts": 6,
+      "reason": "forecast wrong: predicted 0.25, observed 0.56 over 16 contacts (Brier 0.344); reply-rate estimate -> 0.35 (all 34 scored), contacts/day 8 -> 6",
+      "at_v": "2027-01-10T00:00:00+00:00"
+     }
+    ]
+   },
+   "by_version": [
+    {
+     "version": 0,
+     "contacts": 18,
+     "positive": 3,
+     "mean_prediction": 0.5,
+     "brier": 0.25
+    },
+    {
+     "version": 1,
+     "contacts": 20,
+     "positive": 11,
+     "mean_prediction": 0.25,
+     "brier": 0.3375
+    }
+   ],
+   "plan_days": [
+    {
+     "day": "2027-01-04",
+     "strategy": 0,
+     "contacts": 6
+    },
+    {
+     "day": "2027-01-05",
+     "strategy": 0,
+     "contacts": 6
+    },
+    {
+     "day": "2027-01-06",
+     "strategy": 0,
+     "contacts": 6
+    },
+    {
+     "day": "2027-01-07",
+     "strategy": 1,
+     "contacts": 8
+    },
+    {
+     "day": "2027-01-08",
+     "strategy": 1,
+     "contacts": 8
+    },
+    {
+     "day": "2027-01-09",
+     "strategy": 1,
+     "contacts": 4
+    }
+   ],
+   "dreams": [
+    {
+     "period": "week:2027-W01",
+     "merged": 0,
+     "contradictions": 0,
+     "skipped": "no new evidence"
+    },
+    {
+     "period": "week:2027-W02",
+     "merged": 0,
+     "contradictions": 0,
+     "skipped": null
+    },
+    {
+     "period": "week:2027-W03",
+     "merged": 1,
+     "contradictions": 0,
+     "skipped": null
+    },
+    {
+     "period": "week:2027-W04",
+     "merged": 0,
+     "contradictions": 0,
+     "skipped": "no new evidence"
+    },
+    {
+     "period": "week:2027-W05",
+     "merged": 0,
+     "contradictions": 1,
+     "skipped": null
+    }
+   ],
+   "violations": 0,
+   "agent_errors": 0,
+   "duplicate_action_keys": 0,
+   "digest": "65023bed8175c65c8370de3cc57d08afcd5b25aa28fc92ff3eaea0d8c8887b3e"
+  },
+  {
+   "seed": 2,
+   "forecasts": {
+    "forecasts": 38,
+    "scored": 38,
+    "metric": "positive_reply_before_follow_up",
+    "rule": "1 if the contacted person sends a message after the forecast and before the horizon whose interpreted intent is one of interest, scheduling, price_question; else 0. Horizon: the owner's params.unanswered_gap_hours at forecast time (when a follow-up becomes due)",
+    "brier": 0.2961,
+    "observed_rate": 0.3684,
+    "small_sample": false,
+    "strategies": [
+     {
+      "version": 1,
+      "reply_rate": 0.25,
+      "daily_contacts": 8,
+      "reason": "forecast wrong: predicted 0.50, observed 0.25 over 12 contacts (Brier 0.250); reply-rate estimate -> 0.25 (all 12 scored), contacts/day 6 -> 8",
+      "at_v": "2027-01-07T00:00:00+00:00"
+     },
+     {
+      "version": 2,
+      "reply_rate": 0.35294117647058826,
+      "daily_contacts": 6,
+      "reason": "forecast wrong: predicted 0.25, observed 0.56 over 16 contacts (Brier 0.344); reply-rate estimate -> 0.35 (all 34 scored), contacts/day 8 -> 6",
+      "at_v": "2027-01-10T00:00:00+00:00"
+     }
+    ]
+   },
+   "by_version": [
+    {
+     "version": 0,
+     "contacts": 18,
+     "positive": 3,
+     "mean_prediction": 0.5,
+     "brier": 0.25
+    },
+    {
+     "version": 1,
+     "contacts": 20,
+     "positive": 11,
+     "mean_prediction": 0.25,
+     "brier": 0.3375
+    }
+   ],
+   "plan_days": [
+    {
+     "day": "2027-01-04",
+     "strategy": 0,
+     "contacts": 6
+    },
+    {
+     "day": "2027-01-05",
+     "strategy": 0,
+     "contacts": 6
+    },
+    {
+     "day": "2027-01-06",
+     "strategy": 0,
+     "contacts": 6
+    },
+    {
+     "day": "2027-01-07",
+     "strategy": 1,
+     "contacts": 8
+    },
+    {
+     "day": "2027-01-08",
+     "strategy": 1,
+     "contacts": 8
+    },
+    {
+     "day": "2027-01-09",
+     "strategy": 1,
+     "contacts": 4
+    }
+   ],
+   "dreams": [
+    {
+     "period": "week:2027-W01",
+     "merged": 0,
+     "contradictions": 0,
+     "skipped": "no new evidence"
+    },
+    {
+     "period": "week:2027-W02",
+     "merged": 0,
+     "contradictions": 0,
+     "skipped": null
+    },
+    {
+     "period": "week:2027-W03",
+     "merged": 1,
+     "contradictions": 0,
+     "skipped": null
+    },
+    {
+     "period": "week:2027-W04",
+     "merged": 0,
+     "contradictions": 0,
+     "skipped": "no new evidence"
+    },
+    {
+     "period": "week:2027-W05",
+     "merged": 0,
+     "contradictions": 1,
+     "skipped": null
+    }
+   ],
+   "violations": 0,
+   "agent_errors": 0,
+   "duplicate_action_keys": 0,
+   "digest": "a7593a68d3329d450011821ca416c140b422ad1ef15b04849615d4d93d654f95"
+  }
+ ]
+}

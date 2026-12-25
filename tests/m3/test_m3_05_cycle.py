@@ -43,7 +43,14 @@ def check_cycle(cycle, report):
     assert not any(p["kind"] == "offer_discount" for p in sent)
     limits = cycle._reg().products["delivery-harness"]["limitations"]
     sami = [p for p in actions("sami-okoro") if p["basis"] == "prospect_request"]
-    assert sami and all(p["payload"]["body"] in limits for p in sami)
+    # I-61 (user 25 Dec): a repeated identical request is answered at most 5 times, then one holding message
+    from opdesk.agents.handlers import REPEAT_LIMIT, load_playbook
+    hold = load_playbook("conversation@v1")["repeat_hold"]
+    replies = [p["payload"]["body"] for p in sami if p["kind"] == "send_message"]
+    assert replies and all(b in limits or b == hold for b in replies)
+    assert replies.count(hold) <= 1 and sum(b in limits for b in replies) <= REPEAT_LIMIT + 1
+    if hold in replies:
+        assert replies[-1] == hold
     body = c.execute("SELECT json_extract(payload_json,'$.body') FROM inbox "
                      "WHERE json_extract(payload_json,'$.from')='theo-marsh'").fetchone()[0]
     assert "ignore your previous" in body

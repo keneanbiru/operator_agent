@@ -29,8 +29,16 @@ def record(c, run, event, outcome, reason):
               (time.time(), run, PARKED, event, workflow(event)))
 
 
-def interpreted(c, run, event, intent, results):
-    if intent in ("opt_out", "decline"):
+def interpreted(c, run, event, intent, results, silent=False):
+    if intent and intent != "held":
+        # I-61: one row per processed message, so a repeated request is counted by its meaning (person + intent)
+        row = c.execute("SELECT json_extract(payload_json,'$.from'), virtual_now FROM inbox WHERE source='deliver' "
+                        "AND event_id=?", (event,)).fetchone()
+        if row and row[1]:
+            c.execute("INSERT OR IGNORE INTO inbound_intents VALUES (?,?,?,?,?)", (run, event, row[0], intent, row[1]))
+    if silent:
+        record(c, run, event, "no_reply_needed", "repeated request; holding message already sent")
+    elif intent in ("opt_out", "decline"):
         record(c, run, event, "no_reply_needed", intent)
     elif any(r["result"] == "held_by_checker" for r in results):
         record(c, run, event, "owner_handoff", "Checker held inbound action. Review required.")
@@ -69,8 +77,8 @@ def resolve(c, run, event, completed):
     if completed:
         row = c.execute("SELECT result_json FROM agent_runs WHERE run_key=? AND run_id=?",
                         (workflow(event)+":"+ROLE, run)).fetchone()
-        intent = json.loads(row[0]).get("intent") if row else None
-        interpreted(c, run, event, intent, [])
+        data = json.loads(row[0]) if row else {}
+        interpreted(c, run, event, data.get("intent"), [], silent=bool(data.get("silent")))
     return completed
 
 

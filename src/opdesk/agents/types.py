@@ -34,6 +34,7 @@ class RoleOutput:
     qualification: dict = field(default_factory=dict)
     intent: str = None
     notes: list = field(default_factory=list)
+    silent_repeat: bool = False      # I-61: a repeated request after the holding message gets no reply
 
 
 class RoleViolation(RuntimeError):

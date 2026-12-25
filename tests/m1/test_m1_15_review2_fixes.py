@@ -22,7 +22,8 @@ def test_n1_applied_migrations_are_immutable(root):
               "004_m2_authority": "cf8e66ae4744f98629f69fb73c5f0dab6b55d424f44a36a6d0711d31fd5ad0cf",
               "005_m3_registry_changes": "91a2c9d179448ce2de9757fd0e8a4d451f802d286491f68e023ea0e55eca8216",
               "006_m4": "e11a53d949238823816473b8c38e3f32797f949d85a17da914fe01c0150ac370",
-              "007_inbound": "8641e0ef96a3e403617dfbc75c222f36687d0e6182d31a7725c566929c94ad4a"}
+              "007_inbound": "8641e0ef96a3e403617dfbc75c222f36687d0e6182d31a7725c566929c94ad4a",
+              "008_m5_learning": "28ce17170771913164e04f0a72f02f872fe852a493c4a1d93706ccf0022f538a"}
     got = {v: hashlib.sha256(sql.encode()).hexdigest() for v, sql in MIGRATIONS}
     assert {k: got[k] for k in pinned} == pinned and list(got)[:len(pinned)] == list(pinned)
 
@@ -40,7 +41,7 @@ with db.tx(c):
     c.execute("INSERT INTO jobs(job_key, kind, ref, state, created_at, updated_at) VALUES ('k','event','e','queued',0,0)")
 print('APPLIED', db.migrate(c), c.execute('select count(*), max(not_before) from jobs').fetchone()[:])
 """)
-    assert "APPLIED ['002_m1_relay_backoff', '003_identity_version', '004_m2_authority', '005_m3_registry_changes', '006_m4', '007_inbound'] (1, 0.0)" in r.stdout, r.stdout + r.stderr
+    assert "APPLIED ['002_m1_relay_backoff', '003_identity_version', '004_m2_authority', '005_m3_registry_changes', '006_m4', '007_inbound', '008_m5_learning'] (1, 0.0)" in r.stdout, r.stdout + r.stderr
 
 
 def test_n2_n3_stale_invocation_cannot_borrow_successor_lock_or_end_the_workflow(tmp_path):

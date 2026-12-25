@@ -98,3 +98,21 @@ me" and for a third-party unsubscribe (safe direction, loses a prospect); two in
 price question; "not interested in a call, but what's the price?" -> decline). Free-model latency median ~10 s, max
 45 s; outages fall back to the fixed rules. The writer of the test set also wrote the prompt (bias limited by the frozen
 hash and a single held-out run). Outreach model-written quality is unmeasured.
+
+### OI-30 (25 Dec, M5): a repeated demand gets a reply every time (pre-existing since M3)
+The scripted market answers every message; persona B2 repeats the same discount demand each time. The Conversation
+agent replies (after owner approval) to every repeat: in the 4-week local cycle one person got 82 replies. At M4 the
+loop ended only by chance (an owner price change made the last approved reply stale). Not changed in M5: limiting
+replies to a repeated identical demand is a behaviour decision for the owner. Affects message counts and approvals.
+
+### OI-31 (25 Dec, M5): the free interpreter route is rate-limited
+On 25 Dec the OpenRouter free route for the interpreter and checker answered 0 of 88 calls (HTTP 429); the same model
+on NVIDIA's own API answered 88/88 (Conversation 36/40, Inquiry 47/48, median 8.3 s). Gemini Flash-Lite answered 34/88
+(429s); Nemotron Lightning 31/40 and 40/48 with 8 timeouts; Qwen timed out 5/5. NVIDIA is free (user, 25 Dec).
+Adding NVIDIA as the first route needs a new client and a cost guard for a provider that reports no cost (M7).
+**OI-30 resolved 25 Dec (I-61, user decision):** five answers, one holding message, then silence. Local cycle (after the
+correction below): sent messages 628 -> 194; the B2 person 82 replies -> 6 (5 answers + 1 holding message). Root cause: each inbound was handled on its own, with no
+count of earlier identical requests, and the market answers every message.
+Correction the same night: counting identical TEXT under-counted (the simulated person appends a fact to some repeats,
+so sami-okoro got 7 answers); counting is now by person + interpreted kind of request (tests/m5/test_repeated_demand.py
+test_same_request_with_changing_details_is_still_counted).

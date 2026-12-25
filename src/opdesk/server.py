@@ -90,6 +90,12 @@ class App:
                 if self._owns_event(c, job):
                     inbound.reconcile(c, job["run_id"], owners)
             self._followups(job["run_id"])
+            if getattr(self.runner.executor, "campaign", False):
+                from . import campaign
+                reg = registry.current(c, job["run_id"], self.runner.executor.reg_loader())
+                campaign.plan(self.runner, job["run_id"], reg, self.runner._virtual_now(job["run_id"]))
+                from . import dream
+                dream.maybe(c, job["run_id"], self.runner._virtual_now(job["run_id"]))
         return "done"
 
     def _followups(self, run_id):

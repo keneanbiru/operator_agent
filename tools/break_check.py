@@ -341,7 +341,57 @@ BREAKS_M4 = [
      'if row and (row["state"] != "active" or now < policy.vtime(row["due_v"])):\n            return\n        goal = registry.current(c, run, runner.executor.reg_loader()).owner["goal"]\n        start = c.execute("SELECT virtual_start FROM sessions WHERE run_id=?", (run,)).fetchone()[0]\n        end = policy.vtime(start) + timedelta(days=goal["horizon_days"])\n        report = goal_report(c, run, {**goal, "now_v": stamp})\n        state = "met" if report["achieved"] >= goal["target"] else "expired" if now >= end else "active"\n        due = now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)\n        c.execute("INSERT OR REPLACE INTO goals VALUES(?,\'campaign\',NULL,?,?,?,?,?,?,?,?,?)",\n                  (run, goal["text"], canonical(goal), "heartbeat", min(due,end).isoformat(),\n                   end.isoformat(), canonical(report), "target, deadline or session stop", stamp, state))\n        task = dict(kind="heartbeat", run_id=run, now_v=stamp)\n        runner.start(run, "-", f"goal:{run}:{now.date()}"',
      'if row and row["state"] != "active":\n            return\n        goal = registry.current(c, run, runner.executor.reg_loader()).owner["goal"]\n        start = c.execute("SELECT virtual_start FROM sessions WHERE run_id=?", (run,)).fetchone()[0]\n        end = policy.vtime(start) + timedelta(days=goal["horizon_days"])\n        report = goal_report(c, run, {**goal, "now_v": stamp})\n        state = "met" if report["achieved"] >= goal["target"] else "expired" if now >= end else "active"\n        due = now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)\n        c.execute("INSERT OR REPLACE INTO goals VALUES(?,\'campaign\',NULL,?,?,?,?,?,?,?,?,?)",\n                  (run, goal["text"], canonical(goal), "heartbeat", min(due,end).isoformat(),\n                   end.isoformat(), canonical(report), "target, deadline or session stop", stamp, state))\n        task = dict(kind="heartbeat", run_id=run, now_v=stamp)\n        runner.start(run, "-", f"goal:{run}:{stamp}"', "test"),
 ]
-BREAKS = {"m1": BREAKS_M1, "m2": BREAKS_M2, "m3": BREAKS_M3, "m4": BREAKS_M4}
+BREAKS_M5 = [
+    # (name, file, exact old text, broken text, -k selector). Written by Claude 25 Dec; each removes one M5 protection.
+    ("forecast not recorded before contacts", "src/opdesk/campaign.py",
+     'c.execute("INSERT OR IGNORE INTO forecasts(', '(lambda *a: None)("INSERT OR IGNORE INTO forecasts(', "test"),
+    ("forecast editable after recording", "src/opdesk/db.py",
+     "BEGIN SELECT RAISE(ABORT, 'forecasts are immutable once recorded'); END;", "BEGIN SELECT 1; END;", "test"),
+    ("outcome read from the wrong record", "src/opdesk/campaign.py",
+     '(inbound.workflow(event) + ":" + inbound.ROLE, run)', '(inbound.workflow(event), run)', "test"),
+    ("forecast scored before its horizon", "src/opdesk/campaign.py",
+     'if policy.vtime(f["horizon_v"]) > policy.vtime(now):\n            continue', 'if False:\n            continue', "test"),
+    ("small sample changes strategy", "src/opdesk/campaign.py",
+     "if len(rows) < MIN_SCORED:\n        return None", "if not rows:\n        return None", "test"),
+    ("learning ignores owner cap", "src/opdesk/campaign.py",
+     "contacts = max(0, contacts if cap is None else min(contacts, cap))", "contacts = max(0, contacts)", "test"),
+    ("planner ignores owner cap", "src/opdesk/campaign.py",
+     'quota = st["daily_contacts"] if cap is None else min(st["daily_contacts"], cap)',
+     'quota = st["daily_contacts"]', "test"),
+    ("replayed tick plans the day again", "src/opdesk/campaign.py",
+     'if c.execute("SELECT 1 FROM campaign_days WHERE run_id=? AND day=?", (run, day)).fetchone():',
+     "if False:", "test"),
+    ("planner contacts opted-out people", "src/opdesk/campaign.py",
+     "if row and ((row[0] and not row[1]) or row[2]) or blocked(c, run, p):", "if blocked(c, run, p):", "test"),
+    ("owner correction not signature-checked", "src/opdesk/feedback.py",
+     "nonce = owner.verify(data_dir, signed(run, target, verdict, scope, text, lesson), proof)",
+     'nonce = proof["nonce"]', "test"),
+    ("correction authority not checked", "src/opdesk/feedback.py",
+     'if who not in allowed:\n        raise CorrectionRefused(f"{who} may not correct',
+     'if False:\n        raise CorrectionRefused(f"{who} may not correct', "test"),
+    ("corrected template may change its facts", "src/opdesk/feedback.py",
+     "if _placeholders(text) != _placeholders(base[key]):", "if False:", "test"),
+    ("owner edit not applied to later work", "src/opdesk/agents/handlers.py",
+     "            book[key] = text\n", "            pass\n", "test"),
+    ("forget leaves dreaming notes", "src/opdesk/forget.py",
+     '(base is not None and ident("field", run, r["scope"], subject, base) in data))', "False)", "test"),
+    ("dreaming period re-run", "src/opdesk/dream.py",
+     'if c.execute("SELECT 1 FROM dream_runs WHERE run_id=? AND period=?", (run_id, period)).fetchone():\n'
+     '            return dict(period=period, skipped="already done")',
+     'if False:\n            return dict(period=period, skipped="already done")', "test"),
+    ("dreaming buffer never marked processed", "src/opdesk/dream.py",
+     '(run_id, period, buffer[-1]["created_at"],', "(run_id, period, cursor,", "test"),
+    ("dreaming unbounded", "src/opdesk/dream.py", "(run_id, cursor, limit)).fetchall()", "(run_id, cursor, -1)).fetchall()",
+     "test"),
+    ("repeated demand never limited", "src/opdesk/agents/handlers.py",
+     "        seen = ctx.view.repeats(event, name)\n", "        seen = 0\n", "test"),
+    ("opt-out limited like a repeated demand", "src/opdesk/agents/handlers.py",
+     'if name not in ("opt_out", "instruction", "decline"):', "if True:", "test"),
+    ("start swallows constraint failures again", "src/opdesk/workflow.py",
+     'c.execute("INSERT INTO workflows(workflow_id', 'c.execute("INSERT OR IGNORE INTO workflows(workflow_id', "test"),
+]
+
+BREAKS = {"m1": BREAKS_M1, "m2": BREAKS_M2, "m3": BREAKS_M3, "m4": BREAKS_M4, "m5": BREAKS_M5}
 
 
 def main():

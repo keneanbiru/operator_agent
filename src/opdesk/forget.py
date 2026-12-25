@@ -105,8 +105,11 @@ def forget(op, run, kind, target, proof, hook=None):
 
 def affected(data, r):
     run, subject = r["run_id"], r["subject"]
+    # an M5 dreaming note "dream:<key>" consolidates field <key>: forgetting the field forgets the note too
+    base = r["key"][6:] if r["key"].startswith("dream:") else None
     return (r["record_id"] in data or ident("subject", run, subject) in data or
-            ident("field", run, r["scope"], subject, r["key"]) in data)
+            ident("field", run, r["scope"], subject, r["key"]) in data or
+            (base is not None and ident("field", run, r["scope"], subject, base) in data))
 
 
 # Only content columns may change. Identity, proof digests and reservation rows survive.
