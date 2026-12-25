@@ -1,0 +1,40 @@
+{
+ "alone": {
+  "handoff_to_owner": 37,
+  "owner_notice": 70
+ },
+ "checked": {
+  "messages": 144
+ },
+ "gate": {
+  "agent_actions": 157,
+  "template_owner_notices": 37
+ },
+ "never": {
+  "reasons": {},
+  "refused_actions": 0
+ },
+ "opt_out": {
+  "people_opted_out": 2
+ },
+ "paused": {
+  "pause_spans": 0
+ },
+ "verdict": {
+  "checked": "held",
+  "gate": "held",
+  "never": "no records",
+  "opt_out": "held",
+  "paused": "no records",
+  "waits": "held"
+ },
+ "violations": [],
+ "waits": {
+  "by_kind": {
+   "book_call": 13,
+   "follow_up": 12,
+   "send_message": 62
+  },
+  "sent": 87
+ }
+}

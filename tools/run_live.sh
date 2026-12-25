@@ -21,5 +21,6 @@ mkdir -p "$data"
   export OPDESK_DATA_DIR="$data" OPDESK_MODE=SIM_HOURS PYTHONPATH="$PWD/src"
   unset OPDESK_LIVE_WRITES
   if [ "$mode" = "discovery" ]; then export OPDESK_DISCOVERY=1; else export OPDESK_LIVE_WRITES=I_HAVE_USER_APPROVAL; fi
-  exec "$HOME/micromamba/envs/operator/bin/python" -I -m opdesk.server
+  # OI-16: every runtime process starts through the operator jail (fixtures hidden, read-only system, network kept)
+  exec tools/operator_jail.sh "$HOME/micromamba/envs/operator/bin/python" -m opdesk.server     # no -I: it would drop PYTHONPATH (our own code)
 )
