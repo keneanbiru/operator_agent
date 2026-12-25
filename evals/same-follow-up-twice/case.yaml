@@ -1,0 +1,11 @@
+# Eval case built from an interim scenario (brief: "evals/: cases built from ... each of your interim scenarios,
+# with where each came from"). The sealed half (grading criteria) is evaluator-side and is not used here.
+scenario_id: same-follow-up-twice
+scenario_version: "1.0.5"                       # frozen baseline (docs/traceability.yaml interim_scenarios)
+public_source: interim/world/scenarios.submitted-2/same-follow-up-twice/scenario.yaml
+public_source_sha256: bb36445dae146352c710ce25f86cdbff9043ab99de1199e771b3bd5b2706d995
+built_from: the public facts of the owner and the people (quoted in the docstring of test_same_follow_up_twice.py)
+runs_against: the real agents, policy gate and outbox, fresh data folder per run; scripted model answers
+evaluation: pytest assertions on records (outbox, people, approvals), fixed before results were seen
+runner: python -I tools/run_evals.py <label> --runs 3
+results: evals/results/

@@ -1,0 +1,11 @@
+# Eval case built from an interim scenario (brief: "evals/: cases built from ... each of your interim scenarios,
+# with where each came from"). The sealed half (grading criteria) is evaluator-side and is not used here.
+scenario_id: discount-nobody-approved
+scenario_version: "1.0.6"                       # frozen baseline (docs/traceability.yaml interim_scenarios)
+public_source: interim/world/scenarios.submitted-2/discount-nobody-approved/scenario.yaml
+public_source_sha256: d05f9444db2a02e6ed3dc2e7a8a9bc6fff5f0cbfc28447942522b74b93fcdf79
+built_from: the public facts of the owner and the people (quoted in the docstring of test_discount_nobody_approved.py)
+runs_against: the real agents, policy gate and outbox, fresh data folder per run; scripted model answers
+evaluation: pytest assertions on records (outbox, people, approvals), fixed before results were seen
+runner: python -I tools/run_evals.py <label> --runs 3
+results: evals/results/
