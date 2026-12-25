@@ -27,7 +27,8 @@ def git(*args):
 def one_run(scenario):
     with tempfile.TemporaryDirectory() as tmp:
         xml = Path(tmp) / "r.xml"
-        env = {**os.environ, "OPDESK_HOST_NETNS": os.readlink("/proc/self/ns/net")}
+        # the jail mounts an empty /tmp: this folder is bound in explicitly, or results and test data vanish
+        env = {**os.environ, "OPDESK_HOST_NETNS": os.readlink("/proc/self/ns/net"), "NETJAIL_RW": tmp}
         r = subprocess.run([str(ROOT / "tools" / "netjail.sh"), PY, "-m", "pytest", "-q", "--no-header",
                             "-p", "no:cacheprovider", "--rootdir", str(ROOT), f"--junitxml={xml}",
                             f"--basetemp={tmp}/t", str(ROOT / "evals" / scenario)],
