@@ -58,3 +58,6 @@ Approve or refuse a waiting action (local test workflows):
 ```
 OPDESK_DATA_DIR=<data> micromamba run -n operator python -m opdesk.cli decide <approval_id> approved|refused
 ```
+
+One server per data folder: a second `opdesk.server` on the same folder exits with "another operator process is
+using ..." (decision I-29). The owner commands (`opdesk.cli decide`, `close-session`) may run while the server runs.

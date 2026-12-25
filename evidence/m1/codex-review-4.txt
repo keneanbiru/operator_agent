@@ -1,0 +1,69 @@
+codex
+## 1. Confirmation of previous findings
+
+| ID | Verdict | Evidence |
+|---|---|---|
+| H6 | **FIXED** | `jobs.py:103–119,153–159` — finish, release and requeue require the matching token, claimed state and unexpired lease. Time is sampled inside the transaction. |
+| H7 | **PARTLY FIXED** | `workflow.py:261–270,281–286` fences registry updates and renewal. `workflow.py:63–77` checks checkpoint ownership separately from the checkpoint write. A paused worker can pass the check, lose ownership, then write. |
+| H10 | **PARTLY FIXED** | `redact.py:39–44`, `jobs.py:179,187`, `server.py:193`, `relay.py:98,181,212` redact explicit traceback printing. However, `jobs.py:167` truncates the traceback **before** redaction, potentially removing a credential prefix. Uncaught HTTP handler exceptions also retain the default server traceback path (`server.py:142,161,203–204`). |
+| N4 | **PARTLY FIXED** | `relay.py:135–146,173–192` provides durable recovery for write and stop replies. Read replies are excluded from persistence (`127,135,164`), so a crash after ACK loses them permanently. |
+| N7 | **PARTLY FIXED** | `service.py:125–137`, `server.py:69–79`, `paths.py:79–89` recover orphaned final and temporary files at startup. The sweep can delete another process’s in-progress credential file; see below. |
+| H11 | **FIXED** | `service.py:315–336` commits the stop latch and keyed first answer together. Optional audit failures are isolated by savepoints (`339–353`). The independent emergency path is gone. |
+| H12 | **PARTLY FIXED** | `relay.py:124–140` serializes same-process handling and replays stored answers. A crash at line 134 still loses a rejection. In particular, `service.py:217–220` deliberately stores no claim for a held session. Redelivery after the incumbent closes can start the previously rejected run. |
+| H13 | **FIXED** | `server.py:161–168` excludes stop from webhook recording. `service.py:315–336` uses one stop transaction. This resolves the specific double-wait finding, without establishing an end-to-end deadline guarantee. |
+| H14 | **FIXED** | `service.py:56–66,110–116` distinguishes lone-surrogate identities from literal replacement characters and reserved-prefix identities. `db.py:126–129` makes raw request hashing safe for lone surrogates. Existing database compatibility is a separate issue below. |
+| M8 | **PARTLY FIXED** | `relay.py:156–182` recognizes accepted and expired explicitly and continuously polls pending replies. Unknown results become terminal failures after eight attempts (`42,168–170`). Reads receive no retry. Malformed status values can also interrupt recovery, detailed below. |
+| M9 | **FIXED** | `workflow.py:47,214–216,299–305` reconstructs initial graph state from the persisted, redacted input, including recovery before the first checkpoint. Registry identity takes precedence. |
+| M10 | **FIXED** | `workflow.py:281–286` requires matching ownership and an unexpired lock before extension, sampling time after acquiring the transaction. State changes separately enforce expiry (`264–270`). |
+
+## 2. New high and medium findings
+
+### H15 — Identity encoding breaks existing persistent claims
+
+**`service.py:62–66,113–115,141–148`; `db.py:76–83`**
+
+An existing database contains a delivered event with literal ID `~sur:abc`. After upgrade, the same ID becomes `~esc:~sur:abc`. The previous claim is missed, allowing another inbox entry and job. Conversely, an encoded surrogate can collide with a pre-upgrade literal marker-prefixed ID. An old stop retry could consequently stop a newer run.
+
+**Fix:** Introduce a versioned identity migration covering claims, sessions, inbox entries, job keys and references, and dependent identifiers. Preserve existing first answers. Explicitly handle legacy identities whose original representation cannot be recovered.
+
+### H16 — Startup sweep can destroy a valid session credential
+
+**`service.py:131–135,182–187,196–205`; `server.py:209–212`**
+
+Process A writes its credential and pauses before admission. Process B starts against the same directory, sees no committed reference, and deletes A’s file. A resumes and commits a session referencing a missing credential. B can cause this even if its subsequent HTTP port bind fails.
+
+**Fix:** Enforce exclusive process ownership of the data directory before recovery, or coordinate credential creation through admission and sweeping under a shared interprocess lock.
+
+### H17 — Relay stop still incurs two independent database waits
+
+**`relay.py:130–142`; `service.py:315–336`; `db.py:87–94`**
+
+A relay stop waits nine seconds for its transaction, commits, then waits another nine seconds to persist its relay reply behind a different writer. ACK and reply have not even started when the 15-second deadline passes.
+
+**Fix:** Persist the relay answer in the same transaction as the stop claim and latch, with a deadline-aware contention budget. Keep network delivery outside that transaction.
+
+### M11 — Continuous resend can be blocked by one malformed result
+
+**`relay.py:161–165,177–182,187–191`**
+
+A reply result containing `{"status":[]}` raises `TypeError` during dictionary lookup. That row remains pending without an updated attempt count. The exception aborts the entire resend batch. If encountered first repeatedly, it prevents later pending replies from recovering.
+
+**Fix:** Validate that status is a string before lookup. Isolate exceptions per pending row and persist retry scheduling for unexpected results.
+
+### M12 — Unbounded relay message-lock retention
+
+**`relay.py:80,125–126,148–150`**
+
+Every distinct message ID permanently adds a lock to `_msg_locks`, including successfully answered health checks. A persistent operator accumulates memory proportional to lifetime traffic.
+
+**Fix:** Use bounded lock striping or reference-counted lock entries removed only after all holders and waiters have departed.
+
+### M13 — Saved input now enters the checkpoint database
+
+**`workflow.py:3,47,87–90,214–216,304–305`**
+
+Saved input containing customer correspondence or other ordinary personal text now enters persistent graph state. Redaction removes recognized credentials but preserves ordinary text. Removing the application-table copy therefore leaves checkpoint copies, violating the stated references-only forget design.
+
+**Fix:** Pass a stable input reference and load the saved input from the registry when needed. Alternatively, implement coordinated deletion of checkpoint history and pending writes.
+
+**Conclusion:** Five findings are fixed outright plus H14 for newly encoded identities. Six remain partially fixed. H15–H17 warrant resolution before relying on the persistent operator’s upgrade safety and relay stop deadline.

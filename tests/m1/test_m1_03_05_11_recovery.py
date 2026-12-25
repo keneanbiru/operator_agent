@@ -55,6 +55,12 @@ def test_m1_03_kill_before_first_checkpoint_recovers_saved_input_once(tmp_path):
     r2 = driver(tmp_path, run_until("SELECT state FROM workflows WHERE workflow_id='w1'", "waiting"))
     assert "STATE waiting" in r2.stdout, r2.stdout + r2.stderr[-1500:]
     assert node_counts(tmp_path) == {"research": 1, "draft": 1, "policy": 1, "notify": 1, "wait": 1}
+    # the saved input itself was read by the recovered run, once (added 25 Dec after review M9 showed the old
+    # version of this test did not check the input reached the workflow)
+    import hashlib, json
+    want = hashlib.sha256(json.dumps({"note": "saved"}, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    got = [json.loads(x[0])["input_hash"] for x in c.execute("SELECT context_json FROM trace_steps WHERE action='input_loaded'")]
+    assert got == [want]
 
 
 @pytest.mark.parametrize("crash_before,done", [("policy", ["research", "draft"]), ("notify", ["research", "draft", "policy"]),

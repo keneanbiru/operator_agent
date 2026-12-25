@@ -1,0 +1,78 @@
+{
+ "milestone": "m1",
+ "suite": "test_m1_03_05_11_recovery.py",
+ "command": "/home/kenean/micromamba/envs/operator/bin/python -m pytest tests/m1/test_m1_03_05_11_recovery.py -k m1_03 --junitxml=/home/kenean/trp2-week3-operator/evidence/m1/test_m1_03_05_11_recovery.py-20261225T011159Z.junit.xml -q -p no:cacheprovider",
+ "started_utc": "2026-12-25T01:11:59+00:00",
+ "finished_utc": "2026-12-25T01:12:38+00:00",
+ "elapsed_s": 39.93,
+ "exit_code": 0,
+ "git_commit": "dd9968b875ca547de928266c6910fc641b70cee5",
+ "git_dirty_before_run": true,
+ "python": "3.12.16",
+ "mode": "UNIT_TEST",
+ "network": "none: bwrap --unshare-net (tools/netjail.sh)",
+ "jail": "evaluator (netjail)",
+ "counts": {
+  "passed": 9,
+  "failed": 0,
+  "error": 0,
+  "skipped": 0
+ },
+ "tests": [
+  {
+   "id": "tests.m1.test_m1_03_05_11_recovery::test_m1_03_kill_before_first_checkpoint_recovers_saved_input_once",
+   "outcome": "passed",
+   "seconds": 3.208,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_03_05_11_recovery::test_m1_04_kill_after_durable_nodes_resumes_without_repeating[policy-done0]",
+   "outcome": "passed",
+   "seconds": 3.354,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_03_05_11_recovery::test_m1_04_kill_after_durable_nodes_resumes_without_repeating[notify-done1]",
+   "outcome": "passed",
+   "seconds": 3.407,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_03_05_11_recovery::test_m1_04_kill_after_durable_nodes_resumes_without_repeating[execute-None]",
+   "outcome": "passed",
+   "seconds": 3.619,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_03_05_11_recovery::test_m1_05_interrupt_then_kill_then_authenticated_decision",
+   "outcome": "passed",
+   "seconds": 11.072,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_03_05_11_recovery::test_m1_05_replayed_nonce_refused",
+   "outcome": "passed",
+   "seconds": 1.965,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_03_05_11_recovery::test_m1_11_kill_after_answer_commit_before_return[start_session-args0]",
+   "outcome": "passed",
+   "seconds": 2.918,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_03_05_11_recovery::test_m1_11_kill_after_answer_commit_before_return[deliver-args1]",
+   "outcome": "passed",
+   "seconds": 4.299,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_03_05_11_recovery::test_m1_11_kill_after_answer_commit_before_return[stop-args2]",
+   "outcome": "passed",
+   "seconds": 4.328,
+   "message": null
+  }
+ ],
+ "junit": "evidence/m1/test_m1_03_05_11_recovery.py-20261225T011159Z.junit.xml"
+}
