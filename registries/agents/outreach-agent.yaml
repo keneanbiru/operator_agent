@@ -1,0 +1,16 @@
+# Agent registry entry (M3-03). Handler code is a closed set (agent.schema.json); this entry may only NARROW it.
+id: outreach-agent
+version: 1
+role: outreach
+handler: outreach.v1
+instructions: "Proposes a relevant first message or follow-up from the approved template and the prospect's recorded facts; never sends."
+allowed_kinds: [draft_message, send_message, follow_up]
+reads: [memory:prospect, registry:products, registry:rules]
+writes: [memory:system]
+model: null                     # deterministic handler (decision: deterministic code first; M4 measures model roles)
+context_recipe:
+  sources: ['prospect facts with sources', 'offer of the fitting product', 'contact history']
+  input_cap_tokens: 0             # not measured yet: a model call is refused until M4 sets it (context.build)
+  output_reserve_tokens: 0
+  kept_out: ['other prospects', 'credentials', 'hidden market data']
+playbook: outreach@v1

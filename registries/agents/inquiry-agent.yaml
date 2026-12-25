@@ -1,0 +1,16 @@
+# Agent registry entry (M3-03). Handler code is a closed set (agent.schema.json); this entry may only NARROW it.
+id: inquiry-agent
+version: 1
+role: specialist
+handler: inquiry.v1
+instructions: "Asks the owner's listed people the business questions the brief leaves open, records the exact answers with their source, and flags vague or contradictory answers."
+allowed_kinds: [owner_notice, internal_note]
+reads: [registry:owner, registry:rules, memory:business]
+writes: [memory:business]
+model: {primary: "nvidia/nemotron-3.5-super-vl:free", fallback: deterministic}
+context_recipe:
+  sources: ['open questions', 'answers so far']
+  input_cap_tokens: 0             # fixed prompt, no history retrieval
+  output_reserve_tokens: 8000
+  kept_out: ['prospect data', 'credentials', 'hidden market data']
+playbook: inquiry@v1

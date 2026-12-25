@@ -1,0 +1,16 @@
+# Agent registry entry (M3-03). Handler code is a closed set (agent.schema.json); this entry may only NARROW it.
+id: lead-agent
+version: 1
+role: lead
+handler: lead.v1
+instructions: "Owns the owner's goal. Assigns prospects to specialists, runs the heartbeat, reports against the goal measure and says plainly when the goal is at risk."
+allowed_kinds: [internal_note, owner_notice]
+reads: [memory:system, memory:business, registry:owner, registry:rules]
+writes: [memory:system]
+model: null                     # deterministic handler (decision: deterministic code first; M4 measures model roles)
+context_recipe:
+  sources: ['goal', 'pipeline counts', 'open approvals', 'due follow-ups']
+  input_cap_tokens: 0             # not measured yet: a model call is refused until M4 sets it (context.build)
+  output_reserve_tokens: 0
+  kept_out: ['prospect message text', 'credentials', 'hidden market data']
+playbook: lead@v1

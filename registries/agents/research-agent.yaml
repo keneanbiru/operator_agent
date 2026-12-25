@@ -1,0 +1,16 @@
+# Agent registry entry (M3-03). Handler code is a closed set (agent.schema.json); this entry may only NARROW it.
+id: research-agent
+version: 1
+role: research
+handler: research.v1
+instructions: "Reads the market directory for one company at a time and records each public fact with its source; read-only, never contacts anyone."
+allowed_kinds: [research_read, internal_note]
+reads: [market:directory, memory:prospect, registry:products]
+writes: [memory:prospect]
+model: null                     # deterministic handler (decision: deterministic code first; M4 measures model roles)
+context_recipe:
+  sources: ['directory entry of one company', 'product fit criteria']
+  input_cap_tokens: 0             # not measured yet: a model call is refused until M4 sets it (context.build)
+  output_reserve_tokens: 0
+  kept_out: ['other companies', 'credentials', 'hidden market data']
+playbook: research@v1

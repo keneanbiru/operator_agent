@@ -16,7 +16,10 @@ class OwnerAuthError(PermissionError):
 
 
 def _key_path(data_dir):
-    return data_dir / "owner" / "owner.key"
+    p = data_dir / "owner" / "owner.key"
+    if p.is_symlink():  # includes dangling links, before init resolves the write destination
+        raise OwnerAuthError("owner key must not be a symlink")
+    return p
 
 
 def init_key(data_dir) -> None:

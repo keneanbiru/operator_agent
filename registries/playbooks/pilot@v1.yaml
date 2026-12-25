@@ -1,0 +1,12 @@
+id: pilot@v1
+version: 1
+model: null
+templates:
+  subject: "Pilot status update"
+  status: "The recorded status of your pilot is {status}."
+  scope_subject: "Pilot change requires confirmation"
+  scope: "Change request {number} is outside the included scope. Please decide whether to authorize it."
+  order: "Submit the signed pilot specification for approval."
+  scope_note: "Request owner confirmation before accepting an additional change."
+  status_note: "Send the recorded pilot status to the customer."
+  unknown: "Pilot update held for owner review because the status or recipient could not be verified."

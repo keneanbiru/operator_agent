@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "product entry (M2 subset; M3 extends it)",
+  "title": "product entry (M3: brief 'what it delivers, for whom, at what price, each claim linked to its evidence, and what it does not do')",
   "type": "object",
   "required": [
     "id",
@@ -11,7 +11,12 @@
     "approved_discounts",
     "claims",
     "capacity",
-    "pilot"
+    "pilot",
+    "name",
+    "delivers",
+    "for_whom",
+    "limitations",
+    "delivery"
   ],
   "properties": {
     "id": {
@@ -81,7 +86,8 @@
             "exclusiveMinimum": 0,
             "maximum": 100
           }
-        }
+        },
+        "additionalProperties": false
       }
     },
     "claims": {
@@ -121,8 +127,13 @@
                 }
               }
             }
+          },
+          "measured_on": {
+            "type": "string",
+            "minLength": 3
           }
-        }
+        },
+        "additionalProperties": false
       }
     },
     "capacity": {
@@ -151,12 +162,56 @@
     },
     "limitations": {
       "type": "array",
+      "minItems": 1,
       "items": {
-        "type": "string"
+        "type": "string",
+        "minLength": 5
       }
     },
-    "delivery_channel": {
-      "type": "string"
+    "name": {
+      "type": "string",
+      "minLength": 3
+    },
+    "delivers": {
+      "type": "string",
+      "minLength": 10
+    },
+    "for_whom": {
+      "type": "string",
+      "minLength": 10
+    },
+    "status_reason": {
+      "type": "string",
+      "minLength": 5
+    },
+    "delivery": {
+      "type": "object",
+      "required": [
+        "channel_type",
+        "adapter",
+        "description"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "channel_type": {
+          "enum": [
+            "factory_v1",
+            "owner_task"
+          ]
+        },
+        "adapter": {
+          "enum": [
+            "factory_local",
+            "factory_world",
+            "owner_task_local"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 5
+        }
+      }
     }
-  }
+  },
+  "additionalProperties": false
 }

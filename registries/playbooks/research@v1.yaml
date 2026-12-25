@@ -1,0 +1,6 @@
+id: research@v1
+version: 1
+model: null
+templates:
+  recorded: "Record public company facts with the market directory as their source."
+  unavailable: "No public directory entry was available for this prospect."

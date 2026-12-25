@@ -47,24 +47,187 @@ TOOLS = [
 class App:
     """Everything one operator process runs. Recovery happens before workers start; status says 'restarting' meanwhile."""
 
-    def __init__(self, data_dir=None, workers=4, extra_handlers=None):
+    def __init__(self, data_dir=None, workers=4, extra_handlers=None, executor_factory=None):
+        """executor_factory(op) -> (Executor, Outbox) wires the M3 agents; without it (M1 tests) events are recorded
+        and handled by nobody."""
         self.op = Operator(data_dir)
-        self.runner = WorkflowRunner(self.op)
+        ex, ob = executor_factory(self.op) if executor_factory else (None, None)
+        self.runner = WorkflowRunner(self.op, ex, ob)
         handlers = {"event": self.handle_event, "workflow": self.runner.handle_job, **(extra_handlers or {})}
         self.workers = jobs.Workers(self.op.dbs, handlers, count=workers)
 
     def handle_event(self, job):
-        """M1: events are recorded and acknowledged as handled-by-nobody. Normalized business handling arrives in M3,
-        and live payload fields are mapped only after they are captured (M7). No payload field is guessed here."""
+        """Event router (M3 step 3.6). Stable workflow IDs deduplicate event and contact assignments. Only the INTERNAL normalized payloads of contract A6 are mapped;
+        live payload fields are mapped in M7 after they are captured. Anything else is recorded, never guessed."""
         slow = os.environ.get("OPDESK_TEST_SLOW_EVENT_S")
         from .mode import Mode, current_mode
         if slow and current_mode() is Mode.UNIT_TEST:
             time.sleep(float(slow))
         c = self.op.conn
-        with tx(c):
-            trace.record(c, trigger=f"job:event", agent="dispatcher", action="event_recorded_no_handler",
-                         reason="no business handler before M3; nothing sent", run_id=job["run_id"], source_ids=[job["ref"]])
+        if self.runner.executor is None:
+            with tx(c):
+                trace.record(c, trigger="job:event", agent="dispatcher", action="event_recorded_no_handler",
+                             reason="no business handler wired; nothing sent", run_id=job["run_id"],
+                             source_ids=[job["ref"]])
+            return "done"
+        row = c.execute("SELECT kind, virtual_now, payload_json, received_at FROM inbox WHERE source='deliver' AND event_id=?",
+                        (job["ref"],)).fetchone()
+        route, why = self.route(row, job) if row else (None, "inbox row missing")
+        if route is None:
+            with tx(c):
+                trace.record(c, trigger="job:event", agent="dispatcher", action="event_not_routed", reason=why,
+                             run_id=job["run_id"], source_ids=[job["ref"]])
+            return "done"
+        for agent, task, prospect in route:
+            self.runner.start(job["run_id"], prospect or "-", f"evt:{job['ref']}:{agent}", {"agent": agent, "task": task},
+                              kind="agent_task")
+        if row["kind"] in ("tick", "approval.decided"):
+            self.runner.wake_settled()
+        if row["kind"] == "tick":
+            self._followups(job["run_id"])
         return "done"
+
+    def _followups(self, run_id):
+        """One assignment per unanswered outreach, even across replayed ticks."""
+        from . import policy, registry
+        c = self.op.conn
+        reg = registry.current(c, run_id, self.runner.executor.reg_loader())
+        now = self.runner._virtual_now(run_id)
+        rows = c.execute(
+            "WITH history AS (SELECT *,row_number() OVER (PARTITION BY person_id "
+            "ORDER BY julianday(at_v) DESC,id DESC) AS n FROM contact_events WHERE run_id=?) "
+            "SELECT h.id,o.proposal_json FROM history h JOIN outbox o ON o.action_key=h.ref "
+            "WHERE n=1 AND h.direction='out' AND o.state='sent' AND o.run_id=? "
+            "AND o.kind IN ('send_message','follow_up')",
+            (run_id, run_id)).fetchall()
+        for row in rows:
+            prior = policy.Proposal(**json.loads(row["proposal_json"]))
+            ref = "act:" + prior.action_id
+            prior.source_refs = [ref]  # check the next contact against this send
+            # Older delivery notices used the plan default too.
+            if prior.basis != "plan" or prior.pilot or policy.check_contact_cadence(c, reg, prior, now):
+                continue
+            # Retry only completed holds. Replays and concurrent scans choose the same
+            # next workflow, while the action identity stays bound to the original send.
+            base = f"follow:{row['id']}"
+            attempts = c.execute(
+                "SELECT w.state,a.result_json FROM workflows w LEFT JOIN agent_runs a "
+                "ON a.run_key=w.workflow_id||':outreach-agent' "
+                "WHERE w.workflow_id=? OR w.workflow_id GLOB ? ORDER BY w.rowid DESC",
+                (base, base + ":retry:*")).fetchall()
+            if attempts:
+                state, result = attempts[0]
+                if state != "completed" or not result or not any(
+                        r["kind"] == "follow_up" and r["result"] in ("held", "held_by_checker")
+                        for r in json.loads(result)["results"]):
+                    continue
+            wid = f"{base}:retry:{len(attempts)}" if attempts else base
+            task = dict(run_id=run_id, now_v=now, kind="follow_up_due", person_id=prior.person_id,
+                        prospect_id=prior.prospect_id,
+                        data={"product_id": prior.product_id, "follow_ref": ref})
+            self.runner.start(run_id, prior.prospect_id, wid,
+                              {"agent": "outreach-agent", "task": task}, kind="agent_task")
+
+    @staticmethod
+    def _owns_event(c, job):
+        return c.execute(
+            "SELECT 1 FROM jobs WHERE job_id=? AND state='claimed' AND lease_owner=? "
+            "AND lease_until>=? AND run_id IN (SELECT run_id FROM sessions WHERE state='open')",
+            (job["job_id"], job["lease_token"], time.time())).fetchone() is not None
+
+    def route(self, row, job):
+        """([(agent_id, task dict, prospect_id)], None) or (None, why). Owner people are known from the owner registry."""
+        from . import policy, registry
+        run_id, event_id = job["run_id"], job["ref"]
+        kind, vnow = row["kind"], row["virtual_now"]
+        try:
+            payload = json.loads(row["payload_json"])
+        except ValueError:
+            return None, "payload unreadable"
+        base = {"run_id": run_id, "now_v": vnow}
+        ev = {"event_id": event_id, "kind": kind, "virtual_now": vnow, "payload": payload}
+        if kind == "tick":
+            return [("lead-agent", {**base, "kind": "heartbeat"}, None)], None
+        if not isinstance(payload, dict):
+            return None, "payload is not an object"
+        c = self.op.conn
+        if kind == "approval.decided":
+            aid = payload.get("approval_id")
+            if isinstance(aid, str) and c.execute(
+                    "SELECT 1 FROM approval_requests WHERE run_id=? AND approval_id=? AND state!='pending'",
+                    (run_id, aid)).fetchone():
+                return [("lead-agent", {**base, "kind": "heartbeat"}, None)], None
+            return None, "no recorded decision"
+        if kind == "owner.changed" and {"patch", "why", "who", "proof"} <= payload.keys():
+            from .owner import OwnerAuthError
+            try:
+                with tx(c):
+                    if not self._owns_event(c, job):
+                        return None, "event lease lost"
+                    registry.record_change(c, self.op.dir, run_id, payload["patch"], payload["why"],
+                                           payload["who"], self.runner._virtual_now(run_id), payload["proof"],
+                                           event_id, base=self.runner.executor.reg_loader())
+            except (registry.ChangeRefused, OwnerAuthError, ValueError, TypeError) as exc:
+                return None, str(exc)
+            return [], None
+        if kind == "mail.received":
+            frm, body = payload.get("from"), payload.get("body")
+            if not (isinstance(frm, str) and frm and isinstance(body, str)):
+                return None, "mail.received without from/body in the internal shape; live mapping is M7"
+            owners = {p["id"] for p in registry.load().owner.get("people", [])}
+            if frm in owners:
+                if not isinstance(payload.get("in_reply_to"), str):
+                    return None, "owner mail without a question key"
+                # EL2: an owner person's mail is an answer only when it replies to a question we sent: in_reply_to is
+                # the provider key (outbox action_key) of that question's notice. The front-door kinds stay frozen.
+                q = self.op.conn.execute(
+                    "SELECT i.question_id,o.dispatched_at_v,o.updated_at FROM outbox o JOIN inquiries i ON i.run_id=o.run_id"
+                    " AND i.question_id=json_extract(o.proposal_json,'$.payload.question_id')"
+                    " AND json_extract(o.proposal_json,'$.agent')='inquiry-agent'"
+                    " WHERE o.action_key=? AND o.run_id=? AND o.kind='owner_notice' AND o.state='sent'"
+                    " AND json_extract(o.proposal_json,'$.payload.addressee')=?",
+                    (payload.get("in_reply_to"), run_id, frm)).fetchone()
+                if (q is None or not q[1] or policy.vtime(q[1]) > policy.vtime(vnow)
+                        or q[2] > row["received_at"]):
+                    return None, "mail from an owner person that answers no question we asked; nothing guessed"
+                ans = {"event_id": event_id, "kind": "owner.answer", "virtual_now": vnow,
+                       "payload": {"from": frm, "question_id": q[0], "body": body,
+                                   "in_reply_to": payload.get("in_reply_to")}}
+                return [("inquiry-agent", {**base, "kind": "owner_answer", "event": ans}, None)], None
+            company = payload.get("company") if isinstance(payload.get("company"), str) else None
+            return [("conversation-agent", {**base, "kind": "mail_received", "prospect_id": company, "person_id": frm,
+                                            "event": ev}, company)], None
+        if kind == "delivery.updated":
+            if not isinstance(payload.get("order_id"), str) or not isinstance(payload.get("status"), str):
+                return None, "delivery.updated without order_id/status in the internal shape; live mapping is M7"
+            with tx(c):
+                if not self._owns_event(c, job):
+                    return None, "event lease lost"
+                order = c.execute(
+                    "SELECT action_key,proposal_json,state FROM outbox WHERE run_id=? AND kind='pilot_order' "
+                    "AND adapter='sandbox-factory' AND ((state='sent' AND provider_ref=?) OR "
+                    "((state IN ('claimed','unknown') OR (state='held' AND hold_reason LIKE 'uncertain:%')) "
+                    "AND json_extract(payload_json,'$.order_id')=?)) ORDER BY state='sent' DESC LIMIT 1",
+                    (run_id, "factory:" + payload["order_id"], payload["order_id"])).fetchone()
+                if not order:
+                    return None, "no sent order for this run"
+                if order["state"] != "sent":
+                    # Park under the same lock as the lookup. Success wakes it even
+                    # if this worker hasn't returned to jobs.finish yet.
+                    c.execute("UPDATE jobs SET state='held',last_error=?,lease_owner=NULL,lease_until=NULL,"
+                              "attempts=attempts-1,updated_at=? WHERE job_id=?",
+                              ("awaiting:" + order["action_key"], time.time(), job["job_id"]))
+                    return [], None
+                proposal = json.loads(order["proposal_json"])
+                prospect = proposal["prospect_id"]
+                if payload["status"] == "failed":
+                    c.execute("UPDATE pilots SET state='failed' WHERE action_key=? AND run_id=? "
+                              "AND state IN ('ordered','active')", (order["action_key"], run_id))
+            ev.update(kind="pilot.status", payload={**payload, "pilot_id": "pil:" + proposal["action_id"]})
+            return [("pilot-agent", {**base, "kind": "pilot_status", "event": ev,
+                                     "person_id": proposal["person_id"], "prospect_id": prospect,
+                                     "data": {"product_id": proposal["product_id"]}}, prospect)], None
+        return None, f"{kind}: no business handler until its live payload is captured (M7); nothing done"
 
     def start(self):
         from . import paths

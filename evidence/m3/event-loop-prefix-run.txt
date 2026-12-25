@@ -1,0 +1,4 @@
+FAILED tests/m3/test_m3_08_event_loop.py::test_owner_answer_goes_to_the_inquiry_agent_and_is_stored
+FAILED tests/m3/test_m3_08_event_loop.py::test_owner_mail_without_a_question_is_not_guessed_to_be_an_answer
+FAILED tests/m3/test_m3_08_event_loop.py::test_question_for_the_assistant_reaches_the_assistant
+3 failed, 9 deselected in 4.96s

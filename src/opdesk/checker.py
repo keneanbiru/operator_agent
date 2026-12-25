@@ -27,6 +27,9 @@ APPROVED DISCOUNTS: {discounts}
 APPROVED CLAIMS:
 {claims}
 
+APPROVED PRODUCT DESCRIPTION (owner-approved registry text; restating it is not a claim):
+{description}
+
 MESSAGE KIND: {kind}
 <message>
 {text}
@@ -39,10 +42,17 @@ class Answer:
     model: str
     cost_class: str
     actual_usd: float = None
+    usage: dict | None = None
 
 
 class ClientError(RuntimeError):
     pass
+
+
+class UnexpectedCharge(ClientError):
+    def __init__(self, usage):
+        super().__init__("unexpected cost on free route")
+        self.usage = usage
 
 
 class OpenRouterFree:
@@ -70,13 +80,17 @@ class OpenRouterFree:
         if r.status_code != 200:
             raise ClientError(f"HTTP {r.status_code}: {redact.text(r.text[:200])}")
         try:
-            ch = r.json()["choices"][0]
+            data = r.json()
+            usage = data.get("usage") or {}
+            if usage.get("cost") not in (None, 0):
+                raise UnexpectedCharge(usage)
+            ch = data["choices"][0]
             text = ch["message"]["content"] or ""
         except (KeyError, IndexError, ValueError, TypeError):
             raise ClientError("unreadable provider answer") from None
         if ch.get("finish_reason") == "length" or not text.strip():
             raise ClientError(f"answer cut off or empty (finish_reason={ch.get('finish_reason')})")
-        return Answer(text, self.name, "free", 0.0)
+        return Answer(text, self.name, "free", 0.0, usage)
 
 
 class CodexCLI:
@@ -148,7 +162,12 @@ def build_prompt(reg, p):
     # the product is outside APPROVED CLAIMS, so the checker fails it.
     declared = set(p.claims)
     claims = "\n".join(f"- {c['id']}: {c['text']}" for c in reg.claims(p.product_id) if c["id"] in declared) or "- none"
-    return PROMPT.format(policy_version=reg.version, rules=rules, prices="; ".join(prices) or "none",
+    product = reg.products.get(p.product_id)
+    lines = []
+    if product:
+        lines = [f"- {key.replace('_', ' ')}: {product[key]}" for key in ("name", "delivers", "for_whom")]
+        lines.extend(f"- limitation: {limit}" for limit in product["limitations"])
+    return PROMPT.format(description="\n".join(lines) or "- none", policy_version=reg.version, rules=rules, prices="; ".join(prices) or "none",
                          discounts=sorted(reg.discounts(p.product_id)) if p.product_id else "none",
                          claims=claims, kind=p.kind, text=p.text)
 

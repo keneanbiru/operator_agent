@@ -35,12 +35,27 @@ def allowed_roots():
 
 def check(path) -> Path:
     p = Path(path).expanduser().resolve()
+    if (REPO / "market").resolve() in p.parents and p.suffix in {".yaml", ".yml"}:
+        raise RuntimeAccessDenied("private simulator data")
+    if p.name == "owner.key" or p.name.startswith("owner.key.tmp"):
+        raise RuntimeAccessDenied("private owner credential")
+    # A redirected key may have an ordinary basename and only one hard link.
+    if p.exists():
+        for root in (REPO / "data", Path(os.environ.get("OPDESK_DATA_DIR") or REPO / "data").expanduser()):
+            key = root / "owner" / "owner.key"
+            if key.exists() and p.samefile(key):
+                raise RuntimeAccessDenied("private owner credential")
     if p.name in FORBIDDEN_NAMES:
         raise RuntimeAccessDenied(f"evaluation file refused: {p.name}")
     for fr in _fixture_roots():
         if p == fr or fr in p.parents:
             raise RuntimeAccessDenied("evaluator fixture area refused")
-    if not any(p == r or r in p.parents for r in allowed_roots()):
+    parents = p.parents
+    if data := os.environ.get("OPDESK_DATA_DIR"):
+        root = Path(data).expanduser().resolve()
+        if p == root or root in parents:
+            return p
+    if not any(p == r or r in parents for r in allowed_roots()):
         raise RuntimeAccessDenied(f"outside runtime roots: {p}")
     return p
 

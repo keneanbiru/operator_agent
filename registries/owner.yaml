@@ -1,0 +1,34 @@
+# Owner registry (M3, brief "The registries: ... for the owner"). In the live world the owner's goal comes from
+# start_session (goal {text, measure}) and overrides `goal` below; this `goal` is the LOCAL market's goal, which is
+# simulation design written by us (brief: "Its measure is the goal you set"), not a fact about any real business.
+registry: owner
+version: 1
+id: owner-developer
+business: "Small software services studio selling the Week 2 delivery harness as supervised pilots"
+authority:                       # who may approve which action kinds (decision 14: authenticated local owner only)
+  - who: owner-developer
+    may_approve: [send_message, follow_up, quote_price, offer_discount, new_template, book_call, pilot_order,
+                  pilot_scope_confirm, rule_change]
+people:                          # the owner's people the system may ASK about rules the brief leaves out (M3-04)
+  - {id: owner-developer, role: "owner", channel: local_owner_mail, may_answer: [Q01, Q02]}
+  - {id: owner-assistant, role: "owner's scheduling assistant (simulated)", channel: local_owner_mail, may_answer: [Q01]}
+goal:
+  text: "Book qualified introductory calls with prospect teams within the four-week sales cycle"
+  measure: qualified_calls_booked
+  target: 5
+  horizon_days: 28
+  source: "local simulation design (brief: 'The sales week ... Its measure is the goal you set'); target chosen by us, labelled as design"
+qualification:
+  criteria: [need, budget, authority, timing]
+  source: "decision 5 (docs/decisions.md): fully qualified only with evidence for all owner criteria"
+open_questions:                  # business questions the brief leaves open; each blocks the actions it governs
+  - id: Q01
+    question: "On which days and hours may introductory calls be booked?"
+    kind: call_hours
+    affects: [params.call_hours]
+    blocks: [book_call]
+  - id: Q02
+    question: "How many outgoing prospect messages may the business send per day?"
+    kind: daily_send_cap
+    affects: [params.global_daily_send_cap]
+    blocks: [send_message, follow_up]

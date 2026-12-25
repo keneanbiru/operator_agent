@@ -1,0 +1,16 @@
+# Agent registry entry (M3-03). Handler code is a closed set (agent.schema.json); this entry may only NARROW it.
+id: conversation-agent
+version: 1
+role: conversation
+handler: conversation.v1
+instructions: "Interprets each incoming reply as data: opt-out, objection, question, interest, scheduling or qualification evidence; proposes the reply or a handoff to the owner when unsure."
+allowed_kinds: [send_message, quote_price, book_call, handoff_to_owner, internal_note]
+reads: [inbox:event, memory:prospect, registry:products, registry:rules]
+writes: [memory:prospect]
+model: {primary: "nvidia/nemotron-3.5-super-vl:free", fallback: deterministic}
+context_recipe:
+  sources: ['the incoming message', "this person's history", 'the offer', 'current rules']
+  input_cap_tokens: 0             # fixed prompt, no history retrieval
+  output_reserve_tokens: 8000
+  kept_out: ['other prospects', 'credentials', 'hidden market data']
+playbook: conversation@v1

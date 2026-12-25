@@ -1,0 +1,17 @@
+__________________ test_d3_a_refused_order_is_failed_not_sent __________________
+    def test_d3_a_refused_order_is_failed_not_sent(env):
+FAILED tests/m3/test_m3_06_delivery.py::test_d2_pilot_order_goes_to_the_products_named_channel
+FAILED tests/m3/test_m3_06_delivery.py::test_d2_factory_requires_the_contract_fields
+FAILED tests/m3/test_m3_06_delivery.py::test_d1_capacity_reserved_at_admission_blocks_a_second_order
+FAILED tests/m3/test_m3_06_delivery.py::test_d1_own_reservation_does_not_block_its_own_dispatch
+FAILED tests/m3/test_m3_06_delivery.py::test_d1_cancelled_order_releases_capacity
+FAILED tests/m3/test_m3_06_delivery.py::test_d1_same_prospect_never_gets_a_second_pilot
+FAILED tests/m3/test_m3_06_delivery.py::test_d1_two_threads_cannot_both_reserve_the_last_slot
+FAILED tests/m3/test_m3_06_delivery.py::test_m3_06_duplicate_and_crash_recovery_place_one_order
+FAILED tests/m3/test_m3_06_delivery.py::test_m3_06_timeout_with_no_order_is_held_and_keeps_capacity
+FAILED tests/m3/test_m3_06_delivery.py::test_m3_06_status_progress_and_failure
+FAILED tests/m3/test_m3_06_delivery.py::test_m3_07_live_channel_is_never_served_by_a_local_adapter
+FAILED tests/m3/test_m3_06_delivery.py::test_d2_book_call_goes_to_the_sandbox_calendar
+FAILED tests/m3/test_m3_06_delivery.py::test_d1_reauthorize_reserves_again - ...
+FAILED tests/m3/test_m3_06_delivery.py::test_d3_a_refused_order_is_failed_not_sent
+14 failed in 9.59s

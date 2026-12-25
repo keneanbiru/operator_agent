@@ -17,7 +17,13 @@
   executions; node_runs records every execution honestly.
 
 The M1 graph is a skeleton (research -> draft -> policy -> notify -> wait -> execute) whose effects are LOCAL test
-records. M2 replaces policy/notify/execute with the gateway, checker, approval service and outbox; the runner stays.
+records; it is kept only for the M1 regression tests.
+
+M3 (evidence/m3/root-causes-agent-wait.md): the `agent_task` graph runs one agent task through the shared executor
+(node act), waits for the owner on the M2 approval_requests store (node wait; one approval store for every real
+action, OI-23) and admits each approved action from its stored exact envelope (node finish). Checkpoints hold ids
+only; the task is read by reference from the workflow registry; every executor transaction runs this invocation's
+guard, so a stopped run, a cancelled workflow or a lost lock writes nothing.
 """
 import hashlib, json, os, secrets, sqlite3, threading, time, traceback
 from typing import Optional, TypedDict
@@ -48,6 +54,18 @@ class WfState(TypedDict, total=False):
     approval_id: Optional[str]
     action_id: Optional[str]
     outcome: Optional[str]
+
+
+class AgentState(TypedDict, total=False):
+    workflow_id: str
+    run_id: str
+    prospect_id: str
+    approval_ids: list            # ids only (never text)
+    outcome: Optional[str]
+
+
+class GuardStop(RuntimeError):
+    """The guard said stop (run not open or workflow cancelled): the executor wrote nothing in that transaction."""
 
 
 class FencedSaver(SqliteSaver):
@@ -81,12 +99,17 @@ def thread_id_for(prospect_id, workflow_id):
 
 
 class WorkflowRunner:
-    def __init__(self, op):
+    def __init__(self, op, executor=None, outbox=None):
         self.op = op
+        self.executor, self.outbox = executor, outbox          # M3: agent_task workflows (None in the M1 tests)
         self.ck_conn = sqlite3.connect(op.dir / "checkpoints.db", check_same_thread=False)
         self.saver = FencedSaver(self.ck_conn, self)
         self.saver.setup()
         self.graph = self._build().compile(checkpointer=self.saver)
+        self.agent_graph = self._build_agent().compile(checkpointer=self.saver)
+
+    def _graph(self, kind):
+        return self.agent_graph if kind == "agent_task" else self.graph
 
     # ---- the skeleton graph -------------------------------------------------------------------------------------------
     def _guard(self, c, s, token):
@@ -100,7 +123,7 @@ class WorkflowRunner:
             raise LockLost(wid)
         return row["state"] != "cancelled" and row["session"] == "open"
 
-    def _ran(self, state, node, token):
+    def _ran(self, state, node, token, agent="skeleton"):
         """Audit one node execution. Returns False when the workflow must stop (stopped or cancelled)."""
         faults.point(f"before:{node}")
         c = self.op.conn
@@ -109,8 +132,9 @@ class WorkflowRunner:
                 return False
             c.execute("INSERT INTO node_runs(thread_id, node, pid, at) VALUES (?,?,?,?)",
                       (thread_id_for(state["prospect_id"], state["workflow_id"]), node, os.getpid(), time.time()))
-            trace.record(c, trigger="workflow", agent="skeleton", action=f"node:{node}", run_id=state["run_id"],
-                         workflow_id=state["workflow_id"], reason="M1 skeleton node (no model call)")
+            trace.record(c, trigger="workflow", agent=agent, action=f"node:{node}", run_id=state["run_id"],
+                         workflow_id=state["workflow_id"],
+                         reason="M1 skeleton node (no model call)" if agent == "skeleton" else "agent workflow node")
         return True
 
     def _build(self):
@@ -214,6 +238,130 @@ class WorkflowRunner:
         g.add_edge("execute", END)
         return g
 
+    # ---- the agent task graph (M3) ---------------------------------------------------------------------------------
+    def _virtual_now(self, run_id):
+        """The run's business clock (sessions.virtual_now): it only moves forward (deliver defers older events)."""
+        r = self.op.conn.execute("SELECT virtual_now FROM sessions WHERE run_id=?", (run_id,)).fetchone()
+        return r["virtual_now"] if r else None
+
+    def _build_agent(self):
+        from . import approvals as ap, policy as pol
+        from .outbox import AdmissionRefused, SLOT_RESERVED
+
+        def conflict(s, action_id, person_id):
+            # A separate stable workflow lets the handoff use the usual checker,
+            # approval and replay paths even when the collision occurs after WAIT.
+            task = dict(kind="booking_conflict", run_id=s["run_id"], prospect_id=s["prospect_id"],
+                        person_id=person_id, now_v=self._virtual_now(s["run_id"]),
+                        data={"booking_action": action_id})
+            self.start(s["run_id"], s["prospect_id"], f"conflict:{action_id}",
+                       {"agent": "conversation-agent", "task": task}, kind="agent_task")
+
+        g = StateGraph(AgentState)
+        CANCELLED = {"outcome": "cancelled"}
+
+        def act(s, config):
+            tok = config["configurable"]["lock_token"]
+            if not self._ran(s, "act", tok, agent="executor"):
+                return CANCELLED
+            inp = self.saved_input(s["workflow_id"])
+            from .agents.types import Task
+
+            def guard(c):
+                if not self._guard(c, s, tok):
+                    raise GuardStop(s["workflow_id"])
+            task = Task(**inp["task"])
+            clock = self._virtual_now(s["run_id"])
+            if clock and pol.vtime(clock) > pol.vtime(task.now_v):
+                task.now_v = clock
+            try:
+                out = self.executor.run(inp["agent"], task, workflow_id=s["workflow_id"], guard=guard)
+            except GuardStop:
+                return CANCELLED
+            for result in out["results"]:
+                if result["kind"] == "book_call" and SLOT_RESERVED in result["reasons"]:
+                    conflict(s, result["action_id"], task.person_id)
+            waiting = [r["approval_id"] for r in out["results"] if r["result"] == "awaiting_approval" and r["approval_id"]]
+            return {"approval_ids": waiting, "outcome": "waiting" if waiting else "done"}
+
+        def wait(s, config):
+            tok = config["configurable"]["lock_token"]
+            if not self._ran(s, "wait", tok, agent="executor"):
+                return CANCELLED
+            interrupt({"approval_ids": s["approval_ids"]})       # ids only; the resume value grants nothing
+            return {}
+
+        def finish(s, config):
+            """Admit each APPROVED action from its stored envelope; the M2 gate re-checks everything (hash, approval,
+            policy version, check, stop). Refused or expired requests admit nothing."""
+            tok = config["configurable"]["lock_token"]
+            if not self._ran(s, "finish", tok, agent="executor"):
+                return CANCELLED
+            c = self.op.conn
+            now_v = self._virtual_now(s["run_id"])
+            for aid in s.get("approval_ids") or []:
+                st = c.execute("SELECT state FROM approval_requests WHERE approval_id=?", (aid,)).fetchone()
+                row = c.execute("SELECT * FROM pending_actions WHERE approval_id=? AND workflow_id=?",
+                                (aid, s["workflow_id"])).fetchone()
+                if st is None or row is None or st["state"] != "approved":
+                    self._note(s, tok, "approval_not_used", f"{aid}: {st['state'] if st else 'missing'}")
+                    continue
+                p = pol.Proposal(**json.loads(row["proposal_json"]))
+                if p.payload_hash != row["payload_hash"]:
+                    self._note(s, tok, "stored_action_mismatch", f"{aid}: stored envelope does not match its digest")
+                    continue
+                try:
+                    with tx(c):                     # the lock and the run are checked right before admission
+                        if not self._guard(c, s, tok):
+                            return CANCELLED
+                    self.outbox.admit(p, now_v, aid)
+                except AdmissionRefused as e:
+                    if p.kind == "book_call" and SLOT_RESERVED in e.reasons:
+                        conflict(s, p.action_id, p.person_id)
+                    self._note(s, tok, "admission_refused_after_approval", f"{p.action_id}: {e}"[:500])
+            return {"outcome": "done"}
+
+        g.add_node("act", act)
+        g.add_node("wait", wait)
+        g.add_node("finish", finish)
+        g.add_edge(START, "act")
+        g.add_conditional_edges("act", lambda st: "wait" if st.get("outcome") == "waiting" else END, ["wait", END])
+        g.add_conditional_edges("wait", lambda st: END if st.get("outcome") == "cancelled" else "finish",
+                                ["finish", END])
+        g.add_edge("finish", END)
+        return g
+
+    def _note(self, s, tok, action, reason):
+        c = self.op.conn
+        with tx(c):
+            if self._guard(c, s, tok):
+                trace.record(c, trigger="workflow", agent="executor", action=action, run_id=s["run_id"],
+                             workflow_id=s["workflow_id"], reason=reason)
+
+    def approvals_settled(self, approval_ids, now_v):
+        """True when no listed request is still pending (approved, refused, expired or cancelled all settle it)."""
+        from . import approvals as ap
+        c = self.op.conn
+        if now_v:
+            with tx(c):
+                ap.expire_due(c, now_v)
+        rows = [c.execute("SELECT state FROM approval_requests WHERE approval_id=?", (a,)).fetchone() for a in approval_ids]
+        return all(r is None or r["state"] != "pending" for r in rows)
+
+    def wake_settled(self):
+        """Enqueue every waiting agent workflow whose approvals are settled (called on ticks and after decisions)."""
+        c = self.op.conn
+        n = 0
+        for r in c.execute("SELECT w.workflow_id, w.run_id, w.thread_id FROM workflows w JOIN sessions x ON"
+                           " x.run_id=w.run_id WHERE w.kind='agent_task' AND w.state='waiting' AND x.state='open'"
+                           ).fetchall():
+            snap = self.agent_graph.get_state(self._config(r["thread_id"]))
+            if snap.interrupts and self.approvals_settled(snap.interrupts[0].value["approval_ids"],
+                                                          self._virtual_now(r["run_id"])):
+                with tx(c):
+                    n += jobs.enqueue(c, f"wf:{r['workflow_id']}:settled", "workflow", r["workflow_id"], r["run_id"])
+        return n
+
     # ---- registry and jobs ----------------------------------------------------------------------------------------------
     def start(self, run_id, prospect_id, workflow_id, saved_input, kind="skeleton"):
         tid = thread_id_for(prospect_id, workflow_id)
@@ -239,11 +387,11 @@ class WorkflowRunner:
             cfg["configurable"]["lock_token"] = token       # bound to THIS invocation only
         return cfg
 
-    def _invoke(self, tid, value, token):
-        return self.graph.invoke(value, self._config(tid, token), durability="sync")      # the ONLY invoke path
+    def _invoke(self, tid, value, token, kind="skeleton"):
+        return self._graph(kind).invoke(value, self._config(tid, token), durability="sync")    # the ONLY invoke path
 
-    def classify(self, tid):
-        snap = self.graph.get_state(self._config(tid))
+    def classify(self, tid, kind="skeleton"):
+        snap = self._graph(kind).get_state(self._config(tid))
         if snap.created_at is None and not snap.values:
             return "never_started"
         if snap.interrupts:
@@ -310,15 +458,23 @@ class WorkflowRunner:
             if not self.op.session_open(row["run_id"]):
                 self._set_state(wid, "cancelled", token)       # fenced like every registry write (M10)
                 return "cancelled"
-            kind = self.classify(tid)
+            gk = row["kind"]
+            kind = self.classify(tid, gk)
             if kind == "never_started":
                 self._set_state(wid, "running", token)
                 faults.point("workflow:before_first_invoke")
                 # The first state comes from the registry row (identity only); nodes load the saved input by reference.
-                self._invoke(tid, {"workflow_id": wid, "run_id": row["run_id"], "prospect_id": row["prospect_id"]}, token)
+                self._invoke(tid, {"workflow_id": wid, "run_id": row["run_id"], "prospect_id": row["prospect_id"]},
+                             token, gk)
             elif kind == "runnable":
                 self._set_state(wid, "running", token)
-                self._invoke(tid, None, token)
+                self._invoke(tid, None, token, gk)
+            elif kind == "waiting" and gk == "agent_task":
+                ids = self.agent_graph.get_state(self._config(tid)).interrupts[0].value["approval_ids"]
+                if not self.approvals_settled(ids, self._virtual_now(row["run_id"])):
+                    self._set_state(wid, "waiting", token)
+                    return "waiting"
+                self._invoke(tid, Command(resume="settled"), token, gk)   # not a dict: a dict is a resume map (evidence/m3/root-causes-event-loop.md); grants nothing
             elif kind == "waiting":
                 aid = self.graph.get_state(self._config(tid)).interrupts[0].value["approval_id"]
                 st = self.op.conn.execute("SELECT state FROM approvals WHERE approval_id=?", (aid,)).fetchone()["state"]
@@ -329,7 +485,7 @@ class WorkflowRunner:
                     self._set_state(wid, "cancelled", token)
                     return "cancelled"
                 self._invoke(tid, Command(resume={"approval_id": aid}), token)
-            after = self.classify(tid)
+            after = self.classify(tid, gk)
             final = {"waiting": "waiting", "completed": "completed"}.get(after, "running")
             self._set_state(wid, final, token)
             return self.op.conn.execute("SELECT state FROM workflows WHERE workflow_id=?", (wid,)).fetchone()["state"]

@@ -249,7 +249,56 @@ BREAKS_M2 = [
     ("older answer still authorizes", "src/opdesk/approvals.py", "    if later is not None:\n        return False,",
      "    if False:\n        return False,", "r5_rf"),
 ]
-BREAKS = {"m1": BREAKS_M1, "m2": BREAKS_M2}
+BREAKS_M3 = [
+    ("role ignores narrowed permissions", "src/opdesk/agents/executor.py",
+     "or p.kind not in allowed:", ":", "output_outside"),
+    ("confirmation accepts wrong signature", "src/opdesk/agents/inquiry.py",
+     'nonce = owner.verify(\n                data_dir, ("confirm_rule", run_id, question_id, canonical(value)), proof,\n            )',
+     'nonce = proof["nonce"]', "confirmation_must"),
+    ("owner replies never routed", "src/opdesk/server.py",
+     "if frm in owners:", "if False:", "owner_answer_goes"),
+    ("settled workflow never resumed", "src/opdesk/workflow.py",
+     "if snap.interrupts and self.approvals_settled(", "if False and self.approvals_settled(", "event_becomes"),
+    ("waiting envelope not saved", "src/opdesk/agents/executor.py",
+     "                        if workflow_id is not None:\n                            c.execute(",
+     "                        if False:\n                            c.execute(", "event_becomes"),
+    ("approval write ignores guard", "src/opdesk/agents/executor.py",
+     "                        if guard is not None:\n                            check_guard(c)",
+     "                        if False:\n                            check_guard(c)", "executor_guard"),
+    ("full also provisional", "src/opdesk/agents/pipeline.py",
+     "full += 1\n            continue", "full += 1\n            provisional += 1\n            continue", "cg1_fully"),
+    ("unqualified bookings counted", "src/opdesk/agents/pipeline.py",
+     "AND b.qualified_at_admission=1 AND", "AND", "resumed_unqualified_booking"),
+    ("operator imports private market", "src/opdesk/agents/handlers.py",
+     "import hashlib", "import market\nimport hashlib", "operator_code_never_imports"),
+    ("pilot not reserved at admission", "src/opdesk/outbox.py",
+     '                    _reserve_pilot(c, p, key)\n                    if p.kind == "pilot_order":',
+     '                    if p.kind == "pilot_order":', "d1"),
+    ("capacity ignores reservations", "src/opdesk/policy.py",
+     "live = \"run_id IS ? AND state IN ('reserved','ordered','active') AND (action_key IS NULL OR action_key IS NOT ?)\"",
+     "live = \"run_id IS ? AND state IN ('ordered','active') AND (action_key IS NULL OR action_key IS NOT ?)\"", "d1"),
+    ("same prospect may get a second pilot", "src/opdesk/policy.py",
+     "if p.prospect_id and conn.execute(f\"SELECT 1 FROM pilots", "if False and conn.execute(f\"SELECT 1 FROM pilots",
+     "never_gets"),
+    ("refused order recorded as sent", "src/opdesk/outbox.py",
+     'if isinstance(res, dict) and res.get("accepted") is False:', "if False:", "d3"),
+    ("dispatch trusts the stored adapter", "src/opdesk/outbox.py",
+     '("adapter", adapter_for(reg, p))):', '("adapter", row["adapter"])):', "channel_changed"),
+    ("run changes not applied", "src/opdesk/registry.py",
+     "    if run_id is None:\n        return reg\n    for r in", "    if True:\n        return reg\n    for r in", "m3_a2"),
+    ("a change applies to every run", "src/opdesk/registry.py",
+     '" WHERE run_id=? ORDER BY seq", (run_id,)):', '" ORDER BY seq", ()):', "this_run_only"),
+    ("outbox gate reads the files only", "src/opdesk/outbox.py",
+     "            return registry.current(c, run_id, base)", "            return base", "stage_"),
+    ("agent may grant more than its handler", "src/opdesk/registry.py",
+     "            if extra:\n", "            if False:\n", "bad_agent"),
+    ("change proof not verified", "src/opdesk/registry.py",
+     "    nonce = owner_mod.verify(data_dir, change_action(run_id, patch, why), proof)",
+     "    nonce = proof[\"nonce\"]", "proof"),
+    ("stale offer accepted", "tools/gen_offer.py",
+     "        ok = target.exists() and target.read_text() == text", "        ok = True", "stale"),
+]
+BREAKS = {"m1": BREAKS_M1, "m2": BREAKS_M2, "m3": BREAKS_M3}
 
 
 def main():
@@ -261,7 +310,11 @@ def main():
             work = Path(tmp) / "repo"
             if work.exists():
                 shutil.rmtree(work)
-            shutil.copytree(ROOT, work, ignore=shutil.ignore_patterns(".git", "evidence", "__pycache__", "data"))
+            # Only top-level reports are expendable. registries/evidence is input to the gate.
+            def ignore(directory, names):
+                return {".git", "__pycache__", "data"} | ({"evidence"} if Path(directory) == ROOT else set())
+
+            shutil.copytree(ROOT, work, ignore=ignore)
             f = work / rel
             text = f.read_text()
             if text.count(old) != 1:

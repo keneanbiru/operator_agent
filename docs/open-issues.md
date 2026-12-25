@@ -68,3 +68,33 @@ contract: swan_invokes (Sim Hours calls start_session). Not started: graded run 
 S1 showed that a caller passing an older virtual time can make an expired approval look valid. S1 itself is fixed at
 its root (only the newest asking of a question authorizes). A global rule that virtual time never moves backwards at
 any entry point (deliver, dispatch, approval) is checked in M3 with the event loop, where virtual_now arrives.
+
+### OI-25 resolved (25 Dec, M3)
+Root cause and fix: evidence/m3/root-causes-delivery.md (D1: the capacity rule read rows nothing wrote; now the
+reservation is written in the admission transaction, released on cancel/definite hold, kept on an unclear result,
+turned into 'ordered' on provider success; same prospect never gets a second pilot). Also D2 (no adapter for
+pilot_order/book_call; now the product's named channel) and D3 (a provider's definite refusal was recorded as sent).
+Tests: tests/m3/test_m3_06_delivery.py, 15 tests, 14 of them failing on the pre-fix snapshot
+(evidence/m3/delivery-prefix-run.txt); the channel-change test was added after.
+
+### OI-27 (25 Dec, M3): opt-outs and declines are stored per person, not per run
+`people` (M2 migration 004) has no run scope, so an opt-out recorded in a practice run also blocks that person id
+in a later run. This is the safe direction (R01: never contact someone who asked to be left alone), and the brief's
+memory scope "each prospect and person ... whether they want to hear from you" supports keeping it. Risk: if two
+Sim Hours runs reuse a person id for different simulated people, a later run holds contact it could have made. To be
+checked in M7 with real run payloads (do world person ids repeat across runs?); decision on retention is the owner's
+(OI-07, memory retention / cross-run scope).
+
+### OI-28 (25 Dec, M3 infra re-check): four medium findings deferred
+C: reconciliation can make a genuine inquiry reply look premature; D: direct owner-proof failures leave no registry
+refusal audit; E: a temporary hold after approval still consumes the follow-up assignment; F: the daily report counts
+pilot notices as due sales follow-ups. Details and scenarios: evidence/m3/infra-recheck.md. None lets an unapproved
+or opted-out message out; fix in M4 if time allows.
+
+### OI-29 (25 Dec, M3): known limits of model-assisted interpretation (I-53)
+On the integrated held-out run: "We need it by <date>" also records a `need` fact (3 cases; budget and authority are
+still required for full qualification); the fixed-rule opt-out override stops contact for "Please don't stop emailing
+me" and for a third-party unsubscribe (safe direction, loses a prospect); two intent misreads (conditional interest ->
+price question; "not interested in a call, but what's the price?" -> decline). Free-model latency median ~10 s, max
+45 s; outages fall back to the fixed rules. The writer of the test set also wrote the prompt (bias limited by the frozen
+hash and a single held-out run). Outreach model-written quality is unmeasured.

@@ -1,0 +1,21 @@
+id: outreach@v1
+version: 1
+model: null
+templates:
+  subject: "{name}"
+  first_contact: |-
+    Hello,
+
+    I am writing about {name}.
+
+    {delivers}
+
+    Would you like an introductory call to discuss your project needs, budget, deadline and who decides?
+  follow_up: |-
+    Hello,
+
+    I am following up about {name}.
+
+    {delivers}
+
+    Would you like to discuss whether this fits your needs?

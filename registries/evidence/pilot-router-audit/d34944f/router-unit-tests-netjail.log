@@ -1,0 +1,304 @@
+TAP version 13
+# Subtest: brief example: staying costs 3,000, switching costs 15,000
+ok 1 - brief example: staying costs 3,000, switching costs 15,000
+  ---
+  duration_ms: 3.255141
+  type: 'test'
+  ...
+# Subtest: the switch pays back once later calls read the cheap model's cache
+ok 2 - the switch pays back once later calls read the cheap model's cache
+  ---
+  duration_ms: 0.679328
+  type: 'test'
+  ...
+# Subtest: cache is cold after the lifetime, after compaction, and below the minimum size
+ok 3 - cache is cold after the lifetime, after compaction, and below the minimum size
+  ---
+  duration_ms: 0.501763
+  type: 'test'
+  ...
+# Subtest: switching is free when the current cache is already cold
+ok 4 - switching is free when the current cache is already cold
+  ---
+  duration_ms: 0.643059
+  type: 'test'
+  ...
+# Subtest: each model keeps its own cache: going back finds the old prefix
+ok 5 - each model keeps its own cache: going back finds the old prefix
+  ---
+  duration_ms: 0.620047
+  type: 'test'
+  ...
+# Subtest: call cost splits cached, uncached and output
+ok 6 - call cost splits cached, uncached and output
+  ---
+  duration_ms: 0.329359
+  type: 'test'
+  ...
+# Subtest: a model that reports no cache reads is learned as non-caching
+ok 7 - a model that reports no cache reads is learned as non-caching
+  ---
+  duration_ms: 0.630973
+  type: 'test'
+  ...
+# Subtest: a model learned as non-caching is treated as caching again once the provider reports a cache read
+ok 8 - a model learned as non-caching is treated as caching again once the provider reports a cache read
+  ---
+  duration_ms: 0.476411
+  type: 'test'
+  ...
+# Subtest: /route why explains a switch in sentences, with the engine's reason and both estimates
+ok 9 - /route why explains a switch in sentences, with the engine's reason and both estimates
+  ---
+  duration_ms: 5.432013
+  type: 'test'
+  ...
+# Subtest: starts on the cheap rung, first host
+ok 10 - starts on the cheap rung, first host
+  ---
+  duration_ms: 8.116713
+  type: 'test'
+  ...
+# Subtest: three failed tool calls in a row step up to the strong model, with the switch priced
+ok 11 - three failed tool calls in a row step up to the strong model, with the switch priced
+  ---
+  duration_ms: 4.644375
+  type: 'test'
+  ...
+# Subtest: failing test runs are a step-up signal
+ok 12 - failing test runs are a step-up signal
+  ---
+  duration_ms: 2.15352
+  type: 'test'
+  ...
+# Subtest: no flip-flop: a step is held until 3 calls since the last switch
+ok 13 - no flip-flop: a step is held until 3 calls since the last switch
+  ---
+  duration_ms: 1.396764
+  type: 'test'
+  ...
+# Subtest: step down after a passing test run
+ok 14 - step down after a passing test run
+  ---
+  duration_ms: 1.945646
+  type: 'test'
+  ...
+# Subtest: 429 on NVIDIA moves to the OpenRouter host of the same model, and NVIDIA cools down
+ok 15 - 429 on NVIDIA moves to the OpenRouter host of the same model, and NVIDIA cools down
+  ---
+  duration_ms: 1.923051
+  type: 'test'
+  ...
+# Subtest: 429 on every cheap host steps up to the strong model
+ok 16 - 429 on every cheap host steps up to the strong model
+  ---
+  duration_ms: 1.938517
+  type: 'test'
+  ...
+# Subtest: 503 retries the same host once, then moves on
+ok 17 - 503 retries the same host once, then moves on
+  ---
+  duration_ms: 1.347567
+  type: 'test'
+  ...
+# Subtest: 413 / context overflow goes to the largest context window
+ok 18 - 413 / context overflow goes to the largest context window
+  ---
+  duration_ms: 1.368414
+  type: 'test'
+  ...
+# Subtest: a long prompt has a floor at the strong rung
+ok 19 - a long prompt has a floor at the strong rung
+  ---
+  duration_ms: 1.336427
+  type: 'test'
+  ...
+# Subtest: routing off pins the strong model
+ok 20 - routing off pins the strong model
+  ---
+  duration_ms: 0.514306
+  type: 'test'
+  ...
+# Subtest: compaction summaries (direct) go to the cheap model and do not change state
+ok 21 - compaction summaries (direct) go to the cheap model and do not change state
+  ---
+  duration_ms: 1.563467
+  type: 'test'
+  ...
+# Subtest: strong-call budget keeps the task on the cheap rung
+ok 22 - strong-call budget keeps the task on the cheap rung
+  ---
+  duration_ms: 0.508502
+  type: 'test'
+  ...
+# Subtest: a missing key falls back to another usable model
+ok 23 - a missing key falls back to another usable model
+  ---
+  duration_ms: 0.319369
+  type: 'test'
+  ...
+# Subtest: the score engine is swappable and reads the same signals
+ok 24 - the score engine is swappable and reads the same signals
+  ---
+  duration_ms: 0.913751
+  type: 'test'
+  ...
+# Subtest: never fails to route: Gemini rate-limited while both cheap hosts cool down
+ok 25 - never fails to route: Gemini rate-limited while both cheap hosts cool down
+  ---
+  duration_ms: 0.515046
+  type: 'test'
+  ...
+# Subtest: per-minute limits cool a host for 60 s, daily quotas for 6 h
+ok 26 - per-minute limits cool a host for 60 s, daily quotas for 6 h
+  ---
+  duration_ms: 0.847691
+  type: 'test'
+  ...
+# Subtest: an unknown error is retried once on the same host, then routed elsewhere
+ok 27 - an unknown error is retried once on the same host, then routed elsewhere
+  ---
+  duration_ms: 0.466755
+  type: 'test'
+  ...
+# Subtest: an error that only mentions the word context is not treated as too large
+ok 28 - an error that only mentions the word context is not treated as too large
+  ---
+  duration_ms: 0.280501
+  type: 'test'
+  ...
+# Subtest: searches that find nothing are not failures
+ok 29 - searches that find nothing are not failures
+  ---
+  duration_ms: 0.386034
+  type: 'test'
+  ...
+# Subtest: a test run that reports 0 failed counts as passing
+ok 30 - a test run that reports 0 failed counts as passing
+  ---
+  duration_ms: 0.609514
+  type: 'test'
+  ...
+# Subtest: the policy is validated against the price list
+ok 31 - the policy is validated against the price list
+  ---
+  duration_ms: 1.752738
+  type: 'test'
+  ...
+# Subtest: the demo policy used for the platform test is valid too
+ok 32 - the demo policy used for the platform test is valid too
+  ---
+  duration_ms: 0.711366
+  type: 'test'
+  ...
+# Subtest: errors Pi will not retry are rerouted when another host can answer, at most 3 times per host
+ok 33 - errors Pi will not retry are rerouted when another host can answer, at most 3 times per host
+  ---
+  duration_ms: 3.301747
+  type: 'test'
+  ...
+# Subtest: no reroute when no other host is available
+ok 34 - no reroute when no other host is available
+  ---
+  duration_ms: 0.266763
+  type: 'test'
+  ...
+# Subtest: the retry after a reroute avoids the failed host
+ok 35 - the retry after a reroute avoids the failed host
+  ---
+  duration_ms: 0.342679
+  type: 'test'
+  ...
+# Subtest: plan-strong mode: plans on the strong model, hands over to cheap after the first edit
+ok 36 - plan-strong mode: plans on the strong model, hands over to cheap after the first edit
+  ---
+  duration_ms: 0.664766
+  type: 'test'
+  ...
+# Subtest: SENSITIVE floor: reading an auth file puts the next call on at least the strong rung
+ok 37 - SENSITIVE floor: reading an auth file puts the next call on at least the strong rung
+  ---
+  duration_ms: 0.392041
+  type: 'test'
+  ...
+# Subtest: SENSITIVE floor holds over the strong-call budget and the cost ceiling, and ignores ordinary paths
+ok 38 - SENSITIVE floor holds over the strong-call budget and the cost ceiling, and ignores ordinary paths
+  ---
+  duration_ms: 0.548195
+  type: 'test'
+  ...
+# Subtest: SENSITIVE: an edited sensitive file keeps the floor after the read window has passed
+ok 39 - SENSITIVE: an edited sensitive file keeps the floor after the read window has passed
+  ---
+  duration_ms: 0.596712
+  type: 'test'
+  ...
+# Subtest: CEILING: past the task's cost ceiling, a step-up is refused and the call stays cheap
+ok 40 - CEILING: past the task's cost ceiling, a step-up is refused and the call stays cheap
+  ---
+  duration_ms: 0.712082
+  type: 'test'
+  ...
+# Subtest: slow-call rule only rests a host when its rung has another host
+ok 41 - slow-call rule only rests a host when its rung has another host
+  ---
+  duration_ms: 0.395258
+  type: 'test'
+  ...
+# Subtest: SENSITIVE: a file path inside a shell command counts; a search word does not
+ok 42 - SENSITIVE: a file path inside a shell command counts; a search word does not
+  ---
+  duration_ms: 0.447646
+  type: 'test'
+  ...
+# Subtest: Google's per-minute limit worded as 'quota exceeded' rests Gemini for the stated delay, not 6 hours, and is not capped
+ok 43 - Google's per-minute limit worded as 'quota exceeded' rests Gemini for the stated delay, not 6 hours, and is not capped
+  ---
+  duration_ms: 0.53043
+  type: 'test'
+  ...
+# Subtest: COLD: with a warm cache a calm strong run stays; after an idle gap or a compaction it steps down
+ok 44 - COLD: with a warm cache a calm strong run stays; after an idle gap or a compaction it steps down
+  ---
+  duration_ms: 1.181903
+  type: 'test'
+  ...
+# Subtest: COLD lifts HOLD, but never overrides trouble or a floor
+ok 45 - COLD lifts HOLD, but never overrides trouble or a floor
+  ---
+  duration_ms: 0.924128
+  type: 'test'
+  ...
+# Subtest: text in the task or in a tool result cannot lower a floor
+ok 46 - text in the task or in a tool result cannot lower a floor
+  ---
+  duration_ms: 0.713642
+  type: 'test'
+  ...
+# Subtest: both engines give a confidence between 0 and 1, and more trouble signals raise it
+ok 47 - both engines give a confidence between 0 and 1, and more trouble signals raise it
+  ---
+  duration_ms: 1.138734
+  type: 'test'
+  ...
+# Subtest: after a compaction the prompt size is estimated from the new history, not from usage reported before it
+ok 48 - after a compaction the prompt size is estimated from the new history, not from usage reported before it
+  ---
+  duration_ms: 0.449897
+  type: 'test'
+  ...
+# Subtest: each thinking effort has its own cache: a first move to high is priced cold, a return to medium warm
+ok 49 - each thinking effort has its own cache: a first move to high is priced cold, a return to medium warm
+  ---
+  duration_ms: 0.281323
+  type: 'test'
+  ...
+1..49
+# tests 49
+# suites 0
+# pass 49
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 429.956555

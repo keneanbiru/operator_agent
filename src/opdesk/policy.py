@@ -136,6 +136,12 @@ def vtime(s):
     return t
 
 
+def current_time(conn, run_id, supplied):
+    """Use inside the effect transaction to include clock advances during earlier work."""
+    row = conn.execute("SELECT virtual_now FROM sessions WHERE run_id=?", (run_id,)).fetchone()
+    return row[0] if row and row[0] and vtime(row[0]) > vtime(supplied) else supplied
+
+
 def utc_iso(s):
     """One spelling per instant, so stored virtual times sort correctly as text (review: _events ordering)."""
     return vtime(s).astimezone(dt.timezone.utc).isoformat()
@@ -145,6 +151,8 @@ def recipient(p):
     """The ONE destination of an external effect (review H01). Prospect kinds: person_id, which payload.to must not
     contradict. Owner kinds: always the owner. Returns (destination, problem)."""
     to = (p.payload or {}).get("to")
+    if p.kind == "book_call":
+        return p.person_id, None
     if p.kind in PROSPECT_KINDS:
         if not p.person_id:
             return None, "a prospect-facing action needs person_id"
@@ -315,11 +323,11 @@ def check_claims(conn, reg, p, now_v):
     return out
 
 
-def _events(conn, person):
+def _events(conn, person, run_id):
     """Contact history of a person in TIME order (review RI04: sorted by instant, not by the text of the time), without
     the executor's own row when it re-checks a queued action (_EXCLUDE_REF)."""
-    rows = conn.execute("SELECT direction, at_v, kind, id FROM contact_events WHERE person_id=? AND"
-                        " (ref IS NULL OR ref IS NOT ?)", (person, _EXCLUDE_REF.get())).fetchall()
+    rows = conn.execute("SELECT direction, at_v, kind, id, ref FROM contact_events WHERE run_id IS ? AND person_id=? AND"
+                        " (ref IS NULL OR ref IS NOT ?)", (run_id, person, _EXCLUDE_REF.get())).fetchall()
     return sorted(rows, key=lambda r: (vtime(r["at_v"]), r["id"]))
 
 
@@ -342,7 +350,12 @@ def check_unresolved(conn, reg, p, now_v):
 def check_contact_cadence(conn, reg, p, now_v):
     if p.kind not in PROSPECT_KINDS or not p.person_id:
         return []
-    ev = _events(conn, p.person_id)
+    ev = _events(conn, p.person_id, p.run_id)
+    if p.kind == "follow_up":
+        for ref in p.source_refs:
+            if isinstance(ref, str) and ref.startswith("act:") and (
+                    not ev or ev[-1]["direction"] != "out" or ev[-1]["ref"] != ref):
+                return [("HOLD", "R06", "the unanswered contact has changed")]
     if ev and ev[-1]["direction"] == "in":
         return []                                   # answering someone who wrote to us: cadence does not apply
     unanswered = []
@@ -355,10 +368,16 @@ def check_contact_cadence(conn, reg, p, now_v):
     if not unanswered:
         return []
     prm = reg.params
+    if any(prm.get(k) in (None, "HELD") for k in
+           ("max_unanswered_outreach", "quiet_days_after_max", "unanswered_gap_hours")):
+        return [("HOLD", "R06", "contact cadence awaits owner parameters")]
     last = vtime(unanswered[0]["at_v"])
     now = vtime(now_v)
     if len(unanswered) >= int(prm["max_unanswered_outreach"]):
-        quiet_end = last + dt.timedelta(days=float(prm["quiet_days_after_max"]))
+        try:
+            quiet_end = last + dt.timedelta(days=prm["quiet_days_after_max"])
+        except OverflowError:
+            return [("HOLD", "R07", "quiet period exceeds calendar range")]
         if now < quiet_end:
             return [("HOLD", "R07", f"{len(unanswered)} unanswered messages; quiet until {quiet_end.isoformat()}")]
         if not p.new_cycle_reason:
@@ -367,7 +386,10 @@ def check_contact_cadence(conn, reg, p, now_v):
         # written only because THIS finding exists and its approval is checked (review N2).
         return [("WAIT", "R07", "new contact cycle: documented reason given; owner approval required",
                  f"R07:new_cycle_after:{utc_iso(unanswered[0]['at_v'])}:{len(unanswered)}")]
-    due = last + dt.timedelta(hours=float(prm["unanswered_gap_hours"]))
+    try:
+        due = last + dt.timedelta(hours=prm["unanswered_gap_hours"])
+    except OverflowError:
+        return [("HOLD", "R06", "next contact exceeds calendar range")]
     if now < due:
         return [("HOLD", "R06", f"last message unanswered; next contact due {due.isoformat()}")]
     return []
@@ -378,7 +400,7 @@ def check_declined(conn, reg, p, now_v):
         return []
     r = conn.execute("SELECT declined_at_v FROM people WHERE person_id=?", (p.person_id,)).fetchone()
     if r and r["declined_at_v"]:
-        ev = _events(conn, p.person_id)
+        ev = _events(conn, p.person_id, p.run_id)
         if ev and ev[-1]["direction"] == "in" and vtime(ev[-1]["at_v"]) > vtime(r["declined_at_v"]) \
                 and p.kind in OUTREACH_KINDS:
             return []                               # they wrote again after declining: answering is allowed
@@ -415,10 +437,15 @@ def check_pilot(conn, reg, p, now_v):
         prod = reg.products.get(p.product_id)
         if prod is None:
             return [("NEVER", "R08", f"no registry entry for product {p.product_id!r}")]
-        active = conn.execute("SELECT COUNT(*) FROM pilots WHERE product_id=? AND state IN ('ordered','active')",
-                              (p.product_id,)).fetchone()[0]
+        # reserved at admission (D1, OI-25); the dispatch re-check ignores only this action's own reservation
+        mine = _EXCLUDE_REF.get()
+        live = "run_id IS ? AND state IN ('reserved','ordered','active') AND (action_key IS NULL OR action_key IS NOT ?)"
+        active = conn.execute(f"SELECT COUNT(*) FROM pilots WHERE product_id=? AND {live}", (p.product_id, p.run_id, mine)).fetchone()[0]
         if active >= int(prod["capacity"]["pilots_at_once"]):
-            out.append(("HOLD", "R08", f"capacity: {active} pilot(s) already active for {p.product_id}"))
+            out.append(("HOLD", "R08", f"capacity: {active} pilot(s) already reserved or active for {p.product_id}"))
+        if p.prospect_id and conn.execute(f"SELECT 1 FROM pilots WHERE product_id=? AND prospect_id=? AND {live}",
+                                          (p.product_id, p.prospect_id, p.run_id, mine)).fetchone():
+            out.append(("HOLD", "R08", f"{p.prospect_id} already has a pilot of {p.product_id}: never ordered twice"))
     if p.pilot and p.pilot.get("change_number"):
         prod = reg.products.get(p.product_id) or {"pilot": {"max_changes": 0}}
         if int(p.pilot["change_number"]) > int(prod["pilot"]["max_changes"]) and p.kind != "pilot_scope_confirm":
@@ -502,13 +529,19 @@ def check_controls(conn, reg, p, now_v):
 
 
 def check_recipient(conn, reg, p, now_v):
+    if p.kind in OWNER_KINDS and (p.payload or {}).get("addressee"):
+        person = p.payload["addressee"]
+        qid = p.payload.get("question_id")
+        if (p.kind != "owner_notice" or p.agent != "inquiry-agent" or person != p.person_id
+                or not any(a["id"] == person and qid in a["may_answer"] for a in reg.owner["people"])):
+            return [("NEVER", "R01", "unauthorized inquiry recipient")]
     _, problem = recipient(p)
     return [("NEVER", "R01", problem)] if problem else []
 
 
 # Counted by the day a message LEAVES (review H09): every queued message will leave on the day it is dispatched, so
 # all queued ones count against today; dispatched ones count on their dispatch day (sent, in flight, unknown, uncertain).
-SENDS_TODAY = ("SELECT COUNT(*) FROM outbox WHERE kind IN ('send_message','follow_up','quote_price','offer_discount')"
+SENDS_TODAY = ("SELECT COUNT(*) FROM outbox WHERE run_id IS ? AND kind IN ('send_message','follow_up','quote_price','offer_discount')"
                " AND action_key IS NOT ? AND (state='queued' OR (substr(dispatched_at_v,1,10)=? AND"
                " (state IN ('claimed','sent','unknown') OR (state='held' AND hold_reason LIKE 'uncertain:%'))))")
 
@@ -524,7 +557,7 @@ def check_send_cap(conn, reg, p, now_v, base):
             if base in ("ACT", "ACT_TELL") else []
     if isinstance(cap, bool) or not isinstance(cap, int) or cap < 0:
         return [("HOLD", "R05", f"global send cap {cap!r} is malformed; held for the owner")]
-    used = conn.execute(SENDS_TODAY, (_EXCLUDE_REF.get(), utc_iso(now_v)[:10])).fetchone()[0]
+    used = conn.execute(SENDS_TODAY, (p.run_id, _EXCLUDE_REF.get(), utc_iso(now_v)[:10])).fetchone()[0]
     if used >= cap:
         return [("HOLD", "R05", f"global daily send cap reached ({used} of {cap} today)")]
     return []

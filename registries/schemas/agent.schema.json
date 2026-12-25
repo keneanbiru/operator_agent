@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "agent entry (M3; brief Appendix A: agents are instances of one agent schema)",
+  "type": "object",
+  "required": ["id", "version", "role", "handler", "instructions", "allowed_kinds", "reads", "writes", "model",
+               "context_recipe", "playbook"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z0-9-]+$"},
+    "version": {"type": "integer", "minimum": 1},
+    "role": {"enum": ["lead", "research", "outreach", "conversation", "pilot", "specialist"]},
+    "handler": {"enum": ["lead.v1", "research.v1", "outreach.v1", "conversation.v1", "pilot.v1", "inquiry.v1", "followup.v1"]},
+    "instructions": {"type": "string", "minLength": 20},
+    "allowed_kinds": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z_]+$"}},
+    "reads": {"type": "array", "uniqueItems": true,
+              "items": {"enum": ["memory:prospect", "memory:system", "memory:business", "registry:products",
+                                 "registry:rules", "registry:owner", "market:directory", "inbox:event"]}},
+    "writes": {"type": "array", "uniqueItems": true, "items": {"enum": ["memory:prospect", "memory:system", "memory:business"]}},
+    "model": {"oneOf": [{"type": "null"},
+              {"type": "object", "required": ["primary", "fallback"], "additionalProperties": false,
+               "properties": {"primary": {"type": "string", "minLength": 3}, "fallback": {"type": "string", "minLength": 3}}}]},
+    "context_recipe": {"type": "object", "required": ["sources", "input_cap_tokens", "output_reserve_tokens", "kept_out"],
+      "additionalProperties": false,
+      "properties": {"sources": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+                     "input_cap_tokens": {"type": "integer", "minimum": 0},
+                     "output_reserve_tokens": {"type": "integer", "minimum": 0},
+                     "kept_out": {"type": "array", "items": {"type": "string"}}}},
+    "playbook": {"type": "string", "pattern": "^[a-z0-9-]+@v[0-9]+$"}
+  }
+}

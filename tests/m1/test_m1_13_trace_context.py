@@ -81,7 +81,7 @@ def test_every_graph_invoke_goes_through_the_sync_wrapper(root):
         for i, line in enumerate(p.read_text().splitlines(), 1):
             if re.search(r"\.(invoke|stream|ainvoke|astream)\(", line):
                 hits.append((p.name, line.strip()))
-    assert hits == [("workflow.py", 'return self.graph.invoke(value, self._config(tid, token), durability="sync")      # the ONLY invoke path')]
+    assert hits == [("workflow.py", 'return self._graph(kind).invoke(value, self._config(tid, token), durability="sync")    # the ONLY invoke path')]
 
 
 def test_no_managed_cloud_or_deep_agents(root):

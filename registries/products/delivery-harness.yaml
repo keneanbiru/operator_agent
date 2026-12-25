@@ -4,7 +4,10 @@
 # into registries/evidence/delivery-harness/ffb229d/ and pinned by sha256; the registry verifies them at load.
 id: delivery-harness
 version: 1
+name: "Supervised delivery pilot (Week 2 delivery harness)"
 status: live
+delivers: "One small new service app, built from your order and put live by the delivery harness, with up to two changes, supervised by the owner."
+for_whom: "Small teams with a backlog of small, new, self-contained services (not changes to large existing systems)."
 owner: owner-developer
 prices:
   - name: "pilot: one small service app, up to two changes"
@@ -36,10 +39,14 @@ claims:
       - {path: "evidence/delivery-harness/ffb229d/harness/deploy.py", sha256: "364f09131d5660fb29455a436aa9d23489b552b88441659ad75ac00d3efd97c8"}
       - {path: "evidence/delivery-harness/ffb229d/RESULTS.md", sha256: "89275bc9ca2160b5cb07ad6cc0ce6ea4bba8cc986ffc116818f77ef93bccb964"}
 limitations:                    # stated, never hidden (from the same CLAIMS.md Known gaps)
+  - "Its evidence covers building and releasing a new app from an order (DESIGN.md); changing an existing codebase was never shown, so it is not offered."
   - "In one graded run, outcome correctness was low (3 of 42), partly because of a service outage."
   - "Builds depend on outside model services; outages delayed every recorded run."
 capacity:
   pilots_at_once: 1
 pilot:
   max_changes: 2
-delivery_channel: "Factory contract v1 front door (submit_order, order_status)"
+delivery:
+  channel_type: factory_v1
+  adapter: factory_local          # LOCAL_SIM until M7 verifies the live mapping (factory_world)
+  description: "Factory contract v1 front door (submit_order, order_status)"

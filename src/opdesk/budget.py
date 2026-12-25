@@ -91,7 +91,11 @@ def settle(c, res_id, actual_usd=None, evidence=None):
         r = c.execute("SELECT * FROM budget_reservations WHERE res_id=?", (res_id,)).fetchone()
         if r is None or r["state"] != "reserved":
             return False
-        if r["cost_class"] in PAID:
+        if r["cost_class"] == "free" and type(actual_usd) in (int, float) and 0 < actual_usd < math.inf:
+            # Preserve a provider-reported charge even if the free route violated its contract.
+            c.execute("UPDATE budget_reservations SET cost_class='actual' WHERE res_id=?", (res_id,))
+            state = "settled"
+        elif r["cost_class"] in PAID:
             try:
                 actual_usd = None if actual_usd is None else _money(actual_usd, "charge")
             except BudgetRefused as e:          # an unreadable figure is unknown, and keeps its reservation counting

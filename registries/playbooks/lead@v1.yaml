@@ -1,0 +1,13 @@
+id: lead@v1
+version: 1
+model: null
+templates:
+  subject: "Daily sales goal report"
+  report: |-
+    Qualified calls booked: {achieved} of {target}.
+    Pending qualified bookings: {pending_bookings}.
+    Provisionally qualified prospects: {provisional_prospects}.
+    Open approvals: {approvals}.
+    Due follow-ups: {due}.
+    Goal at risk: {at_risk}.
+    Assessment: {why}.

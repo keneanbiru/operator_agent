@@ -1,0 +1,13 @@
+id: followup@v1
+version: 1
+model: null
+templates:
+  subject: "{name}"
+  follow_up: |-
+    Hello,
+
+    I am following up about {name}.
+
+    {delivers}
+
+    Would you like to discuss whether this fits your needs?

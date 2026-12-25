@@ -294,3 +294,27 @@ tools/break_check.py m2: 64 protections removed one at a time, 64 caught (eviden
 ### M2 VERDICT: **PASS (local gate L2)**
 All plan M2 acceptance tests and amendments M2-A1/M2-A2 pass; five independent review rounds closed with no open
 finding; user decision to close M2 after S1 (decision I-46).
+
+## M3: agents, market, event loop (closed 25 Dec 2026)
+Work: contract A agents (lead + 5 specialists from registry entries), scripted market and evaluator, event loop,
+four-week sales cycle; review rounds: independent review (24 findings, all fixed: evidence/m3/review-resolution.md),
+re-check (11 open + 8 new; infra/safety items fixed: evidence/m3/infra-resolution.md), second re-check (15 OK; highs
+A and B fixed: evidence/m3/ab-resolution.md; mediums C-F -> OI-28). New defect C1 (checker lacked the approved
+product description; real checker failed the approved template 28/31) fixed at the root (I-55).
+Architecture decision I-53: model-assisted Conversation and Inquiry interpretation under fixed validation, safety
+overrides, fallback and owner signature; frozen-set evaluation (evidence/m3/hybrid-*): held-out correct outcomes
+33 -> 68 of 75 on the integrated code, 0 safety violations, 0 wrong bookings; inquiry 27 -> 47 of 48 (prototype).
+Limits: OI-29.
+
+### Final results (25 Dec 16:21-16:35 UTC, jailed)
+| Suite | Result |
+|---|---|
+| M0 | 92 passed (1 install test deselected) |
+| M1 | 102 passed |
+| M2 | 170 passed |
+| M3 | 279 passed (runtime jail) |
+| Break check | 20 applied, 20 caught (evidence/m3/break-check.json) |
+| Secret scan | 8 real values checked, 0 findings |
+Model use: all interpretation and checking on ':free' routes, reported cost $0; tests use recorded answers.
+
+### M3 VERDICT: **PASS (local gate L3)**

@@ -18,3 +18,5 @@ interim/packages/
 auth.json
 # runtime data folder (databases, private files)
 data/
+# our own hybrid prototypes and dev cases (I-53) are project data, not copied sources
+!docs/sources/hybrid/

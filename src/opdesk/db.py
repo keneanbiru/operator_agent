@@ -151,6 +151,107 @@ CREATE TABLE pilot_changes(id INTEGER PRIMARY KEY, pilot_id TEXT NOT NULL, numbe
   state TEXT NOT NULL CHECK(state IN ('included','needs_owner','confirmed','declined')), at REAL NOT NULL,
   UNIQUE(pilot_id, number));
 """),
+    # 005 (25 Dec, M3): run-time owner changes with lineage (M3-A2).
+    ("005_m3_registry_changes", """
+CREATE TABLE registry_changes(change_id TEXT PRIMARY KEY, run_id TEXT NOT NULL, seq INTEGER NOT NULL,
+  parent_version TEXT NOT NULL, new_version TEXT NOT NULL UNIQUE, who TEXT NOT NULL, at_v TEXT NOT NULL,
+  at_real REAL NOT NULL, why TEXT NOT NULL, patch_json TEXT NOT NULL, source TEXT NOT NULL,
+  owner_nonce TEXT NOT NULL UNIQUE, UNIQUE(run_id, seq));
+ALTER TABLE pilots ADD COLUMN action_key TEXT;
+CREATE UNIQUE INDEX pilots_action_key ON pilots(action_key);
+CREATE TABLE pending_actions(action_id TEXT PRIMARY KEY, workflow_id TEXT, run_id TEXT, approval_id TEXT NOT NULL,
+  proposal_json TEXT NOT NULL, payload_hash TEXT NOT NULL, created_at REAL NOT NULL);
+CREATE INDEX pending_actions_approval ON pending_actions(approval_id);
+CREATE TABLE agent_runs(run_key TEXT PRIMARY KEY, agent TEXT NOT NULL, run_id TEXT, result_json TEXT NOT NULL,
+  at REAL NOT NULL);
+CREATE TABLE pipeline(
+  run_id TEXT NOT NULL,
+  prospect_id TEXT NOT NULL,
+  stage TEXT NOT NULL CHECK(stage IN ('cold','interested','qualified','negotiating','pilot','customer','opted_out','lost')),
+  updated_at_v TEXT NOT NULL,
+  PRIMARY KEY(run_id,prospect_id)
+);
+CREATE TABLE pipeline_history(
+  id INTEGER PRIMARY KEY,
+  run_id TEXT NOT NULL,
+  prospect_id TEXT NOT NULL,
+  from_stage TEXT NOT NULL,
+  to_stage TEXT NOT NULL,
+  at_v TEXT NOT NULL,
+  agent TEXT NOT NULL,
+  evidence_json TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  at REAL NOT NULL
+);
+CREATE TABLE qualification_evidence(
+  run_id TEXT NOT NULL,
+  prospect_id TEXT NOT NULL,
+  criterion TEXT NOT NULL,
+  value TEXT NOT NULL,
+  source TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK(kind IN ('observation','inference')),
+  at_v TEXT NOT NULL,
+  PRIMARY KEY(run_id,prospect_id,criterion)
+);
+CREATE TABLE bookings(
+  action_id TEXT PRIMARY KEY,
+  run_id TEXT NOT NULL,
+  prospect_id TEXT NOT NULL,
+  person_id TEXT,
+  start_v TEXT,
+  minutes INTEGER,
+  qualified_at_admission INTEGER NOT NULL CHECK(qualified_at_admission IN (0,1)),
+  at_v TEXT NOT NULL
+);
+CREATE TABLE contact_observations(
+  run_id TEXT NOT NULL,
+  person_id TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK(kind IN ('opt_out','withdrawal')),
+  at_v TEXT NOT NULL,
+  source TEXT NOT NULL,
+  PRIMARY KEY(run_id,person_id,kind,source)
+);
+CREATE TABLE agent_daily_reports(
+  run_id TEXT NOT NULL,
+  day TEXT NOT NULL,
+  action_id TEXT NOT NULL UNIQUE,
+  PRIMARY KEY(run_id,day)
+);
+CREATE TABLE inquiries(
+  run_id TEXT NOT NULL,
+  question_id TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','asked','vague','contradictory','answered','confirmed')),
+  asked_person TEXT,
+  asked_at_v TEXT,
+  action_id TEXT,
+  parsed_json TEXT,
+  vague_json TEXT,
+  change_id TEXT,
+  confirmed_at_v TEXT,
+  PRIMARY KEY(run_id,question_id)
+);
+CREATE TABLE inquiry_answers(
+  id INTEGER PRIMARY KEY,
+  run_id TEXT NOT NULL,
+  question_id TEXT NOT NULL,
+  event_id TEXT NOT NULL,
+  person_id TEXT NOT NULL,
+  source TEXT NOT NULL,
+  body TEXT NOT NULL,
+  parsed_json TEXT,
+  vague_json TEXT NOT NULL,
+  at_v TEXT NOT NULL,
+  UNIQUE(run_id,event_id)
+);
+CREATE TABLE rule_regressions(
+  run_id TEXT NOT NULL,
+  question_id TEXT NOT NULL,
+  change_id TEXT NOT NULL,
+  proposal_json TEXT NOT NULL,
+  expected_outcome TEXT NOT NULL,
+  PRIMARY KEY(run_id,question_id,change_id)
+);
+"""),
 ]
 # Applied migrations are immutable: tests/m1 pins the sha256 of each one. Schema changes go into a NEW entry.
 
@@ -188,9 +289,14 @@ def tx(conn):
     try:
         yield conn
         conn.execute("COMMIT")
-    except BaseException:
+    except BaseException as exc:
         if conn.in_transaction:
             conn.execute("ROLLBACK")
+        # A signed refusal must survive rollback without committing any caller writes.
+        if getattr(exc, "refusal", None):
+            from . import trace
+            with tx(conn):
+                trace.record(conn, **exc.refusal)
         raise
 
 

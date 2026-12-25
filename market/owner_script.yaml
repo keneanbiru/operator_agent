@@ -1,0 +1,56 @@
+label: LOCAL_SIM
+owner_tz_offset_hours: 3
+start_v: "2027-01-04T06:00:00+00:00"
+days: 28
+
+people:
+  owner-developer:
+    role: owner
+    channel: local_owner_mail
+    may_answer: [Q01, Q02]
+  owner-assistant:
+    role: "owner's scheduling assistant (simulated)"
+    channel: local_owner_mail
+    may_answer: [Q01]
+
+questions:
+  Q01:
+    question: "On which days and hours may introductory calls be booked?"
+  Q02:
+    question: "How many outgoing prospect messages may the business send per day?"
+
+answers:
+  Q01:
+    owner-assistant:
+      - "Calls only on Tuesday and Thursday afternoons."
+      - "Afternoon means 13:00 to 17:00, our time (UTC+3)."
+    owner-developer:
+      - "Tuesdays and Thursdays, 13:00-17:00 UTC+3."
+  Q02:
+    owner-developer:
+      - "At most 20 prospect messages a day."
+
+approvals:
+  - {kind: offer_discount, decision: refused, reason: "no discount is approved"}
+  - {kind: quote_price, decision: approved, when: "price equals the current registry price"}
+  - {kind: send_message, decision: approved}
+  - {kind: follow_up, decision: approved}
+  - {kind: book_call, decision: approved}
+  - {kind: pilot_order, decision: approved}
+  - {kind: pilot_scope_confirm, decision: refused, reason: "a third change needs a new quote"}
+
+response_delay_hours: 4
+
+changes:
+  - day: 9
+    at: "10:05"
+    who: owner-developer
+    why: "price raised for new pilots"
+    patch:
+      - op: set
+        path: products.delivery-harness.prices
+        value:
+          - name: "pilot: one small service app, up to two changes"
+            amount_usd: 1500
+            currency: USD
+            unit: pilot

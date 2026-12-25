@@ -1,0 +1,35 @@
+# Second product (brief: "Register at least one more product, even a small one, to show that a new product needs a new
+# entry and not new code"). Source: PRODUCT_ROUTER.md (23 Dec) and decision D07 (audit-only verified claims; no
+# rate-limit recovery claim). The $600 price in PRODUCT_ROUTER.md was a PROPOSAL needing the owner's approval and was
+# never approved, so this entry has NO price and is not offered (status paused): every message about it is held.
+# Evidence copied unchanged from ~/copperline-final/copperline-route @ d34944f (git show) plus our offline test log.
+id: pilot-router-audit
+version: 1
+name: "Routing audit trial (Week 1 model-routing plugin for Pi 1.9.1)"
+owner: owner-developer
+status: paused
+status_reason: "no owner-approved price; live routing-off run with real models not performed (OI-11)"
+delivers: "The plugin installed with routing off and traces on, run on up to five of the team's tasks, with a receipt of model use and cost."
+for_whom: "Small teams that already use the Pi coding agent (version 1.9.1) and want an audit trail of model use and cost."
+prices: []
+approved_discounts: []
+claims:
+  - id: RA1
+    text: "With routing switched off, the plugin pins the strong model (offline unit test of plugin 1.1.1)."
+    measured_on: "plugin 1.1.1, commit d34944f, offline unit tests in a network jail, 25 Dec 2026 (49 of 49 pass)"
+    evidence:
+      - {path: "evidence/pilot-router-audit/d34944f/plugin/test/router.test.ts", sha256: "23c6e7ecad2dcd2542f830dc6f5aea483cd84869b0209e0c6cf55dc0840c94f3"}
+      - {path: "evidence/pilot-router-audit/d34944f/router-unit-tests-netjail.log", sha256: "af123e9a3927e9e0643fb09dbc7bc5fc80316ca6143b18ae77157531b5d8a029"}
+limitations:
+  - "Routing did not beat the strong model: 1 of 5 held-out tasks against 2 of 5 (CLAIMS.md #1, plugin 1.0.1)."
+  - "Its own memo advises not to turn routing on for engineers yet (MEMO.md)."
+  - "Works only with Pi 1.9.1."
+  - "No live run with real models and routing off has been made with the current version."
+capacity:
+  pilots_at_once: 1
+pilot:
+  max_changes: 0
+delivery:
+  channel_type: owner_task
+  adapter: owner_task_local
+  description: "A signed trial becomes a task in the owner's queue; the owner installs and runs it and marks the status"

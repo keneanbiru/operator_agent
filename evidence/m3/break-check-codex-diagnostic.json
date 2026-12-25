@@ -1,0 +1,189 @@
+{
+  "mode": "supplemental seccomp no IP, not netjail",
+  "milestone": "m3",
+  "at": "2026-12-25T10:47:04Z",
+  "applied": 20,
+  "caught": 20,
+  "results": [
+    {
+      "break": "role ignores narrowed permissions",
+      "file": "src/opdesk/agents/executor.py",
+      "selector": "output_outside",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 147 deselected in 1.46s",
+      "seconds": 3.3
+    },
+    {
+      "break": "confirmation accepts wrong signature",
+      "file": "src/opdesk/agents/inquiry.py",
+      "selector": "confirmation_must",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 147 deselected in 1.17s",
+      "seconds": 3.0
+    },
+    {
+      "break": "owner replies never routed",
+      "file": "src/opdesk/server.py",
+      "selector": "owner_answer_goes",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 147 deselected in 2.15s",
+      "seconds": 4.1
+    },
+    {
+      "break": "settled workflow never resumed",
+      "file": "src/opdesk/workflow.py",
+      "selector": "event_becomes",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 147 deselected in 2.27s",
+      "seconds": 4.1
+    },
+    {
+      "break": "waiting envelope not saved",
+      "file": "src/opdesk/agents/executor.py",
+      "selector": "event_becomes",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 147 deselected in 1.94s",
+      "seconds": 3.8
+    },
+    {
+      "break": "approval write ignores guard",
+      "file": "src/opdesk/agents/executor.py",
+      "selector": "executor_guard",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 147 deselected in 2.04s",
+      "seconds": 3.9
+    },
+    {
+      "break": "full also provisional",
+      "file": "src/opdesk/agents/pipeline.py",
+      "selector": "cg1_fully",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 147 deselected in 1.54s",
+      "seconds": 3.2
+    },
+    {
+      "break": "unqualified bookings counted",
+      "file": "src/opdesk/agents/pipeline.py",
+      "selector": "resumed_unqualified_booking",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 147 deselected in 2.10s",
+      "seconds": 3.9
+    },
+    {
+      "break": "operator imports private market",
+      "file": "src/opdesk/agents/handlers.py",
+      "selector": "operator_code_never_imports",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 147 deselected in 0.76s",
+      "seconds": 2.4
+    },
+    {
+      "break": "pilot not reserved at admission",
+      "file": "src/opdesk/outbox.py",
+      "selector": "d1",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 142 deselected in 1.09s",
+      "seconds": 2.9
+    },
+    {
+      "break": "capacity ignores reservations",
+      "file": "src/opdesk/policy.py",
+      "selector": "d1",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 142 deselected in 1.08s",
+      "seconds": 2.8
+    },
+    {
+      "break": "same prospect may get a second pilot",
+      "file": "src/opdesk/policy.py",
+      "selector": "never_gets",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 147 deselected in 1.09s",
+      "seconds": 2.8
+    },
+    {
+      "break": "refused order recorded as sent",
+      "file": "src/opdesk/outbox.py",
+      "selector": "d3",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 147 deselected in 1.10s",
+      "seconds": 2.8
+    },
+    {
+      "break": "dispatch trusts the stored adapter",
+      "file": "src/opdesk/outbox.py",
+      "selector": "channel_changed",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 147 deselected in 1.19s",
+      "seconds": 2.9
+    },
+    {
+      "break": "run changes not applied",
+      "file": "src/opdesk/registry.py",
+      "selector": "m3_a2",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 135 deselected in 1.17s",
+      "seconds": 3.0
+    },
+    {
+      "break": "a change applies to every run",
+      "file": "src/opdesk/registry.py",
+      "selector": "this_run_only",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 147 deselected in 1.22s",
+      "seconds": 3.0
+    },
+    {
+      "break": "outbox gate reads the files only",
+      "file": "src/opdesk/outbox.py",
+      "selector": "stage_",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 1 passed, 143 deselected in 1.25s",
+      "seconds": 3.0
+    },
+    {
+      "break": "agent may grant more than its handler",
+      "file": "src/opdesk/registry.py",
+      "selector": "bad_agent",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 143 deselected in 1.02s",
+      "seconds": 2.7
+    },
+    {
+      "break": "change proof not verified",
+      "file": "src/opdesk/registry.py",
+      "selector": "proof",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 146 deselected in 1.05s",
+      "seconds": 2.8
+    },
+    {
+      "break": "stale offer accepted",
+      "file": "tools/gen_offer.py",
+      "selector": "stale",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 147 deselected in 1.16s",
+      "seconds": 2.9
+    }
+  ]
+}

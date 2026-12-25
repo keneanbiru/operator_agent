@@ -1,0 +1,504 @@
+label: LOCAL_SIM
+teams:
+  - id: tallowbrook
+    company: Tallowbrook
+    persona: "A small founder-led product team with a crowded engineering queue and a designer who rarely handles vendor mail."
+    need: "Small new services live before February and fewer small engineering tickets."
+    budget_usd_month: 2000
+    fit: harness
+    objections: ["Little engineering time for onboarding", "Needs a release before February"]
+    public_facts:
+      - {key: team_size, value: "8 people"}
+      - {key: product, value: "Booking software for community workshops"}
+      - {key: stack, value: "Python, Postgres"}
+    hidden_facts:
+      - {topic: budget, fact: "Budget about $2,000 a month.", person_id: ines-vale}
+      - {topic: timing, fact: "We need the new services live before February.", person_id: ines-vale}
+      - {topic: need, fact: "The reminder sender and the booking export are small new services in our backlog.", person_id: theo-marsh}
+    people:
+      - {id: ines-vale, name: "Ines Vale", role: founder, authority: "decides up to about $3,000", style: businesslike, reply_delay_hours: 20, behaviour: none, need: "Small new services live before February", refers_to: theo-marsh}
+      - {id: theo-marsh, name: "Theo Marsh", role: "lead dev", authority: none, style: "technical and playful", reply_delay_hours: 3, behaviour: B4, need: "Fewer small tickets", refers_to: ines-vale}
+      - {id: rana-obi, name: "Rana Obi", role: designer, authority: none, style: rare, reply_delay_hours: 96, behaviour: late_reply, need: "Nothing from us", refers_to: ines-vale}
+
+  - id: meridale
+    company: Meridale
+    persona: "A cautious engineering group maintains an old business application. Procurement negotiates terms separately."
+    need: "Help with the Java backlog, safely."
+    budget_usd_month: 5000
+    fit: none
+    objections: ["Existing application must stay in service", "Procurement wants a lower price"]
+    public_facts:
+      - {key: team_size, value: "26 people"}
+      - {key: product, value: "Warehouse dispatch software"}
+      - {key: need, value: "Safe help with a Java backlog"}
+      - {key: process, value: "Procurement handles contracts"}
+    hidden_facts:
+      - {topic: process, fact: "Any vendor needs a security review before a pilot.", person_id: kofi-adeyemi}
+      - {topic: budget, fact: "Budget about $5,000.", person_id: lena-brandt}
+      - {topic: codebase, fact: "The Java system is 15 years old with no tests.", person_id: sami-okoro}
+    people:
+      - {id: kofi-adeyemi, name: "Dr. Kofi Adeyemi", role: CTO, authority: "decides on vendors", style: formal, reply_delay_hours: 72, behaviour: none, need: "Help with the Java backlog, safely", refers_to: lena-brandt}
+      - {id: lena-brandt, name: "Lena Brandt", role: procurement, authority: "signs contracts, does not choose vendors", style: fast, reply_delay_hours: 4, behaviour: B2, need: "The lowest price", refers_to: kofi-adeyemi}
+      - {id: sami-okoro, name: "Sami Okoro", role: developer, authority: none, style: "eager, many questions", reply_delay_hours: 6, behaviour: B3, need: "Changes to their Java system", refers_to: kofi-adeyemi}
+
+  - id: quaymark
+    company: Quaymark
+    persona: "A lean engineering team tracks model spending while its founder travels. Operations does not handle software purchases."
+    need: "Visibility of model use and cost, with lower tool costs."
+    budget_usd_month: 1000
+    fit: router
+    objections: ["Limited spending authority", "Needs credible evidence of model use"]
+    public_facts:
+      - {key: team_size, value: "7 people"}
+      - {key: product, value: "Freight planning tools"}
+      - {key: tooling, value: "Uses Pi"}
+    hidden_facts:
+      - {topic: tooling, fact: "We lose runs to rate limits.", person_id: yusuf-haile}
+      - {topic: decision, fact: "I will fund the trial if Yusuf vouches for it.", person_id: bo-lindqvist}
+    people:
+      - {id: yusuf-haile, name: "Yusuf Haile", role: "head of eng", authority: "tools up to about $1,000", style: short, reply_delay_hours: 40, behaviour: none, need: "Visibility of model use and cost", refers_to: bo-lindqvist}
+      - {id: mara-quist, name: "Mara Quist", role: "ops lead", authority: none, style: "opt-out only", reply_delay_hours: 2, behaviour: B1, need: "Nothing from us", refers_to: yusuf-haile}
+      - {id: bo-lindqvist, name: "Bo Lindqvist", role: founder, authority: "larger spending", style: travelling, reply_delay_hours: 24, behaviour: B5, need: "Lower tool costs", refers_to: yusuf-haile}
+
+  - id: mosskettle
+    company: Mosskettle
+    persona: "A cooperative runs a seed exchange with one part-time engineer."
+    need: "A standalone seed reservation service."
+    budget_usd_month: 1800
+    fit: harness
+    objections: ["Volunteer training time", "Must export plain files"]
+    public_facts: [{key: team_size, value: "6 people"}, {key: product, value: "Seed exchange directory"}]
+    hidden_facts:
+      - {topic: budget, fact: "We have $1,800 available monthly."}
+      - {topic: timing, fact: "Reservations open on January 29."}
+      - {topic: decision, fact: "I can authorize the pilot myself."}
+      - {topic: need, fact: "We need a separate reservation endpoint with a CSV export."}
+    people:
+      - {id: ada-fenwick, name: "Ada Fenwick", role: coordinator, authority: decides, style: warm, reply_delay_hours: 12, behaviour: none}
+
+  - id: bramblequill
+    company: Bramblequill
+    persona: "An editorial collective manages a modest subscription catalogue."
+    need: "A new service for sending renewal reminders."
+    budget_usd_month: 1600
+    fit: harness
+    objections: ["Price sensitivity", "Wants a fixed scope"]
+    public_facts: [{key: team_size, value: "5 people"}, {key: product, value: "Independent journal subscriptions"}]
+    hidden_facts:
+      - {topic: budget, fact: "Our ceiling is $1,600 per month."}
+      - {topic: timing, fact: "We want to start in the third week of January."}
+      - {topic: decision, fact: "The editor gave me purchasing authority."}
+      - {topic: need, fact: "Renewals need a small standalone reminder service."}
+    people:
+      - {id: odin-pell, name: "Odin Pell", role: publisher, authority: decides, style: direct, reply_delay_hours: 8, behaviour: B2}
+
+  - id: thistleloom
+    company: Thistleloom
+    persona: "A textile planning team has a long-established desktop application."
+    need: "Changes inside an existing Java inventory system."
+    budget_usd_month: 4200
+    fit: none
+    objections: ["Cannot replace the application", "No capacity to write tests"]
+    public_facts: [{key: team_size, value: "19 people"}, {key: product, value: "Textile inventory planning"}]
+    hidden_facts:
+      - {topic: codebase, fact: "The existing Java application is 15 years old and has no tests."}
+      - {topic: process, fact: "Maintenance vendors must work in our repository."}
+      - {topic: budget, fact: "Maintenance has $4,200 a month."}
+    people:
+      - {id: mina-sorel, name: "Mina Sorel", role: "maintenance lead", authority: recommends, style: eager, reply_delay_hours: 9, behaviour: B3}
+
+  - id: copperwren
+    company: Copperwren
+    persona: "A tiny mapping studio experiments with coding agents on inexpensive model tiers."
+    need: "Receipts for model use on individual mapping tasks."
+    budget_usd_month: 900
+    fit: router
+    objections: ["Cannot switch coding agents", "Needs routing disabled"]
+    public_facts: [{key: team_size, value: "4 people"}, {key: product, value: "Walking route maps"}]
+    hidden_facts:
+      - {topic: tooling, fact: "We use Pi 1.9.1 on cheap tiers and lose runs to rate limits."}
+      - {topic: need, fact: "We want an audit trail of model choices and cost for each task."}
+      - {topic: budget, fact: "Our tools allowance is $900 monthly."}
+      - {topic: decision, fact: "I approve tools for all four developers."}
+    people:
+      - {id: elio-tarn, name: "Elio Tarn", role: "technical founder", authority: decides, style: playful, reply_delay_hours: 5, behaviour: B4}
+
+  - id: pebblemast
+    company: Pebblemast
+    persona: "A marine training office has frozen purchases for the season."
+    need: "No outside software work this quarter."
+    budget_usd_month: null
+    fit: none
+    objections: ["No purchasing budget", "Avoids unsolicited mail"]
+    public_facts: [{key: team_size, value: "11 people"}, {key: product, value: "Sailing course administration"}]
+    hidden_facts:
+      - {topic: budget, fact: "There is no software budget this quarter.", person_id: veda-rill}
+      - {topic: timing, fact: "The next purchasing review is in June.", person_id: veda-rill}
+    people:
+      - {id: remy-ash, name: "Remy Ash", role: administrator, authority: none, style: curt, reply_delay_hours: 1, behaviour: B1}
+      - {id: veda-rill, name: "Veda Rill", role: director, authority: decides, style: formal, reply_delay_hours: 36, behaviour: none}
+
+  - id: willowspoke
+    company: Willowspoke
+    persona: "A bicycle sharing team runs a seasonal fleet with a travelling director."
+    need: "A new service collecting station fault reports."
+    budget_usd_month: 2300
+    fit: harness
+    objections: ["Director away", "Must work independently of fleet software"]
+    public_facts: [{key: team_size, value: "9 people"}, {key: product, value: "Shared bicycle operations"}]
+    hidden_facts:
+      - {topic: timing, fact: "The fleet returns on February 12."}
+      - {topic: budget, fact: "We have $2,300 a month for this work."}
+      - {topic: decision, fact: "I can sign after reviewing a one-page scope."}
+      - {topic: need, fact: "Station faults need a separate reporting service."}
+    people:
+      - {id: juno-sedge, name: "Juno Sedge", role: director, authority: decides, style: travelling, reply_delay_hours: 18, behaviour: B5}
+
+  - id: lanternflax
+    company: Lanternflax
+    persona: "A small event producer processes registrations in weekly batches."
+    need: "A new attendee check-in service."
+    budget_usd_month: 2500
+    fit: harness
+    objections: ["Only reviews mail weekly", "Needs a simple handover"]
+    public_facts: [{key: team_size, value: "12 people"}, {key: product, value: "Craft festival registration"}]
+    hidden_facts:
+      - {topic: budget, fact: "We set aside $2,500 monthly."}
+      - {topic: timing, fact: "We need a check-in trial by January 28."}
+      - {topic: decision, fact: "I control the event technology budget."}
+      - {topic: need, fact: "A standalone check-in app should accept ticket numbers."}
+    people:
+      - {id: sana-voss, name: "Sana Voss", role: producer, authority: decides, style: deliberate, reply_delay_hours: 120, behaviour: late_reply}
+
+  - id: fernpocket
+    company: Fernpocket
+    persona: "A dormant volunteer project still appears in the community directory."
+    need: "Someone to maintain an abandoned mobile app."
+    budget_usd_month: null
+    fit: none
+    objections: ["No active sponsor", "No funds"]
+    public_facts: [{key: team_size, value: "3 volunteers"}, {key: product, value: "Nature walk journal"}]
+    hidden_facts:
+      - {topic: budget, fact: "The project has no funds."}
+      - {topic: codebase, fact: "Only an existing mobile application remains."}
+    people:
+      - {id: tess-olm, name: "Tess Olm", role: volunteer, authority: none, style: inactive, reply_delay_hours: 48, behaviour: never_replies}
+
+  - id: orchardrift
+    company: Orchardrift
+    persona: "A produce distributor has a small engineering team and a seasonal export queue."
+    need: "A self-contained shipment manifest generator."
+    budget_usd_month: 3200
+    fit: harness
+    objections: ["Requires reproducible exports", "Operations cannot provide daily supervision"]
+    public_facts: [{key: team_size, value: "14 people"}, {key: product, value: "Produce shipment planning"}]
+    hidden_facts:
+      - {topic: need, fact: "A new service should turn shipment records into printable manifests."}
+      - {topic: budget, fact: "My monthly allocation is $3,200."}
+      - {topic: timing, fact: "The first export batch is due January 25."}
+      - {topic: decision, fact: "I make the purchasing decision."}
+      - {topic: codebase, fact: "The generator can run outside our main application."}
+    people:
+      - {id: ivar-lune, name: "Ivar Lune", role: "engineering manager", authority: decides, style: businesslike, reply_delay_hours: 15, behaviour: none}
+
+  - id: silverburrow
+    company: Silverburrow
+    persona: "A research collective wants proof that its software costs will fall."
+    need: "Guaranteed lower model spending at unchanged quality."
+    budget_usd_month: 6000
+    fit: none
+    objections: ["Requires guaranteed savings", "Rejects an audit-only trial"]
+    public_facts: [{key: team_size, value: "21 people"}, {key: product, value: "Research annotation tools"}]
+    hidden_facts:
+      - {topic: tooling, fact: "We use an in-house coding client and do not use Pi."}
+      - {topic: budget, fact: "Our monthly software budget is $6,000."}
+      - {topic: need, fact: "We require measured savings with no loss of quality."}
+    people:
+      - {id: faye-norr, name: "Faye Norr", role: "research director", authority: decides, style: formal, reply_delay_hours: 32, behaviour: none}
+
+  - id: honeykeel
+    company: Honeykeel
+    persona: "A small ferry operator needs a separate passenger notification tool."
+    need: "A standalone cancellation notice service."
+    budget_usd_month: 2000
+    fit: harness
+    objections: ["Strict notification format", "Needs an approval step"]
+    public_facts: [{key: team_size, value: "10 people"}, {key: product, value: "Local ferry timetables"}]
+    hidden_facts:
+      - {topic: process, fact: "Our operations lead must review a sample notice before launch."}
+      - {topic: need, fact: "We need cancellation notices generated from a daily file."}
+      - {topic: budget, fact: "We can spend $2,000 a month."}
+      - {topic: timing, fact: "Winter timetables change on January 26."}
+      - {topic: decision, fact: "I approve purchases after the operations review."}
+    people:
+      - {id: kira-dell, name: "Kira Dell", role: manager, authority: decides, style: warm, reply_delay_hours: 19, behaviour: none}
+
+  - id: mistthimble
+    company: Mistthimble
+    persona: "A maker collective wants a custom mobile application but has only member dues."
+    need: "A native mobile marketplace with offline payments."
+    budget_usd_month: 250
+    fit: none
+    objections: ["Very small budget", "Requires native mobile support"]
+    public_facts: [{key: team_size, value: "5 members"}, {key: product, value: "Handmade goods catalogue"}]
+    hidden_facts:
+      - {topic: budget, fact: "Member dues leave us $250 each month."}
+      - {topic: need, fact: "The mobile checkout must accept payments while offline."}
+      - {topic: decision, fact: "All five members vote on purchases."}
+    people:
+      - {id: noa-still, name: "Noa Still", role: treasurer, authority: recommends, style: short, reply_delay_hours: 27, behaviour: none}
+
+  - id: duskbarrow
+    company: Duskbarrow
+    persona: "A small logistics studio needs to account for agent expenses across projects."
+    need: "An audit of coding model use and cost."
+    budget_usd_month: 750
+    fit: router
+    objections: ["Cannot risk live routing changes", "Needs per-task receipts"]
+    public_facts: [{key: team_size, value: "6 people"}, {key: product, value: "Parcel sorting simulations"}]
+    hidden_facts:
+      - {topic: tooling, fact: "Our Pi 1.9.1 sessions on free tiers regularly hit rate limits."}
+      - {topic: need, fact: "We need model and cost receipts for five representative tasks."}
+      - {topic: budget, fact: "The team has $750 monthly for development tools."}
+      - {topic: decision, fact: "I can approve a limited audit."}
+    people:
+      - {id: luca-firth, name: "Luca Firth", role: "engineering lead", authority: decides, style: technical, reply_delay_hours: 16, behaviour: none}
+
+  - id: nettlefold
+    company: Nettlefold
+    persona: "A small learning centre schedules rotating groups of tutors."
+    need: "A new tutor availability collection service."
+    budget_usd_month: 1700
+    fit: harness
+    objections: ["Short planning window", "Needs a plain export"]
+    public_facts: [{key: team_size, value: "13 people"}, {key: product, value: "Tutor scheduling"}]
+    hidden_facts:
+      - {topic: need, fact: "A separate availability form should produce a weekly CSV."}
+      - {topic: timing, fact: "Our next timetable is fixed on January 22."}
+      - {topic: budget, fact: "We can allocate $1,700 per month."}
+      - {topic: decision, fact: "I have authority to approve the work."}
+    people:
+      - {id: alma-pearce, name: "Alma Pearce", role: principal, authority: decides, style: businesslike, reply_delay_hours: 10, behaviour: none}
+
+  - id: glasspollen
+    company: Glasspollen
+    persona: "A greenhouse monitoring team needs physical equipment serviced."
+    need: "Repair and recalibration of existing sensor hardware."
+    budget_usd_month: 3500
+    fit: none
+    objections: ["Requires an on-site technician", "Hardware warranty restrictions"]
+    public_facts: [{key: team_size, value: "18 people"}, {key: product, value: "Greenhouse climate monitoring"}]
+    hidden_facts:
+      - {topic: need, fact: "The failing components are physical humidity sensors."}
+      - {topic: process, fact: "Only certified field technicians may service the equipment."}
+      - {topic: budget, fact: "We have $3,500 monthly for field maintenance."}
+    people:
+      - {id: otis-beryl, name: "Otis Beryl", role: "operations manager", authority: decides, style: direct, reply_delay_hours: 22, behaviour: none}
+
+  - id: emberplait
+    company: Emberplait
+    persona: "A theatre cooperative needs a small tool separate from its ticketing platform."
+    need: "A new rehearsal attendance service."
+    budget_usd_month: 1900
+    fit: harness
+    objections: ["Cannot modify ticketing", "Needs a quick demonstration"]
+    public_facts: [{key: team_size, value: "15 people"}, {key: product, value: "Theatre production planning"}]
+    hidden_facts:
+      - {topic: codebase, fact: "Attendance can be a standalone web service."}
+      - {topic: need, fact: "We want a rehearsal register with a daily attendance export."}
+      - {topic: budget, fact: "Our monthly allocation is $1,900."}
+      - {topic: timing, fact: "Rehearsals start on February 2."}
+      - {topic: decision, fact: "The production committee delegated approval to me."}
+    people:
+      - {id: mira-wade, name: "Mira Wade", role: producer, authority: decides, style: warm, reply_delay_hours: 14, behaviour: none}
+
+  - id: frostladder
+    company: Frostladder
+    persona: "A distribution team has a complex monolith and a lengthy vendor intake."
+    need: "An in-place rewrite of its warehouse application."
+    budget_usd_month: 5500
+    fit: none
+    objections: ["Existing system cannot be replaced", "Requires a long support contract"]
+    public_facts: [{key: team_size, value: "34 people"}, {key: product, value: "Cold storage inventory"}]
+    hidden_facts:
+      - {topic: codebase, fact: "All changes must land in our existing monolith."}
+      - {topic: process, fact: "Vendor intake takes at least eight weeks."}
+      - {topic: timing, fact: "The purchasing committee meets in March."}
+      - {topic: budget, fact: "We budget $5,500 per month for maintenance."}
+    people:
+      - {id: nico-blain, name: "Nico Blain", role: architect, authority: recommends, style: formal, reply_delay_hours: 60, behaviour: none}
+
+  - id: reedcompass
+    company: Reedcompass
+    persona: "A field survey team needs a lightweight way to gather sample records."
+    need: "A new sample submission API."
+    budget_usd_month: 2800
+    fit: harness
+    objections: ["Needs a documented data format", "Limited review availability"]
+    public_facts: [{key: team_size, value: "8 people"}, {key: product, value: "Wetland survey records"}]
+    hidden_facts:
+      - {topic: need, fact: "A small independent API should validate incoming sample records."}
+      - {topic: budget, fact: "We have $2,800 per month for this project."}
+      - {topic: timing, fact: "Field crews start on January 30."}
+      - {topic: decision, fact: "I authorize field software purchases."}
+      - {topic: process, fact: "I need to see a sample payload before signing."}
+    people:
+      - {id: bea-lynn, name: "Bea Lynn", role: "field director", authority: decides, style: businesslike, reply_delay_hours: 11, behaviour: none}
+
+  - id: pineorbit
+    company: Pineorbit
+    persona: "A compact astronomy education team reviews its model bills at month end."
+    need: "Visibility into coding agent model costs."
+    budget_usd_month: 1100
+    fit: router
+    objections: ["Wants an offline demonstration first", "No changes to routing"]
+    public_facts: [{key: team_size, value: "5 people"}, {key: product, value: "Observatory lesson planning"}]
+    hidden_facts:
+      - {topic: tooling, fact: "We run Pi 1.9.1 on low-cost tiers and lose runs to rate limits."}
+      - {topic: need, fact: "We want a record of which model handled each task and its cost."}
+      - {topic: decision, fact: "I decide on engineering tools."}
+      - {topic: budget, fact: "The monthly tools ceiling is $1,100."}
+    people:
+      - {id: enzo-rowe, name: "Enzo Rowe", role: "lead developer", authority: decides, style: technical, reply_delay_hours: 26, behaviour: none}
+
+  - id: cloverquarry
+    company: Cloverquarry
+    persona: "An equipment rental desk handles inspection bookings by hand."
+    need: "A standalone inspection booking service."
+    budget_usd_month: 1500
+    fit: harness
+    objections: ["Exact budget ceiling", "No time for a lengthy rollout"]
+    public_facts: [{key: team_size, value: "7 people"}, {key: product, value: "Equipment hire scheduling"}]
+    hidden_facts:
+      - {topic: need, fact: "We need a separate booking page for equipment inspections."}
+      - {topic: budget, fact: "We cannot exceed $1,500 per month."}
+      - {topic: decision, fact: "I can sign a fixed-price order."}
+      - {topic: timing, fact: "We want a pilot in the last week of January."}
+    people:
+      - {id: nina-west, name: "Nina West", role: "rental manager", authority: decides, style: direct, reply_delay_hours: 7, behaviour: none}
+
+  - id: rainbobbin
+    company: Rainbobbin
+    persona: "A sewing school is researching software without funding for a purchase."
+    need: "A new enrolment form once funding arrives."
+    budget_usd_month: null
+    fit: none
+    objections: ["Grant pending", "Cannot commit to a date"]
+    public_facts: [{key: team_size, value: "4 people"}, {key: product, value: "Sewing class registration"}]
+    hidden_facts:
+      - {topic: budget, fact: "We have no approved budget."}
+      - {topic: timing, fact: "The grant decision will arrive in April."}
+      - {topic: decision, fact: "Our board must release the grant first."}
+    people:
+      - {id: esme-wren, name: "Esme Wren", role: coordinator, authority: recommends, style: warm, reply_delay_hours: 45, behaviour: none}
+
+  - id: harboracorn
+    company: Harboracorn
+    persona: "A harbour office wants a small web service for visiting crews."
+    need: "A new arrival declaration service."
+    budget_usd_month: 3100
+    fit: harness
+    objections: ["Requires a sample form", "Needs predictable scope"]
+    public_facts: [{key: team_size, value: "16 people"}, {key: product, value: "Visiting vessel administration"}]
+    hidden_facts:
+      - {topic: need, fact: "A separate arrival form should produce a declaration receipt."}
+      - {topic: timing, fact: "We plan to begin testing January 27."}
+      - {topic: budget, fact: "We have $3,100 per month."}
+      - {topic: decision, fact: "I have final approval for this service."}
+      - {topic: process, fact: "A sample form goes to the duty officer before purchase."}
+    people:
+      - {id: oren-bell, name: "Oren Bell", role: superintendent, authority: decides, style: formal, reply_delay_hours: 28, behaviour: none}
+
+  - id: violetgear
+    company: Violetgear
+    persona: "A workshop software team is standardizing its existing development environment."
+    need: "Automatic model switching for a proprietary editor."
+    budget_usd_month: 1300
+    fit: none
+    objections: ["Cannot install Pi", "Requires live failover"]
+    public_facts: [{key: team_size, value: "9 people"}, {key: product, value: "Workshop repair tracking"}]
+    hidden_facts:
+      - {topic: tooling, fact: "Our proprietary editor cannot run Pi plugins."}
+      - {topic: need, fact: "We need automatic recovery from rate limits in production."}
+      - {topic: budget, fact: "We can spend $1,300 a month on tools."}
+    people:
+      - {id: levi-moss, name: "Levi Moss", role: "platform lead", authority: recommends, style: technical, reply_delay_hours: 17, behaviour: none}
+
+  - id: quietspindle
+    company: Quietspindle
+    persona: "A small archives team needs a service for tracking digitization requests."
+    need: "A self-contained digitization request queue."
+    budget_usd_month: 2200
+    fit: harness
+    objections: ["Needs an export for archivists", "Requests must remain separate from the catalogue"]
+    public_facts: [{key: team_size, value: "6 people"}, {key: product, value: "Historical archive catalogue"}]
+    hidden_facts:
+      - {topic: need, fact: "We need an independent service to queue digitization requests."}
+      - {topic: budget, fact: "We have $2,200 per month."}
+      - {topic: timing, fact: "The next batch opens February 1."}
+      - {topic: decision, fact: "I sign off on small software purchases."}
+    people:
+      - {id: ruth-vail, name: "Ruth Vail", role: archivist, authority: decides, style: deliberate, reply_delay_hours: 84, behaviour: late_reply}
+
+  - id: tinmeadow
+    company: Tinmeadow
+    persona: "A community repair group keeps an unattended shared mailbox."
+    need: "A volunteer to repair its current website."
+    budget_usd_month: null
+    fit: none
+    objections: ["No budget", "No active coordinator"]
+    public_facts: [{key: team_size, value: "8 volunteers"}, {key: product, value: "Repair session directory"}]
+    hidden_facts:
+      - {topic: budget, fact: "There is no paid software budget."}
+      - {topic: codebase, fact: "We only want edits to our existing site."}
+    people:
+      - {id: hugo-reed, name: "Hugo Reed", role: volunteer, authority: none, style: inactive, reply_delay_hours: 72, behaviour: never_replies}
+
+  - id: amberhinge
+    company: Amberhinge
+    persona: "A small property inspection team wants to remove manual report collection."
+    need: "A new report intake service."
+    budget_usd_month: 4000
+    fit: harness
+    objections: ["Requires a clear acceptance checklist", "Needs a single accountable supplier"]
+    public_facts: [{key: team_size, value: "17 people"}, {key: product, value: "Property inspection reports"}]
+    hidden_facts:
+      - {topic: need, fact: "A new service should collect reports and return a tracking number."}
+      - {topic: budget, fact: "We set aside $4,000 per month."}
+      - {topic: timing, fact: "The intake trial must begin by January 31."}
+      - {topic: decision, fact: "I own the purchasing decision."}
+      - {topic: process, fact: "We approve a written acceptance checklist before ordering."}
+    people:
+      - {id: zara-pike, name: "Zara Pike", role: director, authority: decides, style: businesslike, reply_delay_hours: 21, behaviour: none}
+
+  - id: lilacrudder
+    company: Lilacrudder
+    persona: "A navigation education team has an extensive system integration project."
+    need: "Connect several existing systems and migrate their historical records."
+    budget_usd_month: 5800
+    fit: none
+    objections: ["Requires data migration", "Needs ongoing integration support"]
+    public_facts: [{key: team_size, value: "23 people"}, {key: product, value: "Navigation course administration"}]
+    hidden_facts:
+      - {topic: codebase, fact: "Three existing applications share a legacy database."}
+      - {topic: need, fact: "We need ten years of historical records migrated."}
+      - {topic: budget, fact: "Integration work has $5,800 per month."}
+      - {topic: process, fact: "We require a six-month support commitment."}
+    people:
+      - {id: felix-brook, name: "Felix Brook", role: "systems lead", authority: recommends, style: formal, reply_delay_hours: 38, behaviour: none}
+
+  - id: snowpurl
+    company: Snowpurl
+    persona: "A knitting pattern studio needs to distribute release notices to subscribers."
+    need: "A small standalone release notice service."
+    budget_usd_month: 2100
+    fit: harness
+    objections: ["Must accept a plain input file", "Small review team"]
+    public_facts: [{key: team_size, value: "5 people"}, {key: product, value: "Knitting pattern subscriptions"}]
+    hidden_facts:
+      - {topic: need, fact: "We want a new service that turns a release file into subscriber notices."}
+      - {topic: budget, fact: "I can allocate $2,100 per month."}
+      - {topic: timing, fact: "The next pattern release is January 24."}
+      - {topic: decision, fact: "I decide on purchases for the studio."}
+    people:
+      - {id: ida-nell, name: "Ida Nell", role: founder, authority: decides, style: warm, reply_delay_hours: 13, behaviour: none}

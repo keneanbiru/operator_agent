@@ -125,6 +125,7 @@ def test_required_artifacts_exist_and_are_committed():
 # Files that a milestone has turned into real, checkable content (no longer skeletons). Each must PROVE it: it is
 # regenerated from its source and compared byte for byte, so it cannot pretend either.
 GENERATED = {"RULES.md": ["tools/gen_rules.py", "--check"]}       # M2: generated from registries/rules.yaml
+GENERATED["OFFER.md"] = ["tools/gen_offer.py", "--check"]
 
 
 def test_skeletons_do_not_pretend_to_be_results():

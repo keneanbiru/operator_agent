@@ -1,0 +1,19 @@
+id: conversation@v1
+version: 1
+model: null
+templates:
+  subject: "Your inquiry"
+  owner_subject: "Prospect inquiry for your review"
+  opt_out: "The person requested no further contact."
+  discount: "We cannot offer a discount without the owner's approval. The listed price stands."
+  discount_handoff: "A prospect requested a price concession. Please decide how to respond."
+  price: "The listed price is {amount} per {unit}."
+  price_handoff: "The current product listing does not identify a single applicable price. Please review the inquiry."
+  limitation: "{limitation}"
+  hours_held: "Call hours are unset. Ask the owner for permitted days, hours and timezone before proposing a booking."
+  qualification: |-
+    Thank you for your interest.
+
+    What do you need built? What budget have you set aside? When do you need it, and who makes the final decision?
+  unclear: "A prospect inquiry needs your judgment. Please review the original message and decide how to respond."
+  ask_date: "Which date did you have in mind for the call?"

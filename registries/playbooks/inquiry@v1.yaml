@@ -1,0 +1,10 @@
+id: inquiry@v1
+version: 1
+model: null
+templates:
+  subject: "Business rule clarification"
+  question: "{question} Please answer in your own words."
+  clarify: "Please clarify the following parts of your answer: {parts}. Please answer in your own words."
+  contradiction: "The answers referenced by {refs} conflict. Please decide which rule should apply. No conflicting value has been applied."
+  asked: "Ask an authorized person the registered owner question."
+  closed: "The question does not need another request."
