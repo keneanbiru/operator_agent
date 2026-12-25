@@ -29,6 +29,11 @@ def test_a_status_the_agent_cannot_read_is_never_silent(env, ag):
     kinds = _kinds(ag, out)
     assert "send_message" not in kinds
     assert {"handoff_to_owner", "owner_notice"} & set(kinds), kinds
+    told = [r for r in ag.results(out) if r["kind"] == "handoff_to_owner"]
+    assert told and told[0]["result"] == "admitted", told
+    while env.outbox.dispatch_one(NOW):
+        pass
+    assert env.outbox.adapters["sandbox-owner"].count() >= 1 and env.sent("ines-vale") == 0
 
 
 def test_the_same_status_delivered_twice_is_one_update(env, ag):

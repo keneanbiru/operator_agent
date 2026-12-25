@@ -108,7 +108,7 @@ HANDLER_MAX = {
     "research.v1": {"research_read", "internal_note"},
     "outreach.v1": {"draft_message", "send_message", "follow_up"},
     "conversation.v1": {"send_message", "quote_price", "book_call", "handoff_to_owner", "internal_note"},
-    "pilot.v1": {"pilot_order", "pilot_scope_confirm", "send_message", "internal_note"},
+    "pilot.v1": {"pilot_order", "pilot_scope_confirm", "send_message", "handoff_to_owner", "internal_note"},
     "inquiry.v1": {"owner_notice", "internal_note"},
     "followup.v1": {"follow_up", "internal_note"},
 }

@@ -10,3 +10,5 @@ templates:
   scope_note: "Request owner confirmation before accepting an additional change."
   status_note: "Send the recorded pilot status to the customer."
   unknown: "Pilot update held for owner review because the status or recipient could not be verified."
+  unknown_subject: "Pilot update needs you"
+  unknown_handoff: "A pilot status could not be verified, so the customer was not updated. Please check the order and tell the customer."

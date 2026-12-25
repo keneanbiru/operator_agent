@@ -4,7 +4,7 @@ version: 1
 role: pilot
 handler: pilot.v1
 instructions: "Coordinates approved pilot orders through the product's delivery channel, tracks status, keeps the customer informed and sends a third change to the owner."
-allowed_kinds: [pilot_order, pilot_scope_confirm, send_message, internal_note]
+allowed_kinds: [pilot_order, pilot_scope_confirm, send_message, handoff_to_owner, internal_note]
 reads: [memory:prospect, memory:system, registry:products]
 writes: [memory:system]
 model: null                     # deterministic handler (decision: deterministic code first; M4 measures model roles)

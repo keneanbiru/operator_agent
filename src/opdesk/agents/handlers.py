@@ -403,8 +403,14 @@ def pilot(ctx):
         ))
         out.notes.append(book["status_note"])
     else:
+        # every-update-twice (eval, 26 Dec): an unreadable status used to end here as an internal note only, so neither
+        # the customer nor the owner heard anything. The customer still gets no guess; the owner is told.
         out.proposals.append(ctx.proposal(
             "internal_note", {"body": book["unknown"]}, refs=refs,
+        ))
+        out.proposals.append(ctx.proposal(
+            "handoff_to_owner", _message("owner", book["unknown_subject"], book["unknown_handoff"]),
+            product_id=pid, pilot=metadata, refs=refs,
         ))
         out.notes.append(book["unknown"])
     return out

@@ -127,6 +127,9 @@ def test_required_artifacts_exist_and_are_committed():
 GENERATED = {"RULES.md": ["tools/gen_rules.py", "--check"]}       # M2: generated from registries/rules.yaml
 GENERATED["OFFER.md"] = ["tools/gen_offer.py", "--check"]
 GENERATED["CONTEXT.md"] = GENERATED["CLAIMS.md"] = ["tools/gen_m4.py", "--check"]
+# M6: hand-written documents prove themselves differently: every path and test they cite exists and they keep their
+# page limit (tools/doc_check.py); their factual lines cite evidence files that the checks above and in tests/m6 test.
+WRITTEN = {"ARCHITECTURE.md", "AUTONOMY.md", "FAILURES.md"}
 
 
 def test_skeletons_do_not_pretend_to_be_results():
@@ -135,6 +138,10 @@ def test_skeletons_do_not_pretend_to_be_results():
         if f in GENERATED:
             r = subprocess.run([sys.executable, "-I", *GENERATED[f]], cwd=ROOT, capture_output=True, text=True)
             assert r.returncode == 0, f"{f} is not exactly what its generator produces: {r.stdout}{r.stderr}"
+            assert "skeleton only" not in text.lower(), f
+        elif f in WRITTEN:
+            r = subprocess.run([sys.executable, "-I", "tools/doc_check.py", f], cwd=ROOT, capture_output=True, text=True)
+            assert r.returncode == 0, f"{f}: {r.stdout}{r.stderr}"
             assert "skeleton only" not in text.lower(), f
         else:
             assert "skeleton only" in text.lower(), f
