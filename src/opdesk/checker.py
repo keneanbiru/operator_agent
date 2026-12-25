@@ -62,7 +62,7 @@ VALIDATION = "\nValidation failed. Return only a complete JSON object matching t
 
 def retry_request(client, error):
     """Only the free provider supports adaptive retries. Never mutate a shared client."""
-    if not isinstance(client, OpenRouterFree):
+    if not is_free_route(client):
         return None
     if isinstance(error, Truncated):
         if client.max_tokens >= 8000:
@@ -81,22 +81,28 @@ class UnexpectedCharge(ClientError):
         self.usage = usage
 
 
-class OpenRouterFree:
-    """Only ':free' model ids: a verified $0 route on OpenRouter (cost class 'free')."""
-    url = "https://openrouter.ai/api/v1/chat/completions"
+class FreeRoute:
+    """A $0 model route (cost class 'free'). A subclass names its endpoint, its key's environment variable and which
+    model ids are free on it; any other id is refused at construction. An answer that reports any cost is refused
+    (UnexpectedCharge), whatever the route."""
+    url = key_env = provider = None
 
     def __init__(self, model, timeout_s=60.0, max_tokens=4000):
-        if not model.endswith(":free"):
-            raise ValueError("OpenRouterFree takes ':free' model ids only")
+        if not self.free_model(model):
+            raise ValueError(f"{type(self).__name__} takes only its verified free model ids")
         # reasoning models spend output tokens on thinking first; 400 and 1500 were cut off (bench 25 Dec)
         self.model, self.timeout_s, self.cost_class, self.max_tokens = model, timeout_s, "free", max_tokens
-        self.name = f"openrouter/{model}"
+        self.name = f"{self.provider}/{model}"
+
+    @staticmethod
+    def free_model(model):
+        return False
 
     def ask(self, prompt):
         import httpx
-        key = os.environ.get("OPENROUTER_API_KEY")
+        key = os.environ.get(self.key_env)
         if not key:
-            raise ClientError("OPENROUTER_API_KEY not set")
+            raise ClientError(f"{self.key_env} not set")
         try:
             r = httpx.post(self.url, timeout=self.timeout_s, headers={"Authorization": f"Bearer {key}"},
                            json={"model": self.model, "temperature": 0, "max_tokens": self.max_tokens,
@@ -119,6 +125,69 @@ class OpenRouterFree:
         if not isinstance(text, str) or not text.strip():
             raise Malformed("empty answer")
         return Answer(text, self.name, "free", 0.0, usage)
+
+
+class OpenRouterFree(FreeRoute):
+    """Only ':free' model ids: a verified $0 route on OpenRouter."""
+    url, key_env, provider = "https://openrouter.ai/api/v1/chat/completions", "OPENROUTER_API_KEY", "openrouter"
+    price_source = "OpenRouter ':free' route ($0, verified by model id)"
+
+    @staticmethod
+    def free_model(model):
+        return model.endswith(":free")
+
+
+class NvidiaFree(FreeRoute):
+    """NVIDIA's own API: the user confirmed on 25 Dec 2026 that the NVIDIA key is free. Only the model id measured that
+    day (OI-31: 88 of 88 answered, median 8.3 s, while the OpenRouter free route answered 0 of 88 with HTTP 429)."""
+    url, key_env, provider = "https://integrate.api.nvidia.com/v1/chat/completions", "NVIDIA_API_KEY", "nvidia"
+    price_source = "NVIDIA API, free key (user, 25 Dec 2026); any reported cost is refused"
+    FREE_MODELS = ("nvidia/nemotron-3.5-super-vl-120b-a12b",)
+
+    @classmethod
+    def free_model(cls, model):
+        return model in cls.FREE_MODELS
+
+
+class FreeRoutes:
+    """Free routes in order. The next route is tried only when a route is UNAVAILABLE (a ClientError other than
+    Malformed, Truncated or UnexpectedCharge: HTTP 429, timeouts, network). A malformed or cut-off answer goes back to
+    the caller's own retry rule; an unexpected charge stops at once. answer.model names the route that answered."""
+    cost_class = "free"
+
+    def __init__(self, routes):
+        if not routes or not all(isinstance(r, FreeRoute) for r in routes):
+            raise ValueError("FreeRoutes takes free routes only")
+        self.routes = list(routes)
+        self.name = "+".join(r.name for r in self.routes)
+        self.price_source = "; ".join(r.price_source for r in self.routes)
+
+    @property
+    def max_tokens(self):
+        return max(r.max_tokens for r in self.routes)
+
+    @max_tokens.setter
+    def max_tokens(self, value):
+        for r in self.routes:
+            r.max_tokens = value
+
+    def __copy__(self):
+        return FreeRoutes([copy.copy(r) for r in self.routes])        # retry_request never mutates a shared client
+
+    def ask(self, prompt):
+        error = None
+        for route in self.routes:
+            try:
+                return route.ask(prompt)
+            except (Malformed, Truncated, UnexpectedCharge):
+                raise
+            except ClientError as e:
+                error = e
+        raise error
+
+
+def is_free_route(client):
+    return isinstance(client, (FreeRoute, FreeRoutes))
 
 
 class CodexCLI:
@@ -145,7 +214,8 @@ def default_clients():
     """Benchmarked 25 Dec 2026 (evidence/m2/checker-bench-*.json): Codex 12/14 correct, 0 missed, 2 uncertain;
     Nemotron 3.5 Super VL (free) 11/14 correct, 0 missed, 3 cut off; Gemma 4 31B and GLM 5.3 (free) rate-limited
     upstream on every call. Codex (subscription) first, Nemotron (free) as fallback; all failures hold."""
-    return [CodexCLI(), OpenRouterFree("nvidia/nemotron-3.5-super-vl:free")]
+    # M7 (OI-31): the same Nemotron model on NVIDIA's own free API before the rate-limited OpenRouter free route
+    return [CodexCLI(), NvidiaFree(NvidiaFree.FREE_MODELS[0]), OpenRouterFree("nvidia/nemotron-3.5-super-vl:free")]
 
 
 class _Dup(ValueError):
@@ -257,6 +327,8 @@ def check(c, reg, p, clients, *, agent="checker", virtual_day=None):
 
 
 def _price_source(cl):
+    if cl.cost_class == "free" and getattr(cl, "price_source", None):
+        return cl.price_source
     return {"free": "OpenRouter ':free' route ($0, verified by model id)", "subscription":
             "existing Codex subscription allowance (no per-call charge)"}.get(cl.cost_class, "unverified")
 

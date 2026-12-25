@@ -52,7 +52,7 @@ def test_replay(env, ag, monkeypatch, role, case, repair):
     ok = repair and retry
     assert result == dict(checker="pass" if ok else "uncertain",conversation="interest" if ok else "price_question",
                           inquiry=(20,[]) if ok else None)[role]
-    assert env.c.execute("SELECT count(*) FROM budget_reservations WHERE model LIKE 'openrouter/%' AND state='settled'").fetchone()[0] == len(calls)
+    assert env.c.execute("SELECT count(*) FROM budget_reservations WHERE model LIKE '%openrouter/%' AND state='settled'").fetchone()[0] == len(calls)
 
 
 def outcomes(env):

@@ -125,3 +125,16 @@ def test_server_in_discovery_mode_discovers_and_records_events_without_writes(tm
         assert TOKEN not in target.read_text()
     finally:
         p.kill()
+
+
+def test_discovery_refuses_a_write_tool_even_if_the_plan_lists_one(env, world, monkeypatch):
+    """Second guard: if the planner ever listed a write tool, the call itself is refused and never reaches the world."""
+    from opdesk import discovery
+    for (r,) in env.c.execute("SELECT run_id FROM sessions WHERE state='open'").fetchall():
+        env.c.execute("UPDATE sessions SET state='closed' WHERE run_id=?", (r,))
+    env.c.commit()
+    run = _session(env, world.url)
+    monkeypatch.setattr(discovery, "plan_calls", lambda tools, listed=None: [("crm_create_quote", {})])
+    with pytest.raises(PermissionError):
+        discovery.run(env.op, run)
+    assert "crm_create_quote" not in [n for n, _ in world.calls]

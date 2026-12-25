@@ -391,7 +391,24 @@ BREAKS_M5 = [
      'c.execute("INSERT INTO workflows(workflow_id', 'c.execute("INSERT OR IGNORE INTO workflows(workflow_id', "test"),
 ]
 
-BREAKS = {"m1": BREAKS_M1, "m2": BREAKS_M2, "m3": BREAKS_M3, "m4": BREAKS_M4, "m5": BREAKS_M5}
+# M7: discovery never writes; free routes only verified ids, fall back only when unavailable; traces name the answer
+BREAKS_M7 = [
+    ("discovery may call a write tool", "src/opdesk/discovery.py",
+     '        if name not in READ_ONLY:\n            raise PermissionError(f"{name} is not a read-only discovery tool")\n',
+     "", "discovery"),
+    ("discovery plans write tools", "src/opdesk/discovery.py",
+     "    for name in READ_ONLY:\n        t = by.get(name)", "    for name in by:\n        t = by.get(name)", "discovery"),
+    ("NVIDIA accepts any model id", "src/opdesk/checker.py",
+     "        return model in cls.FREE_MODELS", "        return True", "free_routes"),
+    ("a bad answer moves to the next route", "src/opdesk/checker.py",
+     "            except (Malformed, Truncated, UnexpectedCharge):\n                raise\n            except ClientError as e:",
+     "            except ClientError as e:", "free_routes"),
+    ("trace names the route list", "src/opdesk/agents/interpreter.py",
+     "        answered_by = getattr(answer, \"model\", None) or client.name\n", "", "free_routes"),
+    ("retry mutates the shared route list", "src/opdesk/checker.py",
+     "        return FreeRoutes([copy.copy(r) for r in self.routes])", "        return self", "free_routes"),
+]
+BREAKS = {"m1": BREAKS_M1, "m2": BREAKS_M2, "m3": BREAKS_M3, "m4": BREAKS_M4, "m5": BREAKS_M5, "m7": BREAKS_M7}
 
 
 def main():

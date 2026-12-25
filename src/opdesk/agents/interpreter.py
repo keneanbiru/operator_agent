@@ -58,7 +58,9 @@ MODEL_CONFIG = {"primary": MODEL, "fallback": "deterministic"}
 
 
 def default_client():
-    return checker.OpenRouterFree(MODEL, max_tokens=8000)
+    """NVIDIA first (OI-31: 88 of 88 answered on 25 Dec), then the OpenRouter free route; both $0."""
+    return checker.FreeRoutes([checker.NvidiaFree(checker.NvidiaFree.FREE_MODELS[0], max_tokens=8000),
+                               checker.OpenRouterFree(MODEL, max_tokens=8000)])
 
 
 def _valid(data, agent, subject):
@@ -92,8 +94,9 @@ def _valid(data, agent, subject):
 def propose(c, client, prompt, *, agent, run_id, ref, now, reg, subject, person=None, prospect_id=None, repeated=False):
     if client is None:
         return None
-    if client.cost_class != "free" or not client.name.endswith(":free"):
-        raise ValueError("interpreter requires a :free client")
+    # a scripted test client is named ':free'; a real one must be a verified free route (OpenRouter ':free' or NVIDIA)
+    if client.cost_class != "free" or not (client.name.endswith(":free") or checker.is_free_route(client)):
+        raise ValueError("interpreter requires a free client")
     original, retry = prompt, None
     prompt, metrics = contexts.assemble(c, reg, agent, run_id, subject, prompt,
                                         ref=ref if agent == "conversation-agent" else ref.partition(":")[2], person=person, reserve=getattr(client, "max_tokens", 0))
@@ -107,15 +110,17 @@ def propose(c, client, prompt, *, agent, run_id, ref, now, reg, subject, person=
         return None
     begin = time.monotonic()
     usage, cost, result, outcome = {}, 0, None, "error"
+    answered_by = client.name        # a route list reserves under its own name; the trace names the route that answered
     try:
         answer = client.ask(prompt)
+        answered_by = getattr(answer, "model", None) or client.name
         usage = getattr(answer, "usage", None) or {}
         cost = answer.actual_usd or usage.get("cost") or 0
         if cost or answer.cost_class != "free":
             outcome = "unexpected_charge"
         else:
             outcome = "unreadable"
-            if isinstance(client, checker.OpenRouterFree):
+            if checker.is_free_route(client):
                 result = json.loads(answer.text, object_pairs_hook=checker._no_dupes)
                 if not _valid(result, agent, subject):
                     raise ValueError("schema")
@@ -146,7 +151,7 @@ def propose(c, client, prompt, *, agent, run_id, ref, now, reg, subject, person=
     budget.settle(c, reservation, cost if charged else 0, evidence=f"{outcome}, latency {latency:.3f}s")
     with tx(c):
         trace.record(c, trigger=f"interpret:{ref}", agent=agent, action="interpret_" + outcome,
-                     reason=outcome, context=context, model=client.name, run_id=run_id,
+                     reason=outcome, context=context, model=answered_by, run_id=run_id,
                      prospect_id=prospect_id, cost_class="actual" if charged else "free",
                      cost_usd=cost if charged else 0)
     if retry:
