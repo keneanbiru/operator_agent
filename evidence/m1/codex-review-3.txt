@@ -1,0 +1,181 @@
+codex
+## 1. Previous findings
+
+The original descriptions of H8 and M6 are absent, and neither is identified in the source comments. I cannot reliably assign those two verdicts without guessing. The remaining verdicts are based on the supplied descriptions and identifiable review references.
+
+| ID | Verdict | Evidence |
+|---|---|---|
+| H5 | **FIXED** | `service.py:297–317` isolates trace failures with a savepoint. `trace.py:38–51` redacts credential-shaped fields. Emergency-stop idempotency remains a separate issue below. |
+| H6 | **PARTLY FIXED** | `jobs.py:76–100` generates fresh claim tokens and rejects expired renewals. However, `jobs.py:106–116,152–154` permits expired holders to finish, release or requeue before another worker reclaims. |
+| H7 | **PARTLY FIXED** | `workflow.py:66–75,106–111,125–133,152–161` fences application writes. Renewal and registry updates still accept expired tokens (`234–251`), and checkpoint writes remain unfenced (`14,60–63`). |
+| H8 | **UNVERIFIABLE** | Original finding unspecified. |
+| H10 | **PARTLY FIXED** | `redact.py:11–32` covers nested keys and known credential shapes. Raw identifiers and expiry values still reach storage (`service.py:194–198,223,295`), and exception tracebacks bypass redaction (`server.py:189`, `relay.py:184`). |
+| M2 | **PARTLY FIXED** | `relay.py:73–74,107–111` separates execution capacity. Shared SQLite contention and transport timeouts still defeat deadline guarantees. |
+| M4 | **FIXED** | `workflow.py:15–17,103–111,123–135,151–161` explicitly distinguishes repeated execution from logical effects and deduplicates the latter with stable keys. |
+| M6 | **UNVERIFIABLE** | Original finding unspecified. |
+| M7 | **FIXED** | `service.py:120–127,158–160` replays known starts before secondary validation and rechecks under the admission transaction. |
+| N1 | **FIXED** | `db.py:76–84,101–108` adds a separate migration and checks/applies each version under the same write transaction. Historical SQL immutability cannot be independently confirmed from this snapshot. |
+| N2 | **FIXED** | `workflow.py:94–99,118–119,145–146,194–201,217` binds a fresh acquisition token to each invocation's configuration. |
+| N3 | **FIXED** | `workflow.py:73–75,295–300` raises `LockLost` and requeues instead of returning a terminal cancellation from the node. |
+| N4 | **PARTLY FIXED** | `relay.py:124–139,179–185` avoids acknowledging transient tool failures and persists write replies before acknowledgment. Read replies remain unprotected, and pending-reply recovery is incomplete (`144–164`). |
+| N5 | **FIXED** | `relay.py:74,97–111` removes tool execution from pollers and reserves read threads. This fixes the specified starvation mechanism. |
+| N6 | **FIXED** | `service.py:52–64,93` sanitizes surrogate-containing keys and values before hashing or SQLite binding. The lossy conversion creates a separate identity bug below. |
+| N7 | **PARTLY FIXED** | `service.py:146–153` cleans up ordinary failed admissions. A crash between file creation and commit leaves an orphan. `paths.py:79–90` also lacks temporary-file cleanup on failure. |
+| N8 | **FIXED** | `service.py:319–334,359–364` shares cancellation logic. `workflow.py:183–185,312–318` rejects new registrations and decisions for closed sessions. |
+| N9 | **FIXED** | `jobs.py:79–82,149–154` excludes backed-off jobs from selection and refunds contention attempts. |
+| N10 | **FIXED** | `relay.py:48–58` restricts health envelopes to `describe` and uses only top-level dispatch fields. |
+
+## 2. New high and medium findings
+
+### H11 — Emergency stop violates first-answer semantics and can stop a successor run
+
+`service.py:273–279,284–288,301–305`
+
+If `_stop` fails during optional bookkeeping, the emergency transaction stops run A and returns success without recording its claim. Run B subsequently opens. A retry with A's original `stop_id` now stops B.
+
+An exception after the normal commit can also enter the fallback and return a different `open_actions` count from the stored answer.
+
+**Fix:** Make claim replay, cancellation and first-answer persistence the minimal transaction. Isolate optional bookkeeping with savepoints. Never enter an unconditional cancellation fallback after a potentially successful commit.
+
+### H12 — Relay redelivery can execute a previously rejected request
+
+`relay.py:124–139,157–163,181–182`; `service.py:179–182`
+
+Run A is open. A start for B receives `session_held`, which is persisted under its message ID. Acknowledgment fails. A closes before redelivery. The relay calls `answer()` again, opening B. `INSERT OR IGNORE` retains the old rejection while `reply()` sends the new success. Restart recovery may subsequently send the rejection.
+
+The stored reply is currently an outbox record without an enforced replay boundary.
+
+**Fix:** Look up and replay existing message answers before execution. Serialize concurrent processing of the same message ID and always transmit the authoritative stored answer.
+
+### H13 — Stop can exceed 15 seconds through cumulative lock waits
+
+`db.py:87–93,116`; `server.py:109–112,161–166`; `service.py:273–279,284`
+
+A signed stop can spend nine seconds acquiring the webhook-recording lock, then another nine acquiring the stop transaction. The emergency path permits another independent ten-second wait. Failure in `first_time()` occurs outside the RPC exception handler and can prevent stop dispatch entirely.
+
+Relay calls additionally use a 40-second timeout with a 20-second retry setting (`relay.py:72,135–146`).
+
+**Fix:** Establish one monotonic end-to-end deadline, budget all database and transport operations against it, and eliminate the separate prerequisite webhook write for stop.
+
+### H14 — Lossy normalization aliases distinct idempotency keys
+
+`service.py:52–64,93,120,210,272`
+
+Python's UTF-8 encoding with `"replace"` converts a lone surrogate to literal `?`. Thus event IDs `"\ud800"` and `"?"` become identical. The second event receives the first event's answer and is never queued. The same collision affects run and stop identities. A stop can replay an unrelated historical answer while leaving the current run open.
+
+**Fix:** Preserve identity using an injective representation, such as ASCII-escaped canonical JSON for keys. Sanitize display text separately. Avoid collapsing dictionary keys during normalization.
+
+### M8 — Relay permanently loses replies after repeated `unknown` or transient send failure
+
+`relay.py:79–80,143–164`
+
+Two consecutive `{"status":"unknown"}` responses still set `sent=True`. A `WorldError` leaves the reply pending, but recovery runs only at startup. A continuously running process never retries it. After three recorded attempts, startup recovery excludes it indefinitely.
+
+**Fix:** Mark sent only on explicit protocol-confirmed success. Run a continuous durable retry worker with bounded backoff and an observable terminal-failure state.
+
+### M9 — Recovery ignores persisted workflow input
+
+`workflow.py:180–190,267–274`
+
+A workflow registered with nontrivial `saved_input` crashes before its first checkpoint. Recovery invokes the graph with only workflow, run and prospect IDs. The persisted `saved_input_json` is never read. Normal first invocation also discards it.
+
+**Fix:** Define the supported initial-state schema and reconstruct the invocation from persisted input for both first execution and crash recovery. Keep authoritative identity fields sourced from the registry.
+
+### M10 — Expired workflow locks can be resurrected
+
+`workflow.py:73–74,234–251`
+
+A paused process resumes after its lock expires. Before a successor claims it, the renewal thread updates `lock_until` using only token equality. The old invocation becomes valid again despite the guard's expiry semantics. Registry updates likewise lack an expiry condition.
+
+**Fix:** Require an unexpired lease in renewal and registry-update predicates, calculate time inside the transaction, and propagate failed ownership checks as `LockLost`.
+31,622
+## 1. Previous findings
+
+The original descriptions of H8 and M6 are absent, and neither is identified in the source comments. I cannot reliably assign those two verdicts without guessing. The remaining verdicts are based on the supplied descriptions and identifiable review references.
+
+| ID | Verdict | Evidence |
+|---|---|---|
+| H5 | **FIXED** | `service.py:297–317` isolates trace failures with a savepoint. `trace.py:38–51` redacts credential-shaped fields. Emergency-stop idempotency remains a separate issue below. |
+| H6 | **PARTLY FIXED** | `jobs.py:76–100` generates fresh claim tokens and rejects expired renewals. However, `jobs.py:106–116,152–154` permits expired holders to finish, release or requeue before another worker reclaims. |
+| H7 | **PARTLY FIXED** | `workflow.py:66–75,106–111,125–133,152–161` fences application writes. Renewal and registry updates still accept expired tokens (`234–251`), and checkpoint writes remain unfenced (`14,60–63`). |
+| H8 | **UNVERIFIABLE** | Original finding unspecified. |
+| H10 | **PARTLY FIXED** | `redact.py:11–32` covers nested keys and known credential shapes. Raw identifiers and expiry values still reach storage (`service.py:194–198,223,295`), and exception tracebacks bypass redaction (`server.py:189`, `relay.py:184`). |
+| M2 | **PARTLY FIXED** | `relay.py:73–74,107–111` separates execution capacity. Shared SQLite contention and transport timeouts still defeat deadline guarantees. |
+| M4 | **FIXED** | `workflow.py:15–17,103–111,123–135,151–161` explicitly distinguishes repeated execution from logical effects and deduplicates the latter with stable keys. |
+| M6 | **UNVERIFIABLE** | Original finding unspecified. |
+| M7 | **FIXED** | `service.py:120–127,158–160` replays known starts before secondary validation and rechecks under the admission transaction. |
+| N1 | **FIXED** | `db.py:76–84,101–108` adds a separate migration and checks/applies each version under the same write transaction. Historical SQL immutability cannot be independently confirmed from this snapshot. |
+| N2 | **FIXED** | `workflow.py:94–99,118–119,145–146,194–201,217` binds a fresh acquisition token to each invocation's configuration. |
+| N3 | **FIXED** | `workflow.py:73–75,295–300` raises `LockLost` and requeues instead of returning a terminal cancellation from the node. |
+| N4 | **PARTLY FIXED** | `relay.py:124–139,179–185` avoids acknowledging transient tool failures and persists write replies before acknowledgment. Read replies remain unprotected, and pending-reply recovery is incomplete (`144–164`). |
+| N5 | **FIXED** | `relay.py:74,97–111` removes tool execution from pollers and reserves read threads. This fixes the specified starvation mechanism. |
+| N6 | **FIXED** | `service.py:52–64,93` sanitizes surrogate-containing keys and values before hashing or SQLite binding. The lossy conversion creates a separate identity bug below. |
+| N7 | **PARTLY FIXED** | `service.py:146–153` cleans up ordinary failed admissions. A crash between file creation and commit leaves an orphan. `paths.py:79–90` also lacks temporary-file cleanup on failure. |
+| N8 | **FIXED** | `service.py:319–334,359–364` shares cancellation logic. `workflow.py:183–185,312–318` rejects new registrations and decisions for closed sessions. |
+| N9 | **FIXED** | `jobs.py:79–82,149–154` excludes backed-off jobs from selection and refunds contention attempts. |
+| N10 | **FIXED** | `relay.py:48–58` restricts health envelopes to `describe` and uses only top-level dispatch fields. |
+
+## 2. New high and medium findings
+
+### H11 — Emergency stop violates first-answer semantics and can stop a successor run
+
+`service.py:273–279,284–288,301–305`
+
+If `_stop` fails during optional bookkeeping, the emergency transaction stops run A and returns success without recording its claim. Run B subsequently opens. A retry with A's original `stop_id` now stops B.
+
+An exception after the normal commit can also enter the fallback and return a different `open_actions` count from the stored answer.
+
+**Fix:** Make claim replay, cancellation and first-answer persistence the minimal transaction. Isolate optional bookkeeping with savepoints. Never enter an unconditional cancellation fallback after a potentially successful commit.
+
+### H12 — Relay redelivery can execute a previously rejected request
+
+`relay.py:124–139,157–163,181–182`; `service.py:179–182`
+
+Run A is open. A start for B receives `session_held`, which is persisted under its message ID. Acknowledgment fails. A closes before redelivery. The relay calls `answer()` again, opening B. `INSERT OR IGNORE` retains the old rejection while `reply()` sends the new success. Restart recovery may subsequently send the rejection.
+
+The stored reply is currently an outbox record without an enforced replay boundary.
+
+**Fix:** Look up and replay existing message answers before execution. Serialize concurrent processing of the same message ID and always transmit the authoritative stored answer.
+
+### H13 — Stop can exceed 15 seconds through cumulative lock waits
+
+`db.py:87–93,116`; `server.py:109–112,161–166`; `service.py:273–279,284`
+
+A signed stop can spend nine seconds acquiring the webhook-recording lock, then another nine acquiring the stop transaction. The emergency path permits another independent ten-second wait. Failure in `first_time()` occurs outside the RPC exception handler and can prevent stop dispatch entirely.
+
+Relay calls additionally use a 40-second timeout with a 20-second retry setting (`relay.py:72,135–146`).
+
+**Fix:** Establish one monotonic end-to-end deadline, budget all database and transport operations against it, and eliminate the separate prerequisite webhook write for stop.
+
+### H14 — Lossy normalization aliases distinct idempotency keys
+
+`service.py:52–64,93,120,210,272`
+
+Python's UTF-8 encoding with `"replace"` converts a lone surrogate to literal `?`. Thus event IDs `"\ud800"` and `"?"` become identical. The second event receives the first event's answer and is never queued. The same collision affects run and stop identities. A stop can replay an unrelated historical answer while leaving the current run open.
+
+**Fix:** Preserve identity using an injective representation, such as ASCII-escaped canonical JSON for keys. Sanitize display text separately. Avoid collapsing dictionary keys during normalization.
+
+### M8 — Relay permanently loses replies after repeated `unknown` or transient send failure
+
+`relay.py:79–80,143–164`
+
+Two consecutive `{"status":"unknown"}` responses still set `sent=True`. A `WorldError` leaves the reply pending, but recovery runs only at startup. A continuously running process never retries it. After three recorded attempts, startup recovery excludes it indefinitely.
+
+**Fix:** Mark sent only on explicit protocol-confirmed success. Run a continuous durable retry worker with bounded backoff and an observable terminal-failure state.
+
+### M9 — Recovery ignores persisted workflow input
+
+`workflow.py:180–190,267–274`
+
+A workflow registered with nontrivial `saved_input` crashes before its first checkpoint. Recovery invokes the graph with only workflow, run and prospect IDs. The persisted `saved_input_json` is never read. Normal first invocation also discards it.
+
+**Fix:** Define the supported initial-state schema and reconstruct the invocation from persisted input for both first execution and crash recovery. Keep authoritative identity fields sourced from the registry.
+
+### M10 — Expired workflow locks can be resurrected
+
+`workflow.py:73–74,234–251`
+
+A paused process resumes after its lock expires. Before a successor claims it, the renewal thread updates `lock_until` using only token equality. The old invocation becomes valid again despite the guard's expiry semantics. Registry updates likewise lack an expiry condition.
+
+**Fix:** Require an unexpired lease in renewal and registry-update predicates, calculate time inside the transaction, and propagate failed ownership checks as `LockLost`.
+exit=0

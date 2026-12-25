@@ -42,7 +42,6 @@ TOOLS = [
 ]
 
 
-WRITE_TOOLS = ("start_session", "deliver", "stop")
 
 
 class App:
@@ -68,10 +67,13 @@ class App:
         return "done"
 
     def start(self):
+        from . import paths
+        self._dir_lock = paths.lock_data_dir()      # before sweeping or recovering anything (fourth review H16)
         c = self.op.conn
         with tx(c):
             c.execute("UPDATE runtime_state SET value='1' WHERE key='recovering'")
         try:
+            self.swept = self.op.sweep_token_files()
             self.recovered = self.runner.recover()
         finally:
             with tx(c):
@@ -158,10 +160,14 @@ def make_handler(app, signing=None):
                 return self.out(400, {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "one message per request"}})
             if "id" not in msg:
                 return self.out(202)
-            if signing and msg.get("method") == "tools/call" and (msg.get("params") or {}).get("name") in WRITE_TOOLS:
-                # Recorded for the write tools only (describe/status never take the write lock, review M1). A repeated
-                # webhook-id cannot act twice: the ledger (run_id / event_id / stop_id) replays the first answer.
-                signing.first_time(self.headers["webhook-id"])
+            if signing and msg.get("method") == "tools/call" and (msg.get("params") or {}).get("name") in ("start_session", "deliver"):
+                # Audit record only, for start_session/deliver. Not for describe/status (no write lock, review M1) and not
+                # for stop, whose ONLY database wait must be its own transaction (third review H13). It can never block
+                # the call: a repeated webhook-id cannot act twice anyway, the ledger replays the first answer.
+                try:
+                    signing.first_time(self.headers["webhook-id"])
+                except Exception:       # noqa: BLE001
+                    pass
             sid = {"Mcp-Session-Id": "opdesk"} if msg.get("method") == "initialize" else None
             self.out(200, {"jsonrpc": "2.0", "id": msg["id"], **self.rpc(msg.get("method"), msg.get("params") or {})}, sid)
 
@@ -186,7 +192,7 @@ def make_handler(app, signing=None):
                 return {"result": {"content": [{"type": "text", "text": redact.text(f"{type(e).__name__}: {e}")[:1000]}],
                                    "isError": True}}
             except Exception as e:      # noqa: BLE001
-                traceback.print_exc()
+                redact.print_exc()
                 return {"result": {"content": [{"type": "text", "text": f"internal error: {type(e).__name__}"}], "isError": True}}
     return Handler
 
@@ -198,6 +204,10 @@ def take_env(name):
 
 class Server(ThreadingHTTPServer):
     daemon_threads, request_queue_size = True, 512
+
+    def handle_error(self, request, client_address):
+        """The standard library prints raw tracebacks here; ours are redacted (fourth review H10)."""
+        redact.print_exc()
 
 
 def main():

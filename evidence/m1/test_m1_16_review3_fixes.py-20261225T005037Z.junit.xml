@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="2" time="35.254" timestamp="2026-12-25T03:50:39.235869+03:00" hostname="kenean-ThinkPad-T14-Gen-2i"><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_m8_unknown_reply_is_retried_without_restart_and_expired_is_final" time="31.902"><failure message="AssertionError: condition not reached in time">tmp_path = PosixPath('/tmp/pytest-of-kenean/pytest-0/test_m8_unknown_reply_is_retri0')
+
+    def test_m8_unknown_reply_is_retried_without_restart_and_expired_is_final(tmp_path):
+        fr = FakeRelay(KEY)
+        p = Proc(tmp_path, SIMHOURS_RELAY_KEY=KEY, OPDESK_RELAY_URL=fr.url, OPDESK_WORKERS=0)
+        try:
+            fr.push("m1", "call", "start_session", start_args()); fr.wait_answer("m1")
+            fr.reply_statuses[:] = ["unknown", "unknown", "unknown"]     # the first attempt sends twice (one quick retry)
+            fr.push("m2", "call", "deliver", {"event_id": "e1", **TICK})
+&gt;           wait_for(lambda: (db(tmp_path).execute("SELECT state FROM relay_replies WHERE message_id='m2'").fetchone() or [None])[0]
+                     == "sent", timeout=30)
+
+tests/m1/test_m1_16_review3_fixes.py:132: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fn = &lt;function test_m8_unknown_reply_is_retried_without_restart_and_expired_is_final.&lt;locals&gt;.&lt;lambda&gt; at 0x7f429da228e0&gt;
+timeout = 30, step = 0.05
+
+    def wait_for(fn, timeout=30, step=0.05):
+        end = time.time() + timeout
+        while time.time() &lt; end:
+            v = fn()
+            if v:
+                return v
+            time.sleep(step)
+&gt;       raise AssertionError("condition not reached in time")
+E       AssertionError: condition not reached in time
+
+tests/m1/helpers.py:98: AssertionError</failure></testcase><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_m9_saved_input_survives_a_crash_before_the_first_checkpoint" time="3.161" /></testsuite></testsuites>

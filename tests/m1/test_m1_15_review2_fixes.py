@@ -16,7 +16,8 @@ def test_n1_applied_migrations_are_immutable(root):
     sys.path.insert(0, str(root / "src"))
     from opdesk.db import MIGRATIONS
     pinned = {"001_m1_core": "9cde4c06268eed346bdcaeefd56d44e277c6dcf90529e23ef61351295e63774d",
-              "002_m1_relay_backoff": "0a55ca72b333f62ed6b73b316d1fdde28dc299e8d4e6d3223f9d5b96ed0a810a"}
+              "002_m1_relay_backoff": "0a55ca72b333f62ed6b73b316d1fdde28dc299e8d4e6d3223f9d5b96ed0a810a",
+              "003_identity_version": "5a76e6cfb5dc95809a5b220e2babd55d34743f5e0de4116f56f653689c070bb1"}
     got = {v: hashlib.sha256(sql.encode()).hexdigest() for v, sql in MIGRATIONS}
     assert {k: got[k] for k in pinned} == pinned and list(got)[:len(pinned)] == list(pinned)
 
@@ -34,7 +35,7 @@ with db.tx(c):
     c.execute("INSERT INTO jobs(job_key, kind, ref, state, created_at, updated_at) VALUES ('k','event','e','queued',0,0)")
 print('APPLIED', db.migrate(c), c.execute('select count(*), max(not_before) from jobs').fetchone()[:])
 """)
-    assert "APPLIED ['002_m1_relay_backoff'] (1, 0.0)" in r.stdout, r.stdout + r.stderr
+    assert "APPLIED ['002_m1_relay_backoff', '003_identity_version'] (1, 0.0)" in r.stdout, r.stdout + r.stderr
 
 
 def test_n2_n3_stale_invocation_cannot_borrow_successor_lock_or_end_the_workflow(tmp_path):

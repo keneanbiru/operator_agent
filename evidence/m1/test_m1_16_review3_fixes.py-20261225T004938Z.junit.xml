@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="11" time="46.773" timestamp="2026-12-25T03:49:39.979644+03:00" hostname="kenean-ThinkPad-T14-Gen-2i"><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_h14_distinct_ids_never_share_an_answer" time="1.426" /><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_h14_payload_keys_do_not_merge" time="0.078" /><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_h11_failing_optional_steps_still_store_the_first_answer" time="0.087" /><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_h11_stop_that_cannot_commit_raises_and_stops_nothing_half" time="11.439" /><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_h13_signed_stop_has_no_extra_database_wait" time="1.386" /><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_h12_redelivered_message_replays_its_stored_answer" time="1.918" /><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_m8_unknown_reply_is_retried_without_restart_and_expired_is_final" time="1.971"><failure message="TypeError: 'NoneType' object is not subscriptable">tmp_path = PosixPath('/tmp/pytest-of-kenean/pytest-0/test_m8_unknown_reply_is_retri0')
+
+    def test_m8_unknown_reply_is_retried_without_restart_and_expired_is_final(tmp_path):
+        fr = FakeRelay(KEY)
+        p = Proc(tmp_path, SIMHOURS_RELAY_KEY=KEY, OPDESK_RELAY_URL=fr.url, OPDESK_WORKERS=0)
+        try:
+            fr.push("m1", "call", "start_session", start_args()); fr.wait_answer("m1")
+            fr.reply_statuses[:] = ["unknown", "unknown", "unknown"]     # the first attempt sends twice (one quick retry)
+            fr.push("m2", "call", "deliver", {"event_id": "e1", **TICK})
+&gt;           wait_for(lambda: db(tmp_path).execute("SELECT state FROM relay_replies WHERE message_id='m2'").fetchone()[0] == "sent",
+                     timeout=30)
+
+tests/m1/test_m1_16_review3_fixes.py:132: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/m1/helpers.py:94: in wait_for
+    v = fn()
+        ^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+&gt;   wait_for(lambda: db(tmp_path).execute("SELECT state FROM relay_replies WHERE message_id='m2'").fetchone()[0] == "sent",
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+             timeout=30)
+E   TypeError: 'NoneType' object is not subscriptable
+
+tests/m1/test_m1_16_review3_fixes.py:132: TypeError</failure></testcase><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_m9_saved_input_survives_a_crash_before_the_first_checkpoint" time="23.061"><failure message="AssertionError: INPUT None&#10;  &#10;assert &quot;INPUT {'company': 'Acme', 'note': 'keep me'}&quot; in 'INPUT None\n'&#10; +  where 'INPUT None\n' = CompletedProcess(args=['/home/kenean/micromamba/envs/operator/bin/python', '-c', &quot;\nfrom opdesk.server import App\napp...spect:p1:workflow:w1')).values.get('saved_input'))\napp.shutdown()\n&quot;], returncode=0, stdout='INPUT None\n', stderr='').stdout">tmp_path = PosixPath('/tmp/pytest-of-kenean/pytest-0/test_m9_saved_input_survives_a0')
+
+    def test_m9_saved_input_survives_a_crash_before_the_first_checkpoint(tmp_path):
+        script = """
+    from opdesk.server import App
+    app = App(workers=0)
+    {body}
+    """
+        r = driver(tmp_path, script.format(body="""
+    app.op.call('start_session', %r)
+    app.runner.start('run-1','p1','w1',{'company':'Acme','note':'keep me'})
+    app.runner.advance('w1')""" % start_args()), OPDESK_CRASH_AT="workflow:before_first_invoke")
+        assert r.returncode == 77, r.stdout + r.stderr
+        r = driver(tmp_path, script.format(body="""
+    app.start()
+    import time
+    end = time.time() + 20
+    while time.time() &lt; end and app.runner.classify('prospect:p1:workflow:w1') != 'waiting': time.sleep(0.1)
+    print('INPUT', app.runner.graph.get_state(app.runner._config('prospect:p1:workflow:w1')).values.get('saved_input'))
+    app.shutdown()"""))
+&gt;       assert "INPUT {'company': 'Acme', 'note': 'keep me'}" in r.stdout, r.stdout + r.stderr[-2000:]
+E       AssertionError: INPUT None
+E         
+E       assert "INPUT {'company': 'Acme', 'note': 'keep me'}" in 'INPUT None\n'
+E        +  where 'INPUT None\n' = CompletedProcess(args=['/home/kenean/micromamba/envs/operator/bin/python', '-c', "\nfrom opdesk.server import App\napp...spect:p1:workflow:w1')).values.get('saved_input'))\napp.shutdown()\n"], returncode=0, stdout='INPUT None\n', stderr='').stdout
+
+tests/m1/test_m1_16_review3_fixes.py:163: AssertionError</failure></testcase><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_m10_h6_h7_expired_holders_change_nothing" time="2.003" /><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_n7_crash_after_token_file_is_swept_at_next_start" time="1.574" /><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_h10_printed_tracebacks_are_redacted" time="1.610" /></testsuite></testsuites>

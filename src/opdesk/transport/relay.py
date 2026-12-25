@@ -22,7 +22,7 @@ Changed after the two independent reviews (25 Dec, evidence/m1/codex-review-1.tx
     relay log of 19 Dec). Kind "call" may carry any of the five tools; kind "health" only describe. Nested data is
     never searched for something that looks like a tool name.
 """
-import concurrent.futures as cf, json, re, threading, time, traceback, random, urllib.parse
+import concurrent.futures as cf, contextlib, json, re, threading, time, traceback, random, urllib.parse
 
 from .. import faults, paths, redact
 from ..db import canonical, tx
@@ -39,6 +39,8 @@ class RelayRefused(RuntimeError):
 
 
 READ_ONLY = ("describe", "status")
+MAX_REPLY_ATTEMPTS = 8
+RESEND_EVERY_S = 2.0
 
 
 class Retryable(RuntimeError):
@@ -75,6 +77,7 @@ class Relay:
         self.lock = threading.Lock()
         self.log = op.dir / "relay.jsonl"
         self.stopping = threading.Event()
+        self._msg_locks = {}
 
     def start(self, pollers=3, warmers=3):
         threading.Thread(target=self.resend_pending, daemon=True).start()
@@ -92,7 +95,7 @@ class Relay:
             with self.lock:
                 paths.append_line(self.log, json.dumps(redact.value({"at": time.time(), "what": what, **kw})))
         except Exception:       # noqa: BLE001 - the log is diagnostic only; it never blocks an answer
-            traceback.print_exc()
+            redact.print_exc()
 
     def poll(self):
         """Intake only: never runs a tool here, so a slow write cannot delay a health check."""
@@ -120,50 +123,113 @@ class Relay:
 
     def process(self, item, lane, t0):
         mid = item.get("message_id")
+        with self._msg_guard(mid):          # one message is handled by one thread at a time (third review H12)
+            if lane == "read":
+                self._process_read(item, mid, t0)
+                return
+            out = self._stored(mid)
+            if out is None:                 # a message that already has an answer is NEVER executed again (H12)
+                try:
+                    out = self.answer(item, record=lambda c, reply: self._record(c, mid, reply))
+                except Retryable as e:
+                    self.note("not_answered", message_id=mid, why=str(e)[:300])
+                    return                          # no reply, no ack: offered again
+                faults.point("relay:after_answer")
+                if self._stored(mid) is None:       # answers made outside a tool transaction (input errors, no stop_id)
+                    with tx(self.op.conn):
+                        self._record(self.op.conn, mid, out)
+                out = self._stored(mid)             # always send the stored, authoritative answer
+            try:
+                self.client.call("endpoint_inbox_ack", {"message_id": mid})
+            except Exception as e:      # noqa: BLE001 - not acked: offered again; the stored answer is replayed
+                self.note("ack_failed", message_id=mid, why=str(e)[:300])
+            faults.point("relay:after_ack")
+            self.reply(mid, out, lane, t0, item.get("kind"))
+
+    def _process_read(self, item, mid, t0):
+        """describe/status/health: nothing is stored. Reply FIRST, then ack: a crash before the ack only means the
+        item is offered again and answered again (reads are safe to repeat; fourth review N4)."""
         try:
-            out = self.answer(item)                 # for writes: committed in the ledger before anything else
+            out = self.answer(item)
         except Retryable as e:
             self.note("not_answered", message_id=mid, why=str(e)[:300])
-            return                                  # no reply, no ack: offered again
-        faults.point("relay:after_answer")
-        if lane != "read":
-            c = self.op.conn
-            with tx(c):
-                c.execute("INSERT OR IGNORE INTO relay_replies(message_id, reply_json, state, created_at, updated_at)"
-                          " VALUES (?,?, 'pending', ?, ?)", (mid, canonical(out), time.time(), time.time()))
+            return
+        self.reply(mid, out, "read", t0, item.get("kind"))
         try:
             self.client.call("endpoint_inbox_ack", {"message_id": mid})
-        except Exception as e:      # noqa: BLE001 - not acked: the relay offers it again; the ledger replays the answer
+        except Exception as e:      # noqa: BLE001
             self.note("ack_failed", message_id=mid, why=str(e)[:300])
-        faults.point("relay:after_ack")
-        self.reply(mid, out, lane, t0, item.get("kind"))
+
+    @staticmethod
+    def _record(c, mid, reply):
+        c.execute("INSERT OR IGNORE INTO relay_replies(message_id, reply_json, state, created_at, updated_at)"
+                  " VALUES (?,?, 'pending', ?, ?)", (mid, canonical(reply), time.time(), time.time()))
+
+    @contextlib.contextmanager
+    def _msg_guard(self, mid):
+        """Per-message mutual exclusion; the entry is removed when nobody holds or waits (bounded; fourth review M12)."""
+        with self.lock:
+            ent = self._msg_locks.setdefault(mid, [threading.Lock(), 0])
+            ent[1] += 1
+        try:
+            with ent[0]:
+                yield
+        finally:
+            with self.lock:
+                ent[1] -= 1
+                if ent[1] == 0:
+                    self._msg_locks.pop(mid, None)
+
+    def _stored(self, mid):
+        r = self.op.conn.execute("SELECT reply_json FROM relay_replies WHERE message_id=?", (mid,)).fetchone()
+        return json.loads(r["reply_json"]) if r else None
 
     def reply(self, mid, out, lane, t0, kind=None):
+        """Sent ONLY when the relay says 'accepted' (seen in our Week 2 relay log). 'expired' is final: the deadline
+        passed, re-sending cannot help. Anything else stays pending for the retry loop (third review M8)."""
         try:
             r = self.client.call("endpoint_reply", {"message_id": mid, **out})
-            if isinstance(r, dict) and r.get("status") == "unknown":
-                time.sleep(0.5)
-                r = self.client.call("endpoint_reply", {"message_id": mid, **out})
-            sent = True
+            status = r.get("status") if isinstance(r, dict) and isinstance(r.get("status"), str) else None
         except WorldError as e:
-            r, sent = {"status": f"not sent: {e.message[:200]}"}, False
+            r, status = {"status": f"not sent: {e.message[:200]}"}, None
         if lane != "read":
+            new = {"accepted": "sent", "expired": "failed"}.get(status, "pending")
             c = self.op.conn
             with tx(c):
-                c.execute("UPDATE relay_replies SET state=?, attempts=attempts+1, updated_at=? WHERE message_id=?",
-                          ("sent" if sent else "pending", time.time(), mid))
+                c.execute("UPDATE relay_replies SET state=CASE WHEN ?='pending' AND attempts+1>=? THEN 'failed' ELSE ? END,"
+                          " attempts=attempts+1, updated_at=? WHERE message_id=? AND state='pending'",
+                          (new, MAX_REPLY_ATTEMPTS, new, time.time(), mid))
         self.note("reply", message_id=mid, kind=kind, sent=out, result=r, seconds=round(time.monotonic() - t0, 2))
 
-    def resend_pending(self, max_attempts=3):
-        """After a restart: replies that were committed but never sent are sent now (second review N4)."""
+    def resend_pending(self):
+        """Runs for the life of the process: stored replies not yet accepted are re-sent with back-off, after a
+        restart too (second review N4, third review M8). A reply that fails MAX_REPLY_ATTEMPTS times is marked
+        'failed' and stays visible in the database and relay.jsonl."""
+        while not self.stopping.is_set():
+            try:
+                self.resend_once()
+            except Exception:       # noqa: BLE001
+                redact.print_exc()
+            self.stopping.wait(RESEND_EVERY_S)
+
+    def resend_once(self):
         c = self.op.dbs.get()
-        rows = c.execute("SELECT message_id, reply_json FROM relay_replies WHERE state='pending' AND attempts < ?",
-                         (max_attempts,)).fetchall()
+        now = time.time()
+        rows = c.execute("SELECT message_id, reply_json, attempts FROM relay_replies WHERE state='pending'"
+                         " AND updated_at <= ? - ? * (1 << MIN(attempts, 4))", (now, RESEND_EVERY_S)).fetchall()
         for r in rows:
-            self.reply(r["message_id"], json.loads(r["reply_json"]), "write", time.monotonic(), "resend")
+            try:                            # one bad row never blocks the others (fourth review M11)
+                with self._msg_guard(r["message_id"]):
+                    self.reply(r["message_id"], json.loads(r["reply_json"]), "write", time.monotonic(), "resend")
+            except Exception:       # noqa: BLE001
+                redact.print_exc()
+                with tx(c):         # count the attempt so the back-off and the attempt limit still apply
+                    c.execute("UPDATE relay_replies SET attempts=attempts+1, updated_at=?, state=CASE WHEN attempts+1>=?"
+                              " THEN 'failed' ELSE state END WHERE message_id=? AND state='pending'",
+                              (time.time(), MAX_REPLY_ATTEMPTS, r["message_id"]))
         return len(rows)
 
-    def answer(self, item):
+    def answer(self, item, record=None):
         """A final answer (output or a PERMANENT error), or Retryable for a transient failure."""
         kind = item.get("kind") if isinstance(item, dict) else None
         try:
@@ -171,7 +237,7 @@ class Relay:
             if tool:
                 if not isinstance(args, dict):
                     return {"error": {"code": "bad_request", "message": "args must be an object"}}
-                return {"output": self.op.call(tool, args)}
+                return {"output": self.op.call(tool, args, on_answer=record)}
             if kind == "probe":
                 return {"output": {"ok": True}}
             return {"error": {"code": "unsupported",
@@ -181,5 +247,5 @@ class Relay:
         except SessionHeld as e:
             return {"error": {"code": "session_held", "message": redact.text(str(e))[:500]}}
         except Exception as e:      # noqa: BLE001 - e.g. database busy: transient, never acked as an answer
-            traceback.print_exc()
+            redact.print_exc()
             raise Retryable(f"{type(e).__name__}: {redact.text(str(e))}"[:300]) from e

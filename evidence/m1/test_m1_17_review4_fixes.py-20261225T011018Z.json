@@ -1,0 +1,72 @@
+{
+ "milestone": "m1",
+ "suite": "test_m1_17_review4_fixes.py",
+ "command": "/home/kenean/micromamba/envs/operator/bin/python -m pytest tests/m1/test_m1_17_review4_fixes.py --junitxml=/home/kenean/trp2-week3-operator/evidence/m1/test_m1_17_review4_fixes.py-20261225T011018Z.junit.xml -q -p no:cacheprovider",
+ "started_utc": "2026-12-25T01:10:18+00:00",
+ "finished_utc": "2026-12-25T01:10:50+00:00",
+ "elapsed_s": 31.97,
+ "exit_code": 0,
+ "git_commit": "31bf54b39b56bd8c92c6eaae41c01480345e6e7f",
+ "git_dirty_before_run": true,
+ "python": "3.12.16",
+ "mode": "UNIT_TEST",
+ "network": "none: bwrap --unshare-net (tools/netjail.sh)",
+ "jail": "evaluator (netjail)",
+ "counts": {
+  "passed": 8,
+  "failed": 0,
+  "error": 0,
+  "skipped": 0
+ },
+ "tests": [
+  {
+   "id": "tests.m1.test_m1_17_review4_fixes::test_h12_held_rejection_survives_a_crash_before_the_relay_stores_it",
+   "outcome": "passed",
+   "seconds": 5.822,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_17_review4_fixes::test_h17_relay_stop_reply_is_stored_in_the_stop_transaction",
+   "outcome": "passed",
+   "seconds": 3.288,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_17_review4_fixes::test_h17_relay_stop_meets_deadline_under_writer_contention",
+   "outcome": "passed",
+   "seconds": 9.928,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_17_review4_fixes::test_h16_second_operator_cannot_sweep_a_live_folder",
+   "outcome": "passed",
+   "seconds": 3.023,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_17_review4_fixes::test_h15_legacy_database_with_ambiguous_ids_fails_closed",
+   "outcome": "passed",
+   "seconds": 0.088,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_17_review4_fixes::test_m11_malformed_reply_status_is_retried_not_fatal",
+   "outcome": "passed",
+   "seconds": 7.926,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_17_review4_fixes::test_m12_message_locks_are_released",
+   "outcome": "passed",
+   "seconds": 0.13,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_17_review4_fixes::test_h10_http_server_errors_are_redacted",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  }
+ ],
+ "junit": "evidence/m1/test_m1_17_review4_fixes.py-20261225T011018Z.junit.xml"
+}

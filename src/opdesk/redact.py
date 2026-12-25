@@ -34,3 +34,11 @@ def value(x, depth=0):
 
 def has_secret_text(s) -> bool:
     return bool(SECRET_TEXT.search(s or ""))
+
+
+def print_exc():
+    """traceback.print_exc() with the text redacted first (third review H10): exception messages can carry
+    credential-shaped text from a request."""
+    import sys
+    import traceback
+    print(text(traceback.format_exc()), file=sys.stderr, flush=True)

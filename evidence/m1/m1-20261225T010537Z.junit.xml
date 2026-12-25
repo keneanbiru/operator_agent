@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="93" time="218.748" timestamp="2026-12-25T04:05:38.986354+03:00" hostname="kenean-ThinkPad-T14-Gen-2i"><testcase classname="tests.m1.test_m1_01_contract" name="test_official_client_lists_and_calls_all_five_tools" time="1.859" /><testcase classname="tests.m1.test_m1_01_contract" name="test_tool_input_schemas_require_contract_fields" time="1.503" /><testcase classname="tests.m1.test_m1_01_contract" name="test_summary_is_clipped_to_2000_chars" time="0.007" /><testcase classname="tests.m1.test_m1_02_idempotency" name="test_sequential_duplicates" time="1.565" /><testcase classname="tests.m1.test_m1_02_idempotency" name="test_concurrent_duplicates_from_many_clients" time="1.573" /><testcase classname="tests.m1.test_m1_02_idempotency" name="test_concurrent_duplicates_from_separate_processes" time="3.150"><failure message="RuntimeError: server exited: Traceback (most recent call last):&#10;  File &quot;&lt;frozen runpy&gt;&quot;, line 198, in _run_module_as_main&#10;  File &quot;&lt;frozen runpy&gt;&quot;, line 88, in _run_code&#10;  File &quot;/home/kenean/trp2-week3-operator/src/opdesk/server.py&quot;, line 233, in &lt;module&gt;&#10;    main()&#10;  File &quot;/home/kenean/trp2-week3-operator/src/opdesk/server.py&quot;, line 216, in main&#10;    app.start()&#10;  File &quot;/home/kenean/trp2-week3-operator/src/opdesk/server.py&quot;, line 71, in start&#10;[+5 more lines; full report in element text]">self = &lt;urllib.request.HTTPHandler object at 0x7028004ae420&gt;
+http_class = &lt;class 'http.client.HTTPConnection'&gt;
+req = &lt;urllib.request.Request object at 0x7027ffda7b60&gt;, http_conn_args = {}
+
+    def do_open(self, http_class, req, **http_conn_args):
+        """Return an HTTPResponse object for the request, using http_class.
+    
+        http_class must implement the HTTPConnection API from http.client.
+        """
+        host = req.host
+        if not host:
+            raise URLError('no host given')
+    
+        # will parse host:port
+        h = http_class(host, timeout=req.timeout, **http_conn_args)
+        h.set_debuglevel(self._debuglevel)
+    
+        headers = dict(req.unredirected_hdrs)
+        headers.update({k: v for k, v in req.headers.items()
+                        if k not in headers})
+    
+        # TODO(jhylton): Should this be redesigned to handle
+        # persistent connections?
+    
+        # We want to make an HTTP/1.1 request, but the addinfourl
+        # class isn't prepared to deal with a persistent connection.
+        # It will try to read all remaining data from the socket,
+        # which will block while the server waits for the next request.
+        # So make sure the connection gets closed after the (only)
+        # request.
+        headers["Connection"] = "close"
+        headers = {name.title(): val for name, val in headers.items()}
+    
+        if req._tunnel_host:
+            tunnel_headers = {}
+            proxy_auth_hdr = "Proxy-Authorization"
+            if proxy_auth_hdr in headers:
+                tunnel_headers[proxy_auth_hdr] = headers[proxy_auth_hdr]
+                # Proxy-Authorization should not be sent to origin
+                # server.
+                del headers[proxy_auth_hdr]
+            h.set_tunnel(req._tunnel_host, headers=tunnel_headers)
+    
+        try:
+            try:
+&gt;               h.request(req.get_method(), req.selector, req.data, headers,
+                          encode_chunked=req.has_header('Transfer-encoding'))
+
+../micromamba/envs/operator/lib/python3.12/urllib/request.py:1357: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../micromamba/envs/operator/lib/python3.12/http/client.py:1386: in request
+    self._send_request(method, url, body, headers, encode_chunked)
+../micromamba/envs/operator/lib/python3.12/http/client.py:1432: in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+../micromamba/envs/operator/lib/python3.12/http/client.py:1381: in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+../micromamba/envs/operator/lib/python3.12/http/client.py:1141: in _send_output
+    self.send(msg)
+../micromamba/envs/operator/lib/python3.12/http/client.py:1085: in send
+    self.connect()
+../micromamba/envs/operator/lib/python3.12/http/client.py:1051: in connect
+    self.sock = self._create_connection(
+../micromamba/envs/operator/lib/python3.12/socket.py:865: in create_connection
+    raise exceptions[0]
+../micromamba/envs/operator/lib/python3.12/socket.py:850: in create_connection
+    sock.connect(sa)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;socket.socket [closed] fd=-1, family=2, type=1, proto=6&gt;
+address = ('127.0.0.1', 44015)
+
+    def _connect(self, address):
+        _check(address)
+&gt;       return _real_connect(self, address)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ConnectionRefusedError: [Errno 111] Connection refused
+
+tests/conftest.py:44: ConnectionRefusedError
+
+During handling of the above exception, another exception occurred:
+
+self = &lt;m1.helpers.Proc object at 0x7027ffda67e0&gt;
+data_dir = PosixPath('/tmp/pytest-of-kenean/pytest-0/test_concurrent_duplicates_fro1')
+extra = {'OPDESK_WORKERS': 0}
+
+    def __init__(self, data_dir, **extra):
+        self.port = free_port()
+        self.url = f"http://127.0.0.1:{self.port}/mcp"
+        self.log = Path(data_dir) / f"server-{self.port}.log"
+        self.logf = open(self.log, "w")
+        self.p = subprocess.Popen([PY, "-m", "opdesk.server"], cwd=ROOT, env=env_for(data_dir, PORT=self.port, **extra),
+                                  stdout=self.logf, stderr=subprocess.STDOUT)
+        for _ in range(200):
+            try:
+&gt;               urllib.request.urlopen(f"http://127.0.0.1:{self.port}/healthz", timeout=1).read()
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/m1/helpers.py:40: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../micromamba/envs/operator/lib/python3.12/urllib/request.py:215: in urlopen
+    return opener.open(url, data, timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../micromamba/envs/operator/lib/python3.12/urllib/request.py:515: in open
+    response = self._open(req, data)
+               ^^^^^^^^^^^^^^^^^^^^^
+../micromamba/envs/operator/lib/python3.12/urllib/request.py:532: in _open
+    result = self._call_chain(self.handle_open, protocol, protocol +
+../micromamba/envs/operator/lib/python3.12/urllib/request.py:492: in _call_chain
+    result = func(*args)
+             ^^^^^^^^^^^
+../micromamba/envs/operator/lib/python3.12/urllib/request.py:1386: in http_open
+    return self.do_open(http.client.HTTPConnection, req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;urllib.request.HTTPHandler object at 0x7028004ae420&gt;
+http_class = &lt;class 'http.client.HTTPConnection'&gt;
+req = &lt;urllib.request.Request object at 0x7027ffda7b60&gt;, http_conn_args = {}
+
+    def do_open(self, http_class, req, **http_conn_args):
+        """Return an HTTPResponse object for the request, using http_class.
+    
+        http_class must implement the HTTPConnection API from http.client.
+        """
+        host = req.host
+        if not host:
+            raise URLError('no host given')
+    
+        # will parse host:port
+        h = http_class(host, timeout=req.timeout, **http_conn_args)
+        h.set_debuglevel(self._debuglevel)
+    
+        headers = dict(req.unredirected_hdrs)
+        headers.update({k: v for k, v in req.headers.items()
+                        if k not in headers})
+    
+        # TODO(jhylton): Should this be redesigned to handle
+        # persistent connections?
+    
+        # We want to make an HTTP/1.1 request, but the addinfourl
+        # class isn't prepared to deal with a persistent connection.
+        # It will try to read all remaining data from the socket,
+        # which will block while the server waits for the next request.
+        # So make sure the connection gets closed after the (only)
+        # request.
+        headers["Connection"] = "close"
+        headers = {name.title(): val for name, val in headers.items()}
+    
+        if req._tunnel_host:
+            tunnel_headers = {}
+            proxy_auth_hdr = "Proxy-Authorization"
+            if proxy_auth_hdr in headers:
+                tunnel_headers[proxy_auth_hdr] = headers[proxy_auth_hdr]
+                # Proxy-Authorization should not be sent to origin
+                # server.
+                del headers[proxy_auth_hdr]
+            h.set_tunnel(req._tunnel_host, headers=tunnel_headers)
+    
+        try:
+            try:
+                h.request(req.get_method(), req.selector, req.data, headers,
+                          encode_chunked=req.has_header('Transfer-encoding'))
+            except OSError as err: # timeout error
+&gt;               raise URLError(err)
+E               urllib.error.URLError: &lt;urlopen error [Errno 111] Connection refused&gt;
+
+../micromamba/envs/operator/lib/python3.12/urllib/request.py:1360: URLError
+
+During handling of the above exception, another exception occurred:
+
+tmp_path = PosixPath('/tmp/pytest-of-kenean/pytest-0/test_concurrent_duplicates_fro1')
+
+    def test_concurrent_duplicates_from_separate_processes(tmp_path):
+        """Two operator processes on the same data folder (worst case after a botched restart): still one claim."""
+&gt;       p1, p2 = Proc(tmp_path, OPDESK_WORKERS=0), Proc(tmp_path, OPDESK_WORKERS=0)
+                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/m1/test_m1_02_idempotency.py:50: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;m1.helpers.Proc object at 0x7027ffda67e0&gt;
+data_dir = PosixPath('/tmp/pytest-of-kenean/pytest-0/test_concurrent_duplicates_fro1')
+extra = {'OPDESK_WORKERS': 0}
+
+    def __init__(self, data_dir, **extra):
+        self.port = free_port()
+        self.url = f"http://127.0.0.1:{self.port}/mcp"
+        self.log = Path(data_dir) / f"server-{self.port}.log"
+        self.logf = open(self.log, "w")
+        self.p = subprocess.Popen([PY, "-m", "opdesk.server"], cwd=ROOT, env=env_for(data_dir, PORT=self.port, **extra),
+                                  stdout=self.logf, stderr=subprocess.STDOUT)
+        for _ in range(200):
+            try:
+                urllib.request.urlopen(f"http://127.0.0.1:{self.port}/healthz", timeout=1).read()
+                return
+            except OSError:
+                if self.p.poll() is not None:
+&gt;                   raise RuntimeError("server exited: " + self.log.read_text()[-2000:])
+E                   RuntimeError: server exited: Traceback (most recent call last):
+E                     File "&lt;frozen runpy&gt;", line 198, in _run_module_as_main
+E                     File "&lt;frozen runpy&gt;", line 88, in _run_code
+E                     File "/home/kenean/trp2-week3-operator/src/opdesk/server.py", line 233, in &lt;module&gt;
+E                       main()
+E                     File "/home/kenean/trp2-week3-operator/src/opdesk/server.py", line 216, in main
+E                       app.start()
+E                     File "/home/kenean/trp2-week3-operator/src/opdesk/server.py", line 71, in start
+E                       self._dir_lock = paths.lock_data_dir()      # before sweeping or recovering anything (fourth review H16)
+E                                        ^^^^^^^^^^^^^^^^^^^^^
+E                     File "/home/kenean/trp2-week3-operator/src/opdesk/paths.py", line 133, in lock_data_dir
+E                       raise DataDirBusy(f"another operator process is using {p.parent}") from None
+E                   opdesk.paths.DataDirBusy: another operator process is using /tmp/pytest-of-kenean/pytest-0/test_concurrent_duplicates_fro1
+
+tests/m1/helpers.py:44: RuntimeError</failure></testcase><testcase classname="tests.m1.test_m1_02_idempotency" name="test_conflicting_payload_same_key_does_no_new_work" time="1.393" /><testcase classname="tests.m1.test_m1_03_05_11_recovery" name="test_m1_03_kill_before_first_checkpoint_recovers_saved_input_once" time="3.284" /><testcase classname="tests.m1.test_m1_03_05_11_recovery" name="test_m1_04_kill_after_durable_nodes_resumes_without_repeating[policy-done0]" time="3.086" /><testcase classname="tests.m1.test_m1_03_05_11_recovery" name="test_m1_04_kill_after_durable_nodes_resumes_without_repeating[notify-done1]" time="3.436" /><testcase classname="tests.m1.test_m1_03_05_11_recovery" name="test_m1_04_kill_after_durable_nodes_resumes_without_repeating[execute-None]" time="3.555" /><testcase classname="tests.m1.test_m1_03_05_11_recovery" name="test_m1_05_interrupt_then_kill_then_authenticated_decision" time="11.086" /><testcase classname="tests.m1.test_m1_03_05_11_recovery" name="test_m1_05_replayed_nonce_refused" time="1.938" /><testcase classname="tests.m1.test_m1_03_05_11_recovery" name="test_m1_11_kill_after_answer_commit_before_return[start_session-args0]" time="2.771" /><testcase classname="tests.m1.test_m1_03_05_11_recovery" name="test_m1_11_kill_after_answer_commit_before_return[deliver-args1]" time="4.138" /><testcase classname="tests.m1.test_m1_03_05_11_recovery" name="test_m1_11_kill_after_answer_commit_before_return[stop-args2]" time="4.131" /><testcase classname="tests.m1.test_m1_06_07_concurrency_memory" name="test_same_thread_cannot_be_advanced_twice_at_once" time="1.649" /><testcase classname="tests.m1.test_m1_06_07_concurrency_memory" name="test_separate_workflows_progress_in_parallel" time="3.249" /><testcase classname="tests.m1.test_m1_06_07_concurrency_memory" name="test_sqlite_contention_many_processes" time="0.273" /><testcase classname="tests.m1.test_m1_06_07_concurrency_memory" name="test_m1_07_memory_survives_restart_and_is_read_across_threads" time="0.165" /><testcase classname="tests.m1.test_m1_06_07_concurrency_memory" name="test_m1_07_no_langgraph_store_dependency" time="0.003" /><testcase classname="tests.m1.test_m1_06_07_concurrency_memory" name="test_memory_rejects_bad_scope_and_missing_evidence" time="0.078" /><testcase classname="tests.m1.test_m1_08_transport" name="test_relay_answers_all_five_tools_and_replays_redelivered_items" time="2.499" /><testcase classname="tests.m1.test_m1_08_transport" name="test_credentials_stay_where_they_belong" time="1.969" /><testcase classname="tests.m1.test_m1_08_transport" name="test_secret_env_is_taken_out_of_the_environment" time="0.430" /><testcase classname="tests.m1.test_m1_08_transport" name="test_relay_to_non_loopback_refused_outside_sim_hours_mode" time="0.003" /><testcase classname="tests.m1.test_m1_08_transport" name="test_signing_accepts_valid_and_rejects_bad_stale_missing" time="1.378" /><testcase classname="tests.m1.test_m1_08_transport" name="test_signing_matches_published_standard_webhooks_vector" time="0.009" /><testcase classname="tests.m1.test_m1_09_10_12_deadlines_sessions_time" name="test_m1_09_slow_workers_do_not_block_front_door" time="1.739" /><testcase classname="tests.m1.test_m1_09_10_12_deadlines_sessions_time" name="test_m1_10_sessions" time="1.644" /><testcase classname="tests.m1.test_m1_09_10_12_deadlines_sessions_time" name="test_m1_10_status_restarting_only_during_recovery" time="1.657" /><testcase classname="tests.m1.test_m1_09_10_12_deadlines_sessions_time" name="test_m1_12_virtual_time_does_not_drive_real_leases" time="0.097" /><testcase classname="tests.m1.test_m1_09_10_12_deadlines_sessions_time" name="test_m1_12_expired_real_lease_is_taken_back" time="0.493" /><testcase classname="tests.m1.test_m1_09_10_12_deadlines_sessions_time" name="test_m1_12_out_of_order_time_held_and_clock_not_rewound" time="1.451" /><testcase classname="tests.m1.test_m1_09_10_12_deadlines_sessions_time" name="test_n81_malformed_and_unsupported_events_recorded_never_acted_on[args0-kind missing]" time="1.398" /><testcase classname="tests.m1.test_m1_09_10_12_deadlines_sessions_time" name="test_n81_malformed_and_unsupported_events_recorded_never_acted_on[args1-virtual_now]" time="1.397" /><testcase classname="tests.m1.test_m1_09_10_12_deadlines_sessions_time" name="test_n81_malformed_and_unsupported_events_recorded_never_acted_on[args2-virtual_now]" time="1.396" /><testcase classname="tests.m1.test_m1_09_10_12_deadlines_sessions_time" name="test_n81_malformed_and_unsupported_events_recorded_never_acted_on[args3-payload is not an object]" time="1.397" /><testcase classname="tests.m1.test_m1_09_10_12_deadlines_sessions_time" name="test_n81_malformed_and_unsupported_events_recorded_never_acted_on[args4-unsupported event kind]" time="1.397" /><testcase classname="tests.m1.test_m1_09_10_12_deadlines_sessions_time" name="test_n81_malformed_and_unsupported_events_recorded_never_acted_on[args5-kind missing]" time="1.395" /><testcase classname="tests.m1.test_m1_09_10_12_deadlines_sessions_time" name="test_n81_requests_that_cannot_be_matched_or_parsed" time="1.413" /><testcase classname="tests.m1.test_m1_09_10_12_deadlines_sessions_time" name="test_stop_never_fails_on_a_malformed_request" time="1.389" /><testcase classname="tests.m1.test_m1_09_10_12_deadlines_sessions_time" name="test_stop_cancels_queued_work_and_blocks_effects" time="1.658" /><testcase classname="tests.m1.test_m1_13_trace_context" name="test_every_front_door_and_workflow_step_is_traced" time="1.830" /><testcase classname="tests.m1.test_m1_13_trace_context" name="test_trace_rules" time="0.009" /><testcase classname="tests.m1.test_m1_13_trace_context" name="test_context_manager_interface" time="0.005" /><testcase classname="tests.m1.test_m1_13_trace_context" name="test_secret_scan_excuses_only_the_exact_public_example" time="0.006" /><testcase classname="tests.m1.test_m1_13_trace_context" name="test_every_graph_invoke_goes_through_the_sync_wrapper" time="0.006" /><testcase classname="tests.m1.test_m1_13_trace_context" name="test_no_managed_cloud_or_deep_agents" time="0.007" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_h1_concurrent_starts_of_different_runs_open_exactly_one" time="1.436" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_h2_same_run_concurrent_different_tokens_keeps_winner_token" time="1.424" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_h3_stop_between_check_and_effect_commits_no_effect" time="3.577" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_h4_stop_during_drafting_creates_no_approval_or_notice" time="3.415" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_h5_stop_with_secret_looking_reason_succeeds_and_hides_it" time="1.451" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_h7_worker_that_lost_its_lock_cannot_write" time="3.479" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_h6_stale_job_lease_cannot_renew_finish_or_release" time="0.405" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_m3_claimed_job_of_stopped_run_is_not_revived" time="0.096" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_m4_crash_after_node_commit_before_checkpoint_one_logical_result" time="3.400" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_m5_cancelled_or_expired_approval_never_resumes" time="1.680" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_m6_event_id_that_looks_like_a_session_record_does_not_collide" time="1.391" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_m7_malformed_retry_of_started_run_gets_first_answer" time="1.386" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_m1_signed_health_tools_not_blocked_by_writer_lock" time="7.593" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_h8_relay_crash_after_answer_before_ack_is_answered_again_without_new_work" time="5.807" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_h9_tool_like_fields_inside_data_never_execute" time="2.071" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_h10_canary_credentials_absent_from_every_store" time="4.184" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_h8_relay_crash_after_ack_keeps_the_answer_for_the_retry" time="4.729" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_m3_stop_cancels_jobs_claimed_by_a_live_worker" time="0.102" /><testcase classname="tests.m1.test_m1_14_review_fixes" name="test_h1_database_itself_allows_only_one_open_session" time="0.008" /><testcase classname="tests.m1.test_m1_15_review2_fixes" name="test_n1_applied_migrations_are_immutable" time="0.001" /><testcase classname="tests.m1.test_m1_15_review2_fixes" name="test_n1_upgrade_from_001_only_database" time="0.079"><failure message="AssertionError: APPLIED ['002_m1_relay_backoff', '003_identity_version'] (1, 0.0)&#10;  &#10;assert &quot;APPLIED ['002_m1_relay_backoff'] (1, 0.0)&quot; in &quot;APPLIED ['002_m1_relay_backoff', '003_identity_version'] (1, 0.0)\n&quot;&#10;[+1 more line; full report in element text]">tmp_path = PosixPath('/tmp/pytest-of-kenean/pytest-0/test_n1_upgrade_from_001_only_0')
+
+    def test_n1_upgrade_from_001_only_database(tmp_path):
+        """A database that has only 001 applied upgrades to 002 and keeps its rows."""
+        r = driver(tmp_path, """
+    import sqlite3, time
+    from opdesk import db
+    c = db.connect(); c.execute("CREATE TABLE schema_migrations(version TEXT PRIMARY KEY, applied_at REAL NOT NULL)")
+    v, sql = db.MIGRATIONS[0]
+    with db.tx(c):
+        for st in [s for s in sql.split(";\\n") if s.strip()]: c.execute(st)
+        c.execute("INSERT INTO schema_migrations VALUES (?,?)", (v, time.time()))
+        c.execute("INSERT INTO jobs(job_key, kind, ref, state, created_at, updated_at) VALUES ('k','event','e','queued',0,0)")
+    print('APPLIED', db.migrate(c), c.execute('select count(*), max(not_before) from jobs').fetchone()[:])
+    """)
+&gt;       assert "APPLIED ['002_m1_relay_backoff'] (1, 0.0)" in r.stdout, r.stdout + r.stderr
+E       AssertionError: APPLIED ['002_m1_relay_backoff', '003_identity_version'] (1, 0.0)
+E         
+E       assert "APPLIED ['002_m1_relay_backoff'] (1, 0.0)" in "APPLIED ['002_m1_relay_backoff', '003_identity_version'] (1, 0.0)\n"
+E        +  where "APPLIED ['002_m1_relay_backoff', '003_identity_version'] (1, 0.0)\n" = CompletedProcess(args=['/home/kenean/micromamba/envs/operator/bin/python', '-c', '\nimport sqlite3, time\nfrom opdesk ...chone()[:])\n'], returncode=0, stdout="APPLIED ['002_m1_relay_backoff', '003_identity_version'] (1, 0.0)\n", stderr='').stdout
+
+tests/m1/test_m1_15_review2_fixes.py:37: AssertionError</failure></testcase><testcase classname="tests.m1.test_m1_15_review2_fixes" name="test_n2_n3_stale_invocation_cannot_borrow_successor_lock_or_end_the_workflow" time="1.747" /><testcase classname="tests.m1.test_m1_15_review2_fixes" name="test_h5_trace_failure_cannot_undo_stop" time="0.092" /><testcase classname="tests.m1.test_m1_15_review2_fixes" name="test_n6_lone_surrogate_cannot_break_stop_or_replays" time="1.462" /><testcase classname="tests.m1.test_m1_15_review2_fixes" name="test_stop_with_non_object_arguments_still_stops" time="1.450" /><testcase classname="tests.m1.test_m1_15_review2_fixes" name="test_n4_reply_lost_after_ack_is_resent_after_restart" time="6.736" /><testcase classname="tests.m1.test_m1_15_review2_fixes" name="test_n4_transient_failure_is_not_acked_and_is_answered_later" time="13.367" /><testcase classname="tests.m1.test_m1_15_review2_fixes" name="test_n5_health_and_stop_meet_deadlines_while_writes_are_blocked" time="10.238" /><testcase classname="tests.m1.test_m1_15_review2_fixes" name="test_n10_health_envelope_cannot_run_a_write_tool" time="1.918" /><testcase classname="tests.m1.test_m1_15_review2_fixes" name="test_n8_owner_close_ends_all_work_and_status_is_accurate" time="1.697" /><testcase classname="tests.m1.test_m1_15_review2_fixes" name="test_n9_a_locked_workflow_does_not_starve_other_jobs" time="1.780" /><testcase classname="tests.m1.test_m1_15_review2_fixes" name="test_n7_failed_start_leaves_no_credential_file" time="0.093" /><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_h14_distinct_ids_never_share_an_answer" time="1.399" /><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_h14_payload_keys_do_not_merge" time="0.078" /><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_h11_failing_optional_steps_still_store_the_first_answer" time="0.087" /><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_h11_stop_that_cannot_commit_raises_and_stops_nothing_half" time="11.443" /><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_h13_signed_stop_has_no_extra_database_wait" time="1.447" /><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_h12_redelivered_message_replays_its_stored_answer" time="1.919" /><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_m8_unknown_reply_is_retried_without_restart_and_expired_is_final" time="21.872" /><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_m9_saved_input_survives_a_crash_before_the_first_checkpoint" time="3.206" /><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_m10_h6_h7_expired_holders_change_nothing" time="1.976" /><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_n7_crash_after_token_file_is_swept_at_next_start" time="1.464" /><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_h10_printed_tracebacks_are_redacted" time="0.052" /><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_guard_refuses_stale_expired_and_foreign_tokens" time="1.634" /></testsuite></testsuites>

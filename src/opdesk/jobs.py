@@ -101,19 +101,22 @@ def renew(conn, job_id, owner, lease_s=LEASE_S) -> bool:
 
 
 def finish(conn, job_id, owner, state="done", error=None) -> bool:
-    """Only the lease holder can finish; a worker that lost its lease changes nothing."""
+    """Only the holder of an UNEXPIRED lease can finish; a worker whose lease ran out changes nothing, and the job is
+    reclaimed and run again (handlers are idempotent; third review H6)."""
     with tx(conn):
+        now = time.time()
         return conn.execute("UPDATE jobs SET state=?, last_error=?, lease_owner=NULL, lease_until=NULL, updated_at=?"
-                            " WHERE job_id=? AND state='claimed' AND lease_owner=?",
-                            (state, error, time.time(), job_id, owner)).rowcount == 1
+                            " WHERE job_id=? AND state='claimed' AND lease_owner=? AND lease_until >= ?",
+                            (state, error, now, job_id, owner, now)).rowcount == 1
 
 
 def release(conn, job_id, owner, error) -> bool:
     """Give the job back for another attempt (a transient failure)."""
     with tx(conn):
+        now = time.time()
         return conn.execute("UPDATE jobs SET state='queued', last_error=?, lease_owner=NULL, lease_until=NULL,"
-                            " updated_at=? WHERE job_id=? AND state='claimed' AND lease_owner=?",
-                            (str(error)[:1000], time.time(), job_id, owner)).rowcount == 1
+                            " updated_at=? WHERE job_id=? AND state='claimed' AND lease_owner=? AND lease_until >= ?",
+                            (str(error)[:1000], now, job_id, owner, now)).rowcount == 1
 
 
 class Workers:
@@ -149,9 +152,11 @@ class Workers:
             if state == "requeue":      # e.g. the workflow is locked by another worker: not a failure, no attempt used
                 with tx(conn):
                     # back off a little so other jobs are not starved by the busy one (second review N9)
+                    now = time.time()
                     conn.execute("UPDATE jobs SET state='queued', attempts=MAX(attempts-1,0), lease_owner=NULL,"
                                  " lease_until=NULL, not_before=?, updated_at=? WHERE job_id=? AND state='claimed'"
-                                 " AND lease_owner=?", (time.time() + REQUEUE_BACKOFF_S, time.time(), job["job_id"], tok))
+                                 " AND lease_owner=? AND lease_until >= ?",
+                                 (now + REQUEUE_BACKOFF_S, now, job["job_id"], tok, now))
             else:
                 finish(conn, job["job_id"], tok, state=state)
         except Exception as e:      # noqa: BLE001 - recorded, retried up to max_attempts, never swallowed silently
@@ -159,7 +164,7 @@ class Workers:
                 trace.record(conn, trigger=f"job:{job['kind']}", agent="worker", action="job_error",
                              reason="handler raised; job released for retry", run_id=job["run_id"],
                              source_ids=[job["ref"]], error=f"{type(e).__name__}: {e}")
-            release(conn, job["job_id"], tok, redact.text(f"{type(e).__name__}: {e}\n{traceback.format_exc()[-500:]}"))
+            release(conn, job["job_id"], tok, redact.text(f"{type(e).__name__}: {e}\n{traceback.format_exc()}")[-1000:])  # redact, THEN cut
         finally:
             keep.set()
         return True
@@ -171,7 +176,7 @@ class Workers:
                 if not renew(conn, job_id, tok, self.lease_s):
                     return          # lease lost (cancelled by stop or taken back): nothing more to renew
             except Exception:       # noqa: BLE001 - a failed renewal lets the lease run out; effects are fenced elsewhere
-                traceback.print_exc()
+                redact.print_exc()
 
     def _loop(self):
         while not self.stop_flag.is_set():
@@ -179,5 +184,5 @@ class Workers:
                 if not self.run_one():
                     self.stop_flag.wait(self.idle_sleep)
             except Exception:       # noqa: BLE001 - a worker never dies; the error is printed for the operator log
-                traceback.print_exc()
+                redact.print_exc()
                 self.stop_flag.wait(1.0)

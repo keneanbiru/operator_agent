@@ -4,7 +4,7 @@ import concurrent.futures as cf, json
 
 import pytest
 
-from .helpers import Proc, db, start_args, tool
+from .helpers import driver, Proc, db, start_args, tool
 
 TICK = {"event_id": "ev-dup", "kind": "tick", "virtual_now": "2026-01-05T09:00:00Z", "payload": {"n": 1}}
 
@@ -46,17 +46,41 @@ def test_concurrent_duplicates_from_many_clients(server, tmp_path):
 
 
 def test_concurrent_duplicates_from_separate_processes(tmp_path):
-    """Two operator processes on the same data folder (worst case after a botched restart): still one claim."""
-    p1, p2 = Proc(tmp_path, OPDESK_WORKERS=0), Proc(tmp_path, OPDESK_WORKERS=0)
+    """A server and a second OS process writing the same ledger at the same time: still one claim. (A second SERVER on
+    the same folder is refused since the fourth review, see test_second_server_on_same_folder_is_refused.)"""
+    p1 = Proc(tmp_path, OPDESK_WORKERS=0)
     try:
         tool(p1.url, "start_session", start_args())
-        with cf.ThreadPoolExecutor(16) as ex:
-            r = list(ex.map(lambda i: tool((p1 if i % 2 else p2).url, "deliver", TICK), range(32)))
-        assert len({json.dumps(x, sort_keys=True) for x in r}) == 1
+        script = """
+import concurrent.futures as cf, json
+from opdesk.service import Operator
+op = Operator()
+with cf.ThreadPoolExecutor(8) as ex:
+    out = list(ex.map(lambda i: op.call('deliver', %r), range(16)))
+print('OUT', json.dumps(sorted({json.dumps(o, sort_keys=True) for o in out})))
+""" % TICK
+        with cf.ThreadPoolExecutor(2) as outer:
+            other = outer.submit(driver, tmp_path, script)
+            r = list(cf.ThreadPoolExecutor(8).map(lambda i: tool(p1.url, "deliver", TICK), range(16)))
+            d = other.result()
+        mine = {json.dumps(x, sort_keys=True) for x in r}
+        theirs = set(json.loads(d.stdout.split("OUT ", 1)[1]))
+        assert len(mine | theirs) == 1, (mine, theirs, d.stderr[-1500:])
         c = counts(tmp_path)
         assert c["jobs"] == 1 and c["inbox"] == 2 and c["claims"] == 2
     finally:
-        p1.kill(); p2.kill()
+        p1.kill()
+
+
+def test_second_server_on_same_folder_is_refused(tmp_path):
+    p1 = Proc(tmp_path, OPDESK_WORKERS=0)
+    try:
+        import pytest
+        with pytest.raises(RuntimeError, match="another operator process"):
+            Proc(tmp_path, OPDESK_WORKERS=0)
+        assert tool(p1.url, "status")["state"] in ("idle", "working")
+    finally:
+        p1.kill()
 
 
 def test_conflicting_payload_same_key_does_no_new_work(server, tmp_path):

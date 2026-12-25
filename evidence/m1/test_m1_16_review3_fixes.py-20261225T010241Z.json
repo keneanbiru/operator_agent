@@ -1,0 +1,30 @@
+{
+ "milestone": "m1",
+ "suite": "test_m1_16_review3_fixes.py",
+ "command": "/home/kenean/micromamba/envs/operator/bin/python -m pytest tests/m1/test_m1_16_review3_fixes.py -k guard --junitxml=/home/kenean/trp2-week3-operator/evidence/m1/test_m1_16_review3_fixes.py-20261225T010241Z.junit.xml -q -p no:cacheprovider",
+ "started_utc": "2026-12-25T01:02:41+00:00",
+ "finished_utc": "2026-12-25T01:02:44+00:00",
+ "elapsed_s": 3.42,
+ "exit_code": 0,
+ "git_commit": "31bf54b39b56bd8c92c6eaae41c01480345e6e7f",
+ "git_dirty_before_run": true,
+ "python": "3.12.16",
+ "mode": "UNIT_TEST",
+ "network": "none: bwrap --unshare-net (tools/netjail.sh)",
+ "jail": "evaluator (netjail)",
+ "counts": {
+  "passed": 1,
+  "failed": 0,
+  "error": 0,
+  "skipped": 0
+ },
+ "tests": [
+  {
+   "id": "tests.m1.test_m1_16_review3_fixes::test_guard_refuses_stale_expired_and_foreign_tokens",
+   "outcome": "passed",
+   "seconds": 1.661,
+   "message": null
+  }
+ ],
+ "junit": "evidence/m1/test_m1_16_review3_fixes.py-20261225T010241Z.junit.xml"
+}

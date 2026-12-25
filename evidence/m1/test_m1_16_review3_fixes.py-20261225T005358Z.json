@@ -1,0 +1,90 @@
+{
+ "milestone": "m1",
+ "suite": "test_m1_16_review3_fixes.py",
+ "command": "/home/kenean/micromamba/envs/operator/bin/python -m pytest tests/m1/test_m1_16_review3_fixes.py --junitxml=/home/kenean/trp2-week3-operator/evidence/m1/test_m1_16_review3_fixes.py-20261225T005358Z.junit.xml -q -p no:cacheprovider",
+ "started_utc": "2026-12-25T00:53:58+00:00",
+ "finished_utc": "2026-12-25T00:54:45+00:00",
+ "elapsed_s": 46.77,
+ "exit_code": 1,
+ "git_commit": "31bf54b39b56bd8c92c6eaae41c01480345e6e7f",
+ "git_dirty_before_run": true,
+ "python": "3.12.16",
+ "mode": "UNIT_TEST",
+ "network": "none: bwrap --unshare-net (tools/netjail.sh)",
+ "jail": "evaluator (netjail)",
+ "counts": {
+  "passed": 10,
+  "failed": 1,
+  "error": 0,
+  "skipped": 0
+ },
+ "tests": [
+  {
+   "id": "tests.m1.test_m1_16_review3_fixes::test_h14_distinct_ids_never_share_an_answer",
+   "outcome": "passed",
+   "seconds": 1.425,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_16_review3_fixes::test_h14_payload_keys_do_not_merge",
+   "outcome": "passed",
+   "seconds": 0.085,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_16_review3_fixes::test_h11_failing_optional_steps_still_store_the_first_answer",
+   "outcome": "passed",
+   "seconds": 0.088,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_16_review3_fixes::test_h11_stop_that_cannot_commit_raises_and_stops_nothing_half",
+   "outcome": "passed",
+   "seconds": 11.484,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_16_review3_fixes::test_h13_signed_stop_has_no_extra_database_wait",
+   "outcome": "passed",
+   "seconds": 1.448,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_16_review3_fixes::test_h12_redelivered_message_replays_its_stored_answer",
+   "outcome": "passed",
+   "seconds": 1.918,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_16_review3_fixes::test_m8_unknown_reply_is_retried_without_restart_and_expired_is_final",
+   "outcome": "passed",
+   "seconds": 21.909,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_16_review3_fixes::test_m9_saved_input_survives_a_crash_before_the_first_checkpoint",
+   "outcome": "passed",
+   "seconds": 3.147,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_16_review3_fixes::test_m10_h6_h7_expired_holders_change_nothing",
+   "outcome": "passed",
+   "seconds": 1.967,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_16_review3_fixes::test_n7_crash_after_token_file_is_swept_at_next_start",
+   "outcome": "passed",
+   "seconds": 1.471,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_16_review3_fixes::test_h10_printed_tracebacks_are_redacted",
+   "outcome": "failed",
+   "seconds": 0.004,
+   "message": "AssertionError: assert ['/home/kenea...sk/redact.py'] == []\n  \n  Left contains one more item: '/home/kenean/trp2-week3-operator/src/opdesk/redact.py'\n  Use -v to get more diff"
+  }
+ ],
+ "junit": "evidence/m1/test_m1_16_review3_fixes.py-20261225T005358Z.junit.xml"
+}

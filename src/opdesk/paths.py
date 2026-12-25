@@ -78,11 +78,15 @@ def write_private(path, text: str) -> Path:
     p = _data_path(path)
     tmp = p.with_name(p.name + f".tmp{os.getpid()}.{secrets.token_hex(6)}")      # unique per writer (review H2)
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as f:
-        f.write(text)
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(tmp, p)
+    try:
+        with os.fdopen(fd, "w") as f:
+            f.write(text)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, p)
+    except BaseException:
+        tmp.unlink(missing_ok=True)         # never leave a half-written private file behind (third review N7)
+        raise
     dfd = os.open(p.parent, os.O_RDONLY)          # make the rename itself durable
     try:
         os.fsync(dfd)
@@ -110,3 +114,21 @@ def remove_private(path) -> None:
         p.unlink()
     except FileNotFoundError:
         pass
+
+
+class DataDirBusy(RuntimeError):
+    pass
+
+
+def lock_data_dir():
+    """Exclusive, process-lifetime lock on the data folder (fourth review H16): only ONE operator process may serve,
+    sweep and recover a data folder. The OS releases it when the process ends, also on a crash."""
+    import fcntl
+    p = _data_path(data_dir() / "operator.lock")
+    fd = os.open(p, os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        os.close(fd)
+        raise DataDirBusy(f"another operator process is using {p.parent}") from None
+    return fd

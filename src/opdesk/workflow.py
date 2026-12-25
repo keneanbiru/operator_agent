@@ -19,7 +19,7 @@
 The M1 graph is a skeleton (research -> draft -> policy -> notify -> wait -> execute) whose effects are LOCAL test
 records. M2 replaces policy/notify/execute with the gateway, checker, approval service and outbox; the runner stays.
 """
-import hashlib, os, secrets, sqlite3, threading, time, traceback
+import hashlib, json, os, secrets, sqlite3, threading, time, traceback
 from typing import Optional, TypedDict
 
 from langgraph.checkpoint.sqlite import SqliteSaver
@@ -50,6 +50,32 @@ class WfState(TypedDict, total=False):
     outcome: Optional[str]
 
 
+class FencedSaver(SqliteSaver):
+    """Checkpoint writes are fenced too (third review H7): only an invocation whose lock token is still the live,
+    unexpired lock of its workflow may write. Limit: checkpoints live in a separate SQLite file, so the check and the
+    write are two steps (a window of milliseconds); business effects stay fenced inside their own transaction."""
+
+    def __init__(self, conn, runner):
+        super().__init__(conn)
+        self._runner = runner
+
+    def _check(self, config):
+        tok = (config.get("configurable") or {}).get("lock_token")
+        tid = (config.get("configurable") or {}).get("thread_id")
+        row = self._runner.op.conn.execute("SELECT workflow_id, lock_owner, lock_until FROM workflows WHERE thread_id=?",
+                                           (tid,)).fetchone()
+        if not tok or row is None or row["lock_owner"] != tok or row["lock_until"] is None or row["lock_until"] < time.time():
+            raise LockLost(row["workflow_id"] if row else tid)
+
+    def put(self, config, checkpoint, metadata, new_versions):
+        self._check(config)
+        return super().put(config, checkpoint, metadata, new_versions)
+
+    def put_writes(self, config, writes, task_id, task_path=""):
+        self._check(config)
+        return super().put_writes(config, writes, task_id, task_path)
+
+
 def thread_id_for(prospect_id, workflow_id):
     return f"prospect:{prospect_id}:workflow:{workflow_id}"
 
@@ -58,7 +84,7 @@ class WorkflowRunner:
     def __init__(self, op):
         self.op = op
         self.ck_conn = sqlite3.connect(op.dir / "checkpoints.db", check_same_thread=False)
-        self.saver = SqliteSaver(self.ck_conn)
+        self.saver = FencedSaver(self.ck_conn, self)
         self.saver.setup()
         self.graph = self._build().compile(checkpointer=self.saver)
 
@@ -93,7 +119,19 @@ class WorkflowRunner:
 
         def research(s, config):
             tok = config['configurable']['lock_token']
-            return {} if self._ran(s, "research", tok) else CANCELLED
+            if not self._ran(s, "research", tok):
+                return CANCELLED
+            # Saved input is read BY REFERENCE from the registry, on first run and after any crash, and never copied
+            # into graph state, so checkpoints hold no customer text (third review M9, fourth review M13).
+            inp = self.saved_input(s["workflow_id"])
+            c = self.op.conn
+            with tx(c):
+                if not self._guard(c, s, tok):
+                    return CANCELLED
+                trace.record(c, trigger="workflow", agent="skeleton", action="input_loaded", run_id=s["run_id"],
+                             workflow_id=s["workflow_id"], reason="saved input read from the registry",
+                             context={"input_hash": hashlib.sha256(canonical(inp).encode()).hexdigest(), "n_fields": len(inp)})
+            return {}
 
         def draft(s, config):
             tok = config['configurable']['lock_token']
@@ -191,6 +229,10 @@ class WorkflowRunner:
         faults.point("workflow:after_registry_commit")
         return tid
 
+    def saved_input(self, wid):
+        r = self.op.conn.execute("SELECT saved_input_json FROM workflows WHERE workflow_id=?", (wid,)).fetchone()
+        return json.loads(r["saved_input_json"] or "{}") if r else {}
+
     def _config(self, tid, token=None):
         cfg = {"configurable": {"thread_id": tid}}
         if token:
@@ -232,10 +274,15 @@ class WorkflowRunner:
                                  (wid, token))
 
     def _set_state(self, wid, state, token):
-        """Fenced: only the current lock holder changes the registry state, and cancelled is final."""
+        """Fenced: only the holder of an UNEXPIRED lock changes the registry state (third review M10); cancelled is
+        final. Lost ownership raises LockLost, so the caller never reports an outcome it did not record."""
         with tx(self.op.conn):
-            self.op.conn.execute("UPDATE workflows SET state=?, updated_at=? WHERE workflow_id=? AND state<>'cancelled'"
-                                 " AND lock_owner=?", (state, time.time(), wid, token))
+            now = time.time()
+            r = self.op.conn.execute("SELECT state, lock_owner, lock_until FROM workflows WHERE workflow_id=?", (wid,)).fetchone()
+            if r is None or r["lock_owner"] != token or r["lock_until"] is None or r["lock_until"] < now:
+                raise LockLost(wid)
+            self.op.conn.execute("UPDATE workflows SET state=?, updated_at=? WHERE workflow_id=? AND state<>'cancelled'",
+                                 (state, now, wid))
 
     def advance(self, wid):
         """Move one workflow as far as it can go. Safe to call any number of times (idempotent by classification)."""
@@ -246,13 +293,14 @@ class WorkflowRunner:
             c = self.op.dbs.get()
             while not done.wait(LOCK_S / 3):
                 try:
-                    with tx(c):
-                        n = c.execute("UPDATE workflows SET lock_until=? WHERE workflow_id=? AND lock_owner=?",
-                                      (time.time() + LOCK_S, wid, token)).rowcount
+                    with tx(c):          # an expired lock is lost and never revived (third review M10)
+                        now = time.time()
+                        n = c.execute("UPDATE workflows SET lock_until=? WHERE workflow_id=? AND lock_owner=?"
+                                      " AND lock_until >= ?", (now + LOCK_S, wid, token, now)).rowcount
                     if n == 0:
                         return
                 except Exception:       # noqa: BLE001 - the lock runs out; the guard then refuses every write
-                    traceback.print_exc()
+                    redact.print_exc()
         threading.Thread(target=renew, daemon=True).start()
         try:
             row = self.op.conn.execute("SELECT * FROM workflows WHERE workflow_id=?", (wid,)).fetchone()
@@ -260,14 +308,13 @@ class WorkflowRunner:
             if row["state"] in ("cancelled", "completed"):
                 return row["state"]
             if not self.op.session_open(row["run_id"]):
-                with tx(self.op.conn):
-                    self.op.conn.execute("UPDATE workflows SET state='cancelled', updated_at=? WHERE workflow_id=?"
-                                         " AND lock_owner=?", (time.time(), wid, token))
+                self._set_state(wid, "cancelled", token)       # fenced like every registry write (M10)
                 return "cancelled"
             kind = self.classify(tid)
             if kind == "never_started":
                 self._set_state(wid, "running", token)
                 faults.point("workflow:before_first_invoke")
+                # The first state comes from the registry row (identity only); nodes load the saved input by reference.
                 self._invoke(tid, {"workflow_id": wid, "run_id": row["run_id"], "prospect_id": row["prospect_id"]}, token)
             elif kind == "runnable":
                 self._set_state(wid, "running", token)
@@ -279,9 +326,7 @@ class WorkflowRunner:
                     self._set_state(wid, "waiting", token)
                     return "waiting"
                 if st not in ("approved", "refused"):           # cancelled / expired: never resumed (review M5)
-                    with tx(self.op.conn):
-                        self.op.conn.execute("UPDATE workflows SET state='cancelled', updated_at=? WHERE workflow_id=?"
-                                             " AND lock_owner=?", (time.time(), wid, token))
+                    self._set_state(wid, "cancelled", token)
                     return "cancelled"
                 self._invoke(tid, Command(resume={"approval_id": aid}), token)
             after = self.classify(tid)

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="11" time="45.124" timestamp="2026-12-25T03:53:11.497663+03:00" hostname="kenean-ThinkPad-T14-Gen-2i"><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_h14_distinct_ids_never_share_an_answer" time="1.425" /><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_h14_payload_keys_do_not_merge" time="0.078" /><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_h11_failing_optional_steps_still_store_the_first_answer" time="0.084" /><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_h11_stop_that_cannot_commit_raises_and_stops_nothing_half" time="11.447" /><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_h13_signed_stop_has_no_extra_database_wait" time="1.396" /><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_h12_redelivered_message_replays_its_stored_answer" time="1.924" /><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_m8_unknown_reply_is_retried_without_restart_and_expired_is_final" time="21.905" /><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_m9_saved_input_survives_a_crash_before_the_first_checkpoint" time="3.219" /><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_m10_h6_h7_expired_holders_change_nothing" time="1.981" /><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_n7_crash_after_token_file_is_swept_at_next_start" time="1.472" /><testcase classname="tests.m1.test_m1_16_review3_fixes" name="test_h10_printed_tracebacks_are_redacted" time="0.004"><failure message="AssertionError: assert ['/home/kenea...sk/redact.py'] == []&#10;  &#10;  Left contains one more item: '/home/kenean/trp2-week3-operator/src/opdesk/redact.py'&#10;  Use -v to get more diff">tmp_path = PosixPath('/tmp/pytest-of-kenean/pytest-0/test_h10_printed_tracebacks_ar0')
+root = PosixPath('/home/kenean/trp2-week3-operator')
+
+    def test_h10_printed_tracebacks_are_redacted(tmp_path, root):
+        """Every traceback the operator prints goes through redaction; none is printed raw."""
+        import re
+        raw = [str(p) for p in (root / "src").rglob("*.py") if re.search(r"traceback\.print_exc\(", p.read_text())]
+&gt;       assert raw == []
+E       AssertionError: assert ['/home/kenea...sk/redact.py'] == []
+E         
+E         Left contains one more item: '/home/kenean/trp2-week3-operator/src/opdesk/redact.py'
+E         Use -v to get more diff
+
+tests/m1/test_m1_16_review3_fixes.py:218: AssertionError</failure></testcase></testsuite></testsuites>

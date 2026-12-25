@@ -80,6 +80,11 @@ CREATE TABLE relay_replies(
   message_id TEXT PRIMARY KEY, reply_json TEXT NOT NULL, state TEXT NOT NULL CHECK(state IN ('pending','sent','failed')),
   attempts INTEGER NOT NULL DEFAULT 0, created_at REAL NOT NULL, updated_at REAL NOT NULL);
 """),
+    # 003 (25 Dec, fourth review H15): marks how ids are stored. A database that already had claims is 'legacy'.
+    ("003_identity_version", """
+INSERT INTO runtime_state(key, value) SELECT 'identity_version',
+  CASE WHEN (SELECT COUNT(*) FROM request_claims) = 0 THEN '1' ELSE 'legacy' END;
+"""),
 ]
 # Applied migrations are immutable: tests/m1 pins the sha256 of each one. Schema changes go into a NEW entry.
 
@@ -124,7 +129,9 @@ def tx(conn):
 
 
 def canonical(obj) -> str:
-    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    """ASCII-escaped, key-sorted JSON: one exact text per value, and storable even if the value holds a lone surrogate
+    (third review H14)."""
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
 
 
 class ThreadLocalDB:

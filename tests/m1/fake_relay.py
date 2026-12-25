@@ -8,6 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 class FakeRelay:
     def __init__(self, key="relay-key-PLANTED-91b2"):
         self.key, self.inbox, self.unacked, self.answers, self.seen_auth = key, queue.Queue(), {}, {}, []
+        self.reply_statuses = []        # test control: next endpoint_reply results (e.g. "unknown", "expired")
         self.lock = threading.Lock()
         fr = self
 
@@ -50,7 +51,8 @@ class FakeRelay:
                 elif t == "endpoint_reply":
                     with fr.lock:
                         fr.answers.setdefault(a["message_id"], []).append({k: v for k, v in a.items() if k != "message_id"})
-                    out = {"status": "accepted"}
+                    with fr.lock:
+                        out = {"status": fr.reply_statuses.pop(0) if fr.reply_statuses else "accepted"}
                 self.send(200, {"jsonrpc": "2.0", "id": m["id"], "result": {"content": [{"type": "text", "text": json.dumps(out)}],
                                                                             "structuredContent": out}})
 

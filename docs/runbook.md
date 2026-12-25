@@ -23,3 +23,38 @@ Modes: `OPDESK_MODE` = UNIT_TEST (default) | LOCAL_SIM | SIM_HOURS. Live writes 
 `OPDESK_LIVE_WRITES=I_HAVE_USER_APPROVAL`, set only by the user for an approved live run.
 Keys stay in ~/.config/copperline/*.env and are loaded only into a subshell.
 | Regenerate lockfile | `micromamba run -n operator python -m pip list --format=freeze > requirements.lock` (not `pip freeze`) |
+
+## M1: the operator process (added 25 Dec)
+
+Tests (offline, inside the jails; nothing reaches the network):
+```
+micromamba run -n operator python -I tools/run_suite.py m1 tests/m1                    # evaluator netjail
+micromamba run -n operator python -I tools/run_suite.py --runtime-jail m1 tests/m1_runtime   # fixtures hidden
+```
+
+Owner key (once per data folder; the owner runs this, never an agent):
+```
+OPDESK_DATA_DIR=<data> micromamba run -n operator python -m opdesk.cli init-owner
+```
+
+Local start (no relay, loopback only):
+```
+OPDESK_DATA_DIR=<data> PORT=8090 tools/operator_jail.sh ~/micromamba/envs/operator/bin/python -m opdesk.server
+```
+
+Live start (M7, ONLY after the user's approval; the user registers the endpoint and types the key in the shell):
+```
+OPDESK_MODE=SIM_HOURS OPDESK_DATA_DIR=<data> SIMHOURS_RELAY_KEY=<typed by the user> \
+  tools/operator_jail.sh ~/micromamba/envs/operator/bin/python -m opdesk.server
+```
+World writes stay refused unless OPDESK_LIVE_WRITES=I_HAVE_USER_APPROVAL is also set (src/opdesk/mode.py).
+
+Before the graded run (OI-19): check `status`; if a practice run is still open, the next run_id is HELD (tool error),
+not started. Close the practice run first:
+```
+OPDESK_DATA_DIR=<data> micromamba run -n operator python -m opdesk.cli close-session <practice_run_id> "practice finished"
+```
+Approve or refuse a waiting action (local test workflows):
+```
+OPDESK_DATA_DIR=<data> micromamba run -n operator python -m opdesk.cli decide <approval_id> approved|refused
+```

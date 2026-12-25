@@ -10,7 +10,7 @@ claim_conflicts.
 
 describe and status never call a model and never take the write lock (WAL readers do not wait for the writer).
 """
-import datetime as dt, hashlib, json, os, secrets, sqlite3, time
+import datetime as dt, hashlib, json, os, re, secrets, sqlite3, threading, time
 
 from . import __version__, db, faults, paths, redact, trace
 from .mode import Mode, current_mode
@@ -25,6 +25,10 @@ TOOLS = ("describe", "start_session", "deliver", "status", "stop")
 
 class ToolInputError(ValueError):
     """The request cannot be acted on (answered as a tool error; nothing is recorded as a first answer)."""
+
+
+def held_message(other):
+    return f"another run is open ({other}); this run is held, not started"
 
 
 class SessionHeld(RuntimeError):
@@ -49,16 +53,33 @@ def _hash(args):
     return hashlib.sha256(canonical(args).encode()).hexdigest()
 
 
+_SURROGATE = re.compile("[\ud800-\udfff]")
+ID_FIELDS = ("run_id", "event_id", "stop_id")
+
+
+def idkey(v):
+    """Injective storage form of an identity (third review H14). Valid text stays as it is; text holding a lone
+    surrogate becomes '~sur:' + its ASCII JSON escape; valid text that already starts with one of the two markers gets
+    '~esc:' in front. The three groups cannot overlap, so two different ids never share a key."""
+    if not isinstance(v, str):
+        return v
+    if _SURROGATE.search(v):
+        return "~sur:" + json.dumps(v, ensure_ascii=True)[1:-1]
+    if v.startswith(("~sur:", "~esc:")):
+        return "~esc:" + v
+    return v
+
+
 def clean(x, depth=0):
-    """Make any accepted JSON value storable and hashable: lone surrogates (valid JSON escapes, invalid UTF-8) become
-    U+FFFD, in values AND keys. Applied once at the entry, so retries of the same malformed request hash the same
-    (second review N6)."""
+    """Storable copy of a request for DISPLAY and processing: lone surrogates in values become U+FFFD; dictionary keys
+    use idkey so two different keys never merge. The idempotency hash is taken from the RAW request (exact), not from
+    this copy (second review N6, third review H14)."""
     if depth > 60:
         return None
     if isinstance(x, str):
-        return x.encode("utf-8", "replace").decode("utf-8") if any(0xD800 <= ord(ch) <= 0xDFFF for ch in x) else x
+        return _SURROGATE.sub("\ufffd", x)
     if isinstance(x, dict):
-        return {clean(k, depth + 1): clean(v, depth + 1) for k, v in x.items()}
+        return {(idkey(k) if isinstance(k, str) else k): clean(v, depth + 1) for k, v in x.items()}
     if isinstance(x, list):
         return [clean(v, depth + 1) for v in x]
     return x
@@ -74,13 +95,38 @@ class Operator:
         db.migrate(boot)
         boot.close()
         self.dbs = db.ThreadLocalDB(self.db_path)
+        self._tl = threading.local()             # per-thread on_answer hook (relay, fourth review H17)
+        self._check_identity_version()
 
     @property
     def conn(self):
         return self.dbs.get()
 
     # ---- entry point ----------------------------------------------------------------------------------------------
-    def call(self, tool, args):
+    def call(self, tool, args, on_answer=None):
+        """on_answer(conn, reply) is called INSIDE the tool's own transaction with the final reply ({"output": ...}
+        or {"error": ...}), so a caller (the relay) can store its reply atomically with the answer: one database
+        wait, and no window in which an answer exists but its reply does not (fourth review H12/H17)."""
+        self._tl.hook = on_answer
+        try:
+            return self._call(tool, args)
+        finally:
+            self._tl.hook = None
+
+    def _emit(self, reply):
+        hook = getattr(self._tl, "hook", None)
+        if hook:
+            hook(self.conn, reply)
+
+    def _check_identity_version(self):
+        """Fail closed on a database written before ids were stored in injective form (fourth review H15) if it holds
+        a key that would now be read differently. No such database exists (none was deployed before 25 Dec)."""
+        v = self.conn.execute("SELECT value FROM runtime_state WHERE key='identity_version'").fetchone()
+        if v is not None and v[0] == "legacy" and self.conn.execute(
+                "SELECT 1 FROM request_claims WHERE key LIKE '~sur:%' OR key LIKE '~esc:%' OR key LIKE '%?%' LIMIT 1").fetchone():
+            raise RuntimeError("database holds ids from before identity version 1; refusing to start (see decisions I-29)")
+
+    def _call(self, tool, args):
         if tool not in TOOLS:
             raise ToolInputError(f"unknown tool: {tool}")
         if args is not None and not isinstance(args, dict):
@@ -90,7 +136,13 @@ class Operator:
                 raise ToolInputError("arguments must be an object")
         if tool in ("describe", "status"):
             return getattr(self, tool)()
-        return getattr(self, tool)(args=clean(args or {}))
+        raw = args or {}
+        h = _hash(raw)                          # exact: ASCII canonical JSON of the request as received
+        safe = clean(raw)
+        for f in ID_FIELDS:
+            if f in raw:
+                safe[f] = idkey(raw[f])
+        return getattr(self, tool)(args=safe, h=h)
 
     # ---- describe -------------------------------------------------------------------------------------------------
     def describe(self):
@@ -98,6 +150,20 @@ class Operator:
         return {"contract": "operator", "contract_version": "1", "name": "operator-desk", "version": __version__,
                 "capabilities": ["idempotent-start-deliver-stop", "durable-inbox", "background-jobs",
                                  "restart-recovery", "kill-switch"]}
+
+    def sweep_token_files(self) -> int:
+        """At process start, before any request is served: delete credential files that no session references. They
+        come from a crash between writing the file and committing the session (third review N7)."""
+        d = self.dir / "secrets"
+        if not d.exists():
+            return 0
+        used = {r[0] for r in self.conn.execute("SELECT token_ref FROM sessions WHERE token_ref IS NOT NULL")}
+        n = 0
+        for f in d.glob("run-*.token*"):
+            if f"secrets/{f.name}" not in used:
+                paths.remove_private(f)
+                n += 1
+        return n
 
     # ---- claims ---------------------------------------------------------------------------------------------------
     def _replay(self, tool, key, h):
@@ -108,19 +174,22 @@ class Operator:
         if row["payload_hash"] != h:
             self.conn.execute("INSERT INTO claim_conflicts(tool, key, first_hash, other_hash, at) VALUES (?,?,?,?,?)",
                               (tool, key, row["payload_hash"], h, time.time()))
-        return json.loads(row["response_json"])
+        first = json.loads(row["response_json"])
+        self._emit({"output": first})
+        return first
 
     def _answer(self, tool, key, h, response):
         self.conn.execute("INSERT INTO request_claims(tool, key, payload_hash, response_json, created_at)"
                           " VALUES (?,?,?,?,?)", (tool, key, h, canonical(response), time.time()))
+        self._emit({"output": response})
         return response
 
     # ---- start_session ----------------------------------------------------------------------------------------------
-    def start_session(self, args):
+    def start_session(self, args, h=None):
         run_id = args.get("run_id")
         if not isinstance(run_id, str) or not run_id.strip():
             raise ToolInputError("run_id is required")
-        h = _hash(args)
+        h = h or _hash(args)
         with tx(self.conn):                       # a retry of a started run gets its first answer, even if malformed (M7)
             first = self._replay("start_session", run_id, h)
         if first is not None:
@@ -144,6 +213,7 @@ class Operator:
         # A unique file per attempt; only the attempt that commits the session is referenced by it (review H2).
         token_ref = f"secrets/run-{hashlib.sha256(run_id.encode()).hexdigest()[:16]}-{secrets.token_hex(6)}.token"
         paths.write_private(self.dir / token_ref, world["operator_token"])
+        faults.point("start_session:after_token_file")
         outcome, other, first = None, None, None
         try:
             return self._admit(args, run_id, h, token_ref)
@@ -179,11 +249,12 @@ class Operator:
         if outcome == "held":
             # The hold is recorded; no first answer is stored, so after the owner closes the open run a retry can be
             # accepted. The open run is never replaced (M1-10).
-            raise SessionHeld(f"another run is open ({other}); this run is held, not started")
+            raise SessionHeld(held_message(other))
         faults.point("start_session:after_commit")
         return {"accepted": True, "message": "session opened"}
 
     def _hold(self, run_id, h, other):
+        self._emit({"error": {"code": "session_held", "message": redact.text(held_message(other))[:500]}})
         self.conn.execute("INSERT INTO held_sessions(run_id, payload_hash, open_run_id, received_at) VALUES (?,?,?,?)"
                           " ON CONFLICT(run_id) DO UPDATE SET times_seen=times_seen+1", (run_id, h, other, time.time()))
 
@@ -206,11 +277,11 @@ class Operator:
         self._answer("start_session", run_id, h, {"accepted": True, "message": "session opened"})
 
     # ---- deliver ----------------------------------------------------------------------------------------------------
-    def deliver(self, args):
+    def deliver(self, args, h=None):
         event_id = args.get("event_id")
         if not isinstance(event_id, str) or not event_id.strip():
             raise ToolInputError("event_id is required")       # without it no answer can be matched to a retry
-        h = _hash(args)
+        h = h or _hash(args)
         with tx(self.conn):
             first = self._replay("deliver", event_id, h)
             if first is not None:
@@ -265,21 +336,14 @@ class Operator:
         return "accepted", f"{kind} recorded and queued for background handling (not yet handled)", "queued", run_id
 
     # ---- stop -------------------------------------------------------------------------------------------------------
-    def stop(self, args):
+    def stop(self, args, h=None):
         """The kill switch never fails on a malformed request: a missing field is recorded, the stop still happens.
-        One transaction ends every open run (_end_run). The trace is written inside a SAVEPOINT, so a trace failure
-        cannot undo the stop (second review H5). If even that transaction fails, a minimal emergency stop runs."""
+        ONE minimal transaction does the essential work: replay by stop_id, end every open run (_end_run), store the
+        first answer. The audit row and the trace are optional and each sits in its own SAVEPOINT, so they can never
+        undo the stop (H5). There is no second "emergency" path: a stop that did not commit raises, and the caller's
+        retry with the same stop_id runs the same transaction (third review H11)."""
         stop_id = args.get("stop_id") if isinstance(args.get("stop_id"), str) and args.get("stop_id") else None
-        try:
-            return self._stop(args, stop_id)
-        except Exception:
-            with tx(self.conn):        # minimal latch: no trace, no claim; nothing optional can fail here
-                runs = [r["run_id"] for r in self.conn.execute("SELECT run_id FROM sessions WHERE state='open'")]
-                n = sum(self._end_run(r, "stopped", "contract stop (emergency path)", "stop") for r in runs)
-            return {"stopped": True, "open_actions": n}
-
-    def _stop(self, args, stop_id):
-        h = _hash(args)
+        h = h or _hash(args)
         reason_in = redact.text(str(args.get("reason") or ""))[:500]
         with tx(self.conn):
             if stop_id:
@@ -291,9 +355,10 @@ class Operator:
             in_flight = sum(self._end_run(run, "stopped", "contract stop", reason_in) for run in runs)
             missing = [f for f in ("stop_id", "reason", "virtual_now") if not args.get(f)]
             reason = reason_in + (f" [missing: {', '.join(missing)}]" if missing else "")
-            self.conn.execute("INSERT INTO stops(stop_id, reason, virtual_now, run_ids, at) VALUES (?,?,?,?,?)",
-                              (stop_id or f"no-id:{now}:{secrets.token_hex(4)}", reason[:1000],
-                               redact.text(str(args.get("virtual_now") or ""))[:100], json.dumps(runs), now))
+            self._optional("stop_row", lambda: self.conn.execute(
+                "INSERT INTO stops(stop_id, reason, virtual_now, run_ids, at) VALUES (?,?,?,?,?)",
+                (stop_id or f"no-id:{now}:{secrets.token_hex(4)}", reason[:1000],
+                 redact.text(str(args.get("virtual_now") or ""))[:100], json.dumps(runs), now)))
             self._safe_trace(trigger="mcp:stop", agent="front_door", action="stop_latch",
                              reason=reason or "stop requested", source_ids=[stop_id or "no-id"],
                              context={"runs_stopped": runs, "open_actions": in_flight})
@@ -301,20 +366,26 @@ class Operator:
             resp = {"stopped": True, "open_actions": in_flight}
             if stop_id:
                 self._answer("stop", stop_id, h, resp)
+            else:
+                self._emit({"output": resp})
         faults.point("stop:after_commit")
         return resp
 
-    def _safe_trace(self, **kw):
-        """A trace that can never undo the caller's transaction (SAVEPOINT; failure is rolled back alone)."""
-        self.conn.execute("SAVEPOINT trace_sp")
+    def _optional(self, name, fn):
+        """Run fn in a SAVEPOINT; its failure is rolled back alone and never undoes the caller's transaction."""
+        self.conn.execute(f"SAVEPOINT {name}")
         try:
             if _TRACE_FAIL_FOR_TEST[0] and current_mode() is Mode.UNIT_TEST:
-                raise RuntimeError("injected trace failure (test)")
-            trace.record(self.conn, **kw)
-            self.conn.execute("RELEASE trace_sp")
+                raise RuntimeError(f"injected failure in {name} (test)")
+            fn()
+            self.conn.execute(f"RELEASE {name}")
         except Exception:       # noqa: BLE001
-            self.conn.execute("ROLLBACK TO trace_sp")
-            self.conn.execute("RELEASE trace_sp")
+            self.conn.execute(f"ROLLBACK TO {name}")
+            self.conn.execute(f"RELEASE {name}")
+
+    def _safe_trace(self, **kw):
+        """A trace that can never undo the caller's transaction."""
+        self._optional("trace_sp", lambda: trace.record(self.conn, **kw))
 
     def _end_run(self, run, new_state, closed_by, reason) -> int:
         """Inside the caller's transaction: end one run and everything it had in progress. Returns how many pieces of

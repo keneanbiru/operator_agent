@@ -1,0 +1,197 @@
+{
+  "milestone": "m1",
+  "at": "2026-12-25T01:05:59Z",
+  "applied": 21,
+  "caught": 20,
+  "results": [
+    {
+      "break": "replay disabled",
+      "file": "src/opdesk/service.py",
+      "selector": "idempot",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 89 deselected in 3.07s",
+      "seconds": 5.1
+    },
+    {
+      "break": "stop leaves claimed jobs",
+      "file": "src/opdesk/service.py",
+      "selector": "stop",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 7 passed, 79 deselected in 17.69s",
+      "seconds": 19.8
+    },
+    {
+      "break": "checkpoint durability not sync",
+      "file": "src/opdesk/workflow.py",
+      "selector": "sync",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 92 deselected in 1.53s",
+      "seconds": 3.5
+    },
+    {
+      "break": "one-open-session index dropped",
+      "file": "src/opdesk/db.py",
+      "selector": "unique or concurrent",
+      "applied": true,
+      "caught": false,
+      "pytest": "4 passed, 89 deselected in 8.75s",
+      "seconds": 10.8
+    },
+    {
+      "break": "workflow guard ignores token",
+      "file": "src/opdesk/workflow.py",
+      "selector": "n2_n3 or guard",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 1 passed, 91 deselected in 4.90s",
+      "seconds": 7.0
+    },
+    {
+      "break": "checkpoint writes not fenced",
+      "file": "src/opdesk/workflow.py",
+      "selector": "m10_h6_h7",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 92 deselected in 3.21s",
+      "seconds": 5.2
+    },
+    {
+      "break": "expired job lease can finish",
+      "file": "src/opdesk/jobs.py",
+      "selector": "m10_h6_h7",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 92 deselected in 3.52s",
+      "seconds": 5.5
+    },
+    {
+      "break": "health envelope runs any tool",
+      "file": "src/opdesk/transport/relay.py",
+      "selector": "n10",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 92 deselected in 3.53s",
+      "seconds": 5.6
+    },
+    {
+      "break": "relay re-executes answered message",
+      "file": "src/opdesk/transport/relay.py",
+      "selector": "h12",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 92 deselected in 3.54s",
+      "seconds": 5.6
+    },
+    {
+      "break": "relay marks any reply as sent",
+      "file": "src/opdesk/transport/relay.py",
+      "selector": "m8",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 92 deselected in 3.61s",
+      "seconds": 5.7
+    },
+    {
+      "break": "relay acks transient failures",
+      "file": "src/opdesk/transport/relay.py",
+      "selector": "transient",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 92 deselected in 15.01s",
+      "seconds": 17.1
+    },
+    {
+      "break": "identity keys not injective",
+      "file": "src/opdesk/service.py",
+      "selector": "h14",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 91 deselected in 3.00s",
+      "seconds": 5.1
+    },
+    {
+      "break": "optional stop steps can undo the stop",
+      "file": "src/opdesk/service.py",
+      "selector": "h11 or h5",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 1 passed, 89 deselected in 3.06s",
+      "seconds": 5.1
+    },
+    {
+      "break": "orphan token files kept",
+      "file": "src/opdesk/service.py",
+      "selector": "n7",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 1 passed, 91 deselected in 3.20s",
+      "seconds": 5.3
+    },
+    {
+      "break": "no back-off for a locked job",
+      "file": "src/opdesk/jobs.py",
+      "selector": "n9",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 92 deselected in 33.46s",
+      "seconds": 35.6
+    },
+    {
+      "break": "saved input dropped",
+      "file": "src/opdesk/workflow.py",
+      "selector": "m9",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 92 deselected in 4.88s",
+      "seconds": 7.0
+    },
+    {
+      "break": "owner close leaves work",
+      "file": "src/opdesk/service.py",
+      "selector": "n8",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 7 passed, 85 deselected in 13.52s",
+      "seconds": 15.6
+    },
+    {
+      "break": "tracebacks printed raw",
+      "file": "src/opdesk/redact.py",
+      "selector": "h10",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 1 passed, 91 deselected in 6.07s",
+      "seconds": 8.1
+    },
+    {
+      "break": "signed stop waits on webhook record",
+      "file": "src/opdesk/server.py",
+      "selector": "h13",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 92 deselected in 3.03s",
+      "seconds": 4.9
+    },
+    {
+      "break": "lone surrogate breaks hashing",
+      "file": "src/opdesk/db.py",
+      "selector": "n6 or h14",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 90 deselected in 3.05s",
+      "seconds": 5.0
+    },
+    {
+      "break": "deliver queues malformed events",
+      "file": "src/opdesk/service.py",
+      "selector": "malformed or n81",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 3 passed, 84 deselected in 7.40s",
+      "seconds": 9.3
+    }
+  ]
+}

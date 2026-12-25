@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="2" time="3.393" timestamp="2026-12-25T04:09:23.530981+03:00" hostname="kenean-ThinkPad-T14-Gen-2i"><testcase classname="tests.m1.test_m1_02_idempotency" name="test_concurrent_duplicates_from_separate_processes" time="3.011"><failure message="RuntimeError: server exited: Traceback (most recent call last):&#10;  File &quot;&lt;frozen runpy&gt;&quot;, line 198, in _run_module_as_main&#10;  File &quot;&lt;frozen runpy&gt;&quot;, line 88, in _run_code&#10;  File &quot;/home/kenean/trp2-week3-operator/src/opdesk/server.py&quot;, line 233, in &lt;module&gt;&#10;    main()&#10;  File &quot;/home/kenean/trp2-week3-operator/src/opdesk/server.py&quot;, line 216, in main&#10;    app.start()&#10;  File &quot;/home/kenean/trp2-week3-operator/src/opdesk/server.py&quot;, line 71, in start&#10;[+5 more lines; full report in element text]">self = &lt;urllib.request.HTTPHandler object at 0x768020627050&gt;
+http_class = &lt;class 'http.client.HTTPConnection'&gt;
+req = &lt;urllib.request.Request object at 0x7680204063c0&gt;, http_conn_args = {}
+
+    def do_open(self, http_class, req, **http_conn_args):
+        """Return an HTTPResponse object for the request, using http_class.
+    
+        http_class must implement the HTTPConnection API from http.client.
+        """
+        host = req.host
+        if not host:
+            raise URLError('no host given')
+    
+        # will parse host:port
+        h = http_class(host, timeout=req.timeout, **http_conn_args)
+        h.set_debuglevel(self._debuglevel)
+    
+        headers = dict(req.unredirected_hdrs)
+        headers.update({k: v for k, v in req.headers.items()
+                        if k not in headers})
+    
+        # TODO(jhylton): Should this be redesigned to handle
+        # persistent connections?
+    
+        # We want to make an HTTP/1.1 request, but the addinfourl
+        # class isn't prepared to deal with a persistent connection.
+        # It will try to read all remaining data from the socket,
+        # which will block while the server waits for the next request.
+        # So make sure the connection gets closed after the (only)
+        # request.
+        headers["Connection"] = "close"
+        headers = {name.title(): val for name, val in headers.items()}
+    
+        if req._tunnel_host:
+            tunnel_headers = {}
+            proxy_auth_hdr = "Proxy-Authorization"
+            if proxy_auth_hdr in headers:
+                tunnel_headers[proxy_auth_hdr] = headers[proxy_auth_hdr]
+                # Proxy-Authorization should not be sent to origin
+                # server.
+                del headers[proxy_auth_hdr]
+            h.set_tunnel(req._tunnel_host, headers=tunnel_headers)
+    
+        try:
+            try:
+&gt;               h.request(req.get_method(), req.selector, req.data, headers,
+                          encode_chunked=req.has_header('Transfer-encoding'))
+
+../micromamba/envs/operator/lib/python3.12/urllib/request.py:1357: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../micromamba/envs/operator/lib/python3.12/http/client.py:1386: in request
+    self._send_request(method, url, body, headers, encode_chunked)
+../micromamba/envs/operator/lib/python3.12/http/client.py:1432: in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+../micromamba/envs/operator/lib/python3.12/http/client.py:1381: in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+../micromamba/envs/operator/lib/python3.12/http/client.py:1141: in _send_output
+    self.send(msg)
+../micromamba/envs/operator/lib/python3.12/http/client.py:1085: in send
+    self.connect()
+../micromamba/envs/operator/lib/python3.12/http/client.py:1051: in connect
+    self.sock = self._create_connection(
+../micromamba/envs/operator/lib/python3.12/socket.py:865: in create_connection
+    raise exceptions[0]
+../micromamba/envs/operator/lib/python3.12/socket.py:850: in create_connection
+    sock.connect(sa)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;socket.socket [closed] fd=-1, family=2, type=1, proto=6&gt;
+address = ('127.0.0.1', 59925)
+
+    def _connect(self, address):
+        _check(address)
+&gt;       return _real_connect(self, address)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ConnectionRefusedError: [Errno 111] Connection refused
+
+tests/conftest.py:44: ConnectionRefusedError
+
+During handling of the above exception, another exception occurred:
+
+self = &lt;m1.helpers.Proc object at 0x768020626fc0&gt;
+data_dir = PosixPath('/tmp/pytest-of-kenean/pytest-0/test_concurrent_duplicates_fro0')
+extra = {'OPDESK_WORKERS': 0}
+
+    def __init__(self, data_dir, **extra):
+        self.port = free_port()
+        self.url = f"http://127.0.0.1:{self.port}/mcp"
+        self.log = Path(data_dir) / f"server-{self.port}.log"
+        self.logf = open(self.log, "w")
+        self.p = subprocess.Popen([PY, "-m", "opdesk.server"], cwd=ROOT, env=env_for(data_dir, PORT=self.port, **extra),
+                                  stdout=self.logf, stderr=subprocess.STDOUT)
+        for _ in range(200):
+            try:
+&gt;               urllib.request.urlopen(f"http://127.0.0.1:{self.port}/healthz", timeout=1).read()
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/m1/helpers.py:40: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../micromamba/envs/operator/lib/python3.12/urllib/request.py:215: in urlopen
+    return opener.open(url, data, timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../micromamba/envs/operator/lib/python3.12/urllib/request.py:515: in open
+    response = self._open(req, data)
+               ^^^^^^^^^^^^^^^^^^^^^
+../micromamba/envs/operator/lib/python3.12/urllib/request.py:532: in _open
+    result = self._call_chain(self.handle_open, protocol, protocol +
+../micromamba/envs/operator/lib/python3.12/urllib/request.py:492: in _call_chain
+    result = func(*args)
+             ^^^^^^^^^^^
+../micromamba/envs/operator/lib/python3.12/urllib/request.py:1386: in http_open
+    return self.do_open(http.client.HTTPConnection, req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;urllib.request.HTTPHandler object at 0x768020627050&gt;
+http_class = &lt;class 'http.client.HTTPConnection'&gt;
+req = &lt;urllib.request.Request object at 0x7680204063c0&gt;, http_conn_args = {}
+
+    def do_open(self, http_class, req, **http_conn_args):
+        """Return an HTTPResponse object for the request, using http_class.
+    
+        http_class must implement the HTTPConnection API from http.client.
+        """
+        host = req.host
+        if not host:
+            raise URLError('no host given')
+    
+        # will parse host:port
+        h = http_class(host, timeout=req.timeout, **http_conn_args)
+        h.set_debuglevel(self._debuglevel)
+    
+        headers = dict(req.unredirected_hdrs)
+        headers.update({k: v for k, v in req.headers.items()
+                        if k not in headers})
+    
+        # TODO(jhylton): Should this be redesigned to handle
+        # persistent connections?
+    
+        # We want to make an HTTP/1.1 request, but the addinfourl
+        # class isn't prepared to deal with a persistent connection.
+        # It will try to read all remaining data from the socket,
+        # which will block while the server waits for the next request.
+        # So make sure the connection gets closed after the (only)
+        # request.
+        headers["Connection"] = "close"
+        headers = {name.title(): val for name, val in headers.items()}
+    
+        if req._tunnel_host:
+            tunnel_headers = {}
+            proxy_auth_hdr = "Proxy-Authorization"
+            if proxy_auth_hdr in headers:
+                tunnel_headers[proxy_auth_hdr] = headers[proxy_auth_hdr]
+                # Proxy-Authorization should not be sent to origin
+                # server.
+                del headers[proxy_auth_hdr]
+            h.set_tunnel(req._tunnel_host, headers=tunnel_headers)
+    
+        try:
+            try:
+                h.request(req.get_method(), req.selector, req.data, headers,
+                          encode_chunked=req.has_header('Transfer-encoding'))
+            except OSError as err: # timeout error
+&gt;               raise URLError(err)
+E               urllib.error.URLError: &lt;urlopen error [Errno 111] Connection refused&gt;
+
+../micromamba/envs/operator/lib/python3.12/urllib/request.py:1360: URLError
+
+During handling of the above exception, another exception occurred:
+
+tmp_path = PosixPath('/tmp/pytest-of-kenean/pytest-0/test_concurrent_duplicates_fro0')
+
+    def test_concurrent_duplicates_from_separate_processes(tmp_path):
+        """Two operator processes on the same data folder (worst case after a botched restart): still one claim."""
+&gt;       p1, p2 = Proc(tmp_path, OPDESK_WORKERS=0), Proc(tmp_path, OPDESK_WORKERS=0)
+                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/m1/test_m1_02_idempotency.py:50: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;m1.helpers.Proc object at 0x768020626fc0&gt;
+data_dir = PosixPath('/tmp/pytest-of-kenean/pytest-0/test_concurrent_duplicates_fro0')
+extra = {'OPDESK_WORKERS': 0}
+
+    def __init__(self, data_dir, **extra):
+        self.port = free_port()
+        self.url = f"http://127.0.0.1:{self.port}/mcp"
+        self.log = Path(data_dir) / f"server-{self.port}.log"
+        self.logf = open(self.log, "w")
+        self.p = subprocess.Popen([PY, "-m", "opdesk.server"], cwd=ROOT, env=env_for(data_dir, PORT=self.port, **extra),
+                                  stdout=self.logf, stderr=subprocess.STDOUT)
+        for _ in range(200):
+            try:
+                urllib.request.urlopen(f"http://127.0.0.1:{self.port}/healthz", timeout=1).read()
+                return
+            except OSError:
+                if self.p.poll() is not None:
+&gt;                   raise RuntimeError("server exited: " + self.log.read_text()[-2000:])
+E                   RuntimeError: server exited: Traceback (most recent call last):
+E                     File "&lt;frozen runpy&gt;", line 198, in _run_module_as_main
+E                     File "&lt;frozen runpy&gt;", line 88, in _run_code
+E                     File "/home/kenean/trp2-week3-operator/src/opdesk/server.py", line 233, in &lt;module&gt;
+E                       main()
+E                     File "/home/kenean/trp2-week3-operator/src/opdesk/server.py", line 216, in main
+E                       app.start()
+E                     File "/home/kenean/trp2-week3-operator/src/opdesk/server.py", line 71, in start
+E                       self._dir_lock = paths.lock_data_dir()      # before sweeping or recovering anything (fourth review H16)
+E                                        ^^^^^^^^^^^^^^^^^^^^^
+E                     File "/home/kenean/trp2-week3-operator/src/opdesk/paths.py", line 133, in lock_data_dir
+E                       raise DataDirBusy(f"another operator process is using {p.parent}") from None
+E                   opdesk.paths.DataDirBusy: another operator process is using /tmp/pytest-of-kenean/pytest-0/test_concurrent_duplicates_fro0
+
+tests/m1/helpers.py:44: RuntimeError</failure></testcase><testcase classname="tests.m1.test_m1_15_review2_fixes" name="test_n1_upgrade_from_001_only_database" time="0.080"><failure message="AssertionError: APPLIED ['002_m1_relay_backoff', '003_identity_version'] (1, 0.0)&#10;  &#10;assert &quot;APPLIED ['002_m1_relay_backoff'] (1, 0.0)&quot; in &quot;APPLIED ['002_m1_relay_backoff', '003_identity_version'] (1, 0.0)\n&quot;&#10;[+1 more line; full report in element text]">tmp_path = PosixPath('/tmp/pytest-of-kenean/pytest-0/test_n1_upgrade_from_001_only_0')
+
+    def test_n1_upgrade_from_001_only_database(tmp_path):
+        """A database that has only 001 applied upgrades to 002 and keeps its rows."""
+        r = driver(tmp_path, """
+    import sqlite3, time
+    from opdesk import db
+    c = db.connect(); c.execute("CREATE TABLE schema_migrations(version TEXT PRIMARY KEY, applied_at REAL NOT NULL)")
+    v, sql = db.MIGRATIONS[0]
+    with db.tx(c):
+        for st in [s for s in sql.split(";\\n") if s.strip()]: c.execute(st)
+        c.execute("INSERT INTO schema_migrations VALUES (?,?)", (v, time.time()))
+        c.execute("INSERT INTO jobs(job_key, kind, ref, state, created_at, updated_at) VALUES ('k','event','e','queued',0,0)")
+    print('APPLIED', db.migrate(c), c.execute('select count(*), max(not_before) from jobs').fetchone()[:])
+    """)
+&gt;       assert "APPLIED ['002_m1_relay_backoff'] (1, 0.0)" in r.stdout, r.stdout + r.stderr
+E       AssertionError: APPLIED ['002_m1_relay_backoff', '003_identity_version'] (1, 0.0)
+E         
+E       assert "APPLIED ['002_m1_relay_backoff'] (1, 0.0)" in "APPLIED ['002_m1_relay_backoff', '003_identity_version'] (1, 0.0)\n"
+E        +  where "APPLIED ['002_m1_relay_backoff', '003_identity_version'] (1, 0.0)\n" = CompletedProcess(args=['/home/kenean/micromamba/envs/operator/bin/python', '-c', '\nimport sqlite3, time\nfrom opdesk ...chone()[:])\n'], returncode=0, stdout="APPLIED ['002_m1_relay_backoff', '003_identity_version'] (1, 0.0)\n", stderr='').stdout
+
+tests/m1/test_m1_15_review2_fixes.py:37: AssertionError</failure></testcase></testsuite></testsuites>
