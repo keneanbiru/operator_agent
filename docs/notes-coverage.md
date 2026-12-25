@@ -23,7 +23,7 @@ Status values:
 | N06 | 1 | Initial operating budget: $3 | D08, C4 | — | — | SUPERSEDED | by D08 (no fixed $3 cap) + C4 (spend only within authorised amounts); real external limit: OpenRouter key $3/week (§0A) |
 | N07 | 1 | 30 components across four groups (16/5/3/6) | D16 | — | — | SUPERSEDED | by D16 (no 30-component target); interim already submitted with 34 |
 | N08 | 1 | at least 30 prospect teams, five difficult behaviors | R17 | M3 | M3-02 | PLANNED | five behaviours named B1–B5 |
-| N09 | 1 | confirm current assignment requirements before submission | R01–R52 | M0 | M0-03 | BLOCKED | brief incomplete (OI-01): Appendix A, References, end of last rubric row, per-submission pages |
+| N09 | 1 | confirm current assignment requirements before submission | R01–R55 | M0 | M0-03 | RESOLVED-USER | 25 Dec: the user supplied the full brief; reconciled in docs/brief-reconciliation.md; re-confirm against the Sim Hours pages at M7-09 before submission |
 | N10 | 2 | Retain LangGraph in an isolated environment | D01, I-02 | M0 | M0-04 | DONE-M0 | env `operator`, langgraph 1.3.6 |
 | N11 | 2 | no managed-cloud migration or Deep Agents replacement | D01 | — | — | RESOLVED-USER | The user's overnight instruction of 25 Dec states it directly: "Do not replace the approved architecture with managed-cloud services or Deep Agents." Recorded as decision I-25; static check tests/m1/test_m1_13_trace_context.py::test_no_managed_cloud_or_deep_agents |
 | N12 | 2 | Five agents: Lead (discover/classify) | D01 | M3 | M3-03 | PLANNED | |
@@ -118,5 +118,5 @@ Status values:
 | C8 record every milestone | N83 says record failures | consistent (docs/milestones.md) |
 
 ## Summary (counted by the test)
-89 items: DONE-M0 6, DONE-M1 1, PLANNED 61, SUPERSEDED 8, RESOLVED-DEFAULT 4, RESOLVED-USER 1, UNRESOLVED 4, MISSING 2, BLOCKED 2 (computed by tests/m0/test_m0_09_notes_and_brief.py).
+89 items: DONE-M0 6, DONE-M1 1, PLANNED 61, SUPERSEDED 8, RESOLVED-DEFAULT 4, RESOLVED-USER 2, UNRESOLVED 4, MISSING 2, BLOCKED 1 (computed by tests/m0/test_m0_09_notes_and_brief.py).
 MISSING items need a plan addition approved by the user: N11, N39, N49, N81.

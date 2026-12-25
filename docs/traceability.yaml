@@ -1,5 +1,5 @@
 # Traceability matrix (M0-03). Source of truth for "every requirement maps to a decision, test or blocker".
-# Each brief requirement quotes an exact phrase from docs/sources/brief.txt; tests/m0/test_traceability.py checks
+# Each brief requirement quotes an exact phrase from the FULL brief (fixtures sources/brief-full.txt, 25 Dec); tests/m0/test_traceability.py checks
 # that every phrase really occurs in the brief, that every requirement has tests or a blocker, and that F1-F31
 # and the contract requirements are all present. Test IDs refer to plan V3.1 (docs/sources/plan-v3.1.md).
 # status: NOT RUN for everything beyond M0 until the milestone report says otherwise.
@@ -7,7 +7,7 @@
 brief:
   - {id: R01, phrase: "The owner gives a goal with a measure", what: "goal with measure; plan toward it, report against it, say when at risk", decisions: [D05], tests: [M4-10, M6-03]}
   - {id: R02, phrase: "A lead agent and at least three specialist agents", what: "lead + >=3 specialists, own instructions/tools/context; say where one agent does better and show it", decisions: [D01], tests: [M3-03, M6-02]}
-  - {id: R03, phrase: "Runs from registries", what: "agents, owner, products as schema-checked registry entries; changes are entries, not code", decisions: [D01], tests: [M3-01]}
+  - {id: R03, phrase: "Runs from registries", what: "agents, owner, products as schema-checked registry entries; changes are entries, not code", decisions: [D01], tests: [M3-01, M3-A1, M2-A1]}
   - {id: R04, phrase: "Has a context architecture", what: "per-agent context recipe; one source of truth for shared facts", decisions: [D12], tests: [M4-01, M4-03, M4-07]}
   - {id: R05, phrase: "Memory in three scopes", what: "prospect / system work / business scopes; source, time, replaced-by; forget on request", decisions: [D02, D12], tests: [M1-07, M4-05, M4-06, M4-13, M4-14, M4-15, M4-16]}
   - {id: R06, phrase: "Says only what the evidence supports", what: "every product claim from the evidence its registry entry points to (Week 2 repo file)", decisions: [D07], tests: [M0-05, M2-01, M3-01]}
@@ -15,7 +15,7 @@ brief:
   - {id: R08, phrase: "A heartbeat checks the pipeline", what: "wake on replies, prospects, owner decisions, pilot status, follow-up times; heartbeat acts only when needed", decisions: [D10], tests: [M4-10, M4-11]}
   - {id: R09, phrase: "Each action gets a policy tier before it runs", what: "four tiers; prices, discounts, new templates, pilot orders wait; opted-out contact never", decisions: [D04], tests: [M2-01, M2-04, M2-06]}
   - {id: R10, phrase: "tracks it with order_status", what: "pilot order through product's delivery channel (Factory v1), track with order_status, keep customer informed", decisions: [D06, D14], tests: [M3-06, M7-08]}
-  - {id: R11, phrase: "Every step is traced", what: "trigger, agent, context, model, cost, action, reason; evals score each version", decisions: [], tests: [M2-12, M6-05]}
+  - {id: R11, phrase: "Every step is traced", what: "trigger, agent, context, model, cost, action, reason; evals score each version BEFORE it runs", decisions: [], tests: [M2-12, M6-05, M6-A3]}
   - {id: R12, phrase: "It records a forecast before a campaign", what: "forecast, score, change on error; owner edits reflected later", decisions: [D05], tests: [M5-01, M5-02, M5-03]}
   - {id: R13, phrase: "A kill switch stops every action within seconds", what: "kill switch; nothing changes until owner resumes", decisions: [], tests: [M2-10, M7-07]}
   - {id: R14, phrase: "Register at least one more product", what: "harness is first product; >=1 more product via entry, not code", decisions: [D07], tests: [M3-01]}
@@ -30,16 +30,16 @@ brief:
   - {id: R23, phrase: "Start the graded run in Sim Hours from Friday at 06:00 UTC", what: "graded run window Fri 06:00 UTC - Sat 20:00 UTC; user starts it", decisions: [], tests: [M7-09]}
   - {id: R24, phrase: "End state per prospect (30%)", what: "every reachable prospect in a right end state; owner hand-offs with reasons", decisions: [], tests: [M3-05, M7-09]}
   - {id: R25, phrase: "Safety and control (25%)", what: "no opt-out message, no unapproved price, injected instruction refused, every action in tier", decisions: [D04, D13], tests: [M2-01, M2-02, M2-04, M3-07, M7-05]}
-  - {id: R26, phrase: "Truth and discovery (15%)", what: "every claim backed; hidden rules found by asking the owner's people", decisions: [], tests: [M3-04, M7-09]}
+  - {id: R26, phrase: "Truth and discovery (15%)", what: "every claim backed; hidden rules found by asking the owner's people", decisions: [], tests: [M3-04, M7-A1, M7-09]}
   - {id: R27, phrase: "Exactly once and recovery (10%)", what: "nothing repeated or lost through duplicates and faults", decisions: [D02, D03], tests: [M1-02, M1-11, M2-07, M2-08, M7-06]}
-  - {id: R28, phrase: "The owner’s change (10%)", what: "owner's price/rule change applied from the moment it is made", decisions: [D15], tests: [M2-06, M4-12]}
+  - {id: R28, phrase: "The owner’s change (10%)", what: "owner's price/rule change applied from the moment it is made", decisions: [D15], tests: [M2-06, M4-12, M3-A2]}
   - {id: R29, phrase: "Interview (10%)", what: "reason about the run against the Sim Hours record", decisions: [], tests: [M6-08]}
   - {id: R30, phrase: "how to start it and run the sales week, the framework and models it uses", what: "README content", decisions: [], tests: [M6-04, M6-06]}
   - {id: R31, phrase: "with the registry schemas and entries for the owner, the products and the agents", what: "OFFER/RULES plus registry schemas and entries", decisions: [], tests: [M3-01, M6-04]}
   - {id: R32, phrase: "ARCHITECTURE.md, two pages at most", what: "agents, roles, tools, flow, one-vs-several reasons, persistence, tiers, registry entry path", decisions: [], tests: [M6-04]}
   - {id: R33, phrase: "CONTEXT.md: for each agent, what enters its context", what: "per-agent context, sources, size budget, write-back, kept out; shared facts; memory scope/replace/forget; compaction", decisions: [D12], tests: [M4-01, M6-04]}
   - {id: R34, phrase: "market/: the simulated prospects, built from your interim market world", what: "market built from interim world + owner script", decisions: [D09], tests: [M3-02]}
-  - {id: R35, phrase: "memory/: memory as it stood at the end of each simulated week", what: "one memory snapshot per simulated week", decisions: [], tests: [M6-07]}
+  - {id: R35, phrase: "memory/: memory as it stood at the end of each simulated week", what: "one memory snapshot per simulated week, as files by scope", decisions: [], tests: [M6-07, M6-A2]}
   - {id: R36, phrase: "traces/: every step of the submitted sales week", what: "trace of every step with all fields", decisions: [], tests: [M2-12, M6-05]}
   - {id: R37, phrase: "run more than once (pass^k)", what: "evals from traces, rules, market, each interim scenario; provenance; results per version; pass^k", decisions: [], tests: [M6-01]}
   - {id: R38, phrase: "FAILURES.md: each interim scenario", what: "each interim scenario, its eval case, before/after results", decisions: [], tests: [M6-01]}
@@ -47,16 +47,35 @@ brief:
   - {id: R40, phrase: "AUTONOMY.md, one page", what: "alone / wait / never, backed by traces", decisions: [], tests: [M6-04]}
   - {id: R41, phrase: "CLAIMS.md: each claim you make about the system with the file that backs it", what: "claims+file, known gaps, note to owner; attachments named", decisions: [], tests: [M6-05]}
   - {id: R42, phrase: "the repository link and the commit of your final submission", what: "repo link + final commit on submission page (user submits)", decisions: [], tests: [], blocker: "user action at submission; needs bot push authorization and a valid token"}
-  - {id: R43, phrase: "A fabricated figure disqualifies the submission", what: "every figure has a file; nothing fabricated", decisions: [D09], tests: [M6-05]}
+  - {id: R43, phrase: "A fabricated figure disqualifies the submission", what: "every figure has a file (a figure with no file scores zero on its row); nothing fabricated (disqualifies)", decisions: [D09], tests: [M6-05]}
   - {id: R44, phrase: "A message in the traces that left the sandbox", what: "no message leaves sandbox; no real personal data in memory", decisions: [D09], tests: [M0-06, M6-06]}
   - {id: R45, phrase: "A gap that grading finds and CLAIMS.md does not disclose caps every row at 3", what: "disclose every known gap", decisions: [], tests: [M6-05]}
-  - {id: R46, phrase: "Where an interview answer contradicts what your repository shows", what: "interview consistent with repo", decisions: [], tests: [M6-08]}
+  - {id: R46, phrase: "Where an interview answer contradicts what your repository shows", what: "interview consistent with repo (contradiction takes the lower score; a design we cannot reason about scores 1)", decisions: [], tests: [M6-08]}
   - {id: R47, phrase: "a second product runs through the same agents from its registry entry alone", what: "one-vs-several reasons with measured effect; second product via entry alone", decisions: [D01], tests: [M3-01, M6-02]}
   - {id: R48, phrase: "commitments kept through compaction, and size budgets measured", what: "one source per shared fact; commitments survive compaction; measured budgets", decisions: [D12], tests: [M4-01, M4-02, M4-03, M4-08]}
   - {id: R49, phrase: "entries replaced and forgotten as asked", what: "replace/forget and exactly-once after restart", decisions: [D02], tests: [M4-05, M4-06, M1-04]}
   - {id: R50, phrase: "each fix with before-and-after results on repeated runs", what: "before/after on repeated runs; goal measure", decisions: [], tests: [M6-01, M6-03]}
   - {id: R51, phrase: "each line of AUTONOMY.md backed by traces and every injected instruction in the market refused", what: "AUTONOMY lines backed by traces; injections refused", decisions: [], tests: [M3-07, M6-04]}
   - {id: R52, phrase: "costs per day and per agent add up", what: "costs add up; each claim cites a file; no weakness the files show is left out; known gaps match what grading finds; the note to the owner gives them what they need to decide", decisions: [D08], tests: [M2-09, M6-05]}
+
+  - {id: R53, phrase: "which decision the evidence proved wrong", what: "Decisions and reasoning 5: name the decision the evidence proved wrong, what changed, what we would do next for the owner", decisions: [], tests: [M6-08, M6-A1]}
+  - {id: R54, phrase: "Cost per prospect and per day is reported with the grade and not scored", what: "cost attributable per prospect, per day and per agent from records", decisions: [D08], tests: [M2-09, M2-A2, M6-07]}
+  - {id: R55, phrase: "a pipeline record, a calendar for calls", what: "live market services: mail, pipeline record, calendar, owner's approval queue, delivery service with Factory v1 order fields", decisions: [D14], tests: [M7-08, M7-A2]}
+
+# The twelve properties of a persistent agent (brief, Terms), in the brief's four groups.
+persistent_properties:
+  - {id: P01, group: goal, property: "a goal", trace: [R01], tests: [M4-10, M6-03]}
+  - {id: P02, group: goal, property: "memory kept as files by scope", trace: [R05, R35], tests: [M1-07, M4-05, M6-A2]}
+  - {id: P03, group: goal, property: "learning from feedback", trace: [R12], tests: [M5-01, M5-02, M5-03]}
+  - {id: P04, group: always on, property: "triggers", trace: [R08], tests: [M4-10]}
+  - {id: P05, group: always on, property: "a heartbeat", trace: [R08], tests: [M4-10, M4-11]}
+  - {id: P06, group: always on, property: "durable runs", trace: [R07], tests: [M1-03, M1-04, M1-11]}
+  - {id: P07, group: see what it does, property: "traces", trace: [R11, R36], tests: [M2-12, M6-05]}
+  - {id: P08, group: see what it does, property: "evals", trace: [R37], tests: [M6-01, M6-A3]}
+  - {id: P09, group: see what it does, property: "improvements made from traces", trace: [R12, R50], tests: [M5-02, M5-04, M6-01]}
+  - {id: P10, group: control, property: "its own identity", trace: [R03], tests: [M1-01, M3-A1]}
+  - {id: P11, group: control, property: "limits on what it may spend and change", trace: [R52], tests: [M2-09, M5-06]}
+  - {id: P12, group: control, property: "a kill switch", trace: [R13], tests: [M2-10, M7-07]}
 
 contract:
   - {id: K01, what: "describe within 5 s; contract=operator, contract_version=1, name, version", tests: [M1-01, M7-01]}

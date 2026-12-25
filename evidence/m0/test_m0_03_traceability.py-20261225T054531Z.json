@@ -1,0 +1,156 @@
+{
+ "milestone": "m0",
+ "suite": "test_m0_03_traceability.py",
+ "command": "/home/kenean/micromamba/envs/operator/bin/python -m pytest tests/m0/test_m0_03_traceability.py tests/m0/test_m0_09_notes_and_brief.py --junitxml=/home/kenean/trp2-week3-operator/evidence/m0/test_m0_03_traceability.py-20261225T054531Z.junit.xml -q -p no:cacheprovider",
+ "started_utc": "2026-12-25T05:45:31+00:00",
+ "finished_utc": "2026-12-25T05:45:33+00:00",
+ "elapsed_s": 2.13,
+ "exit_code": 1,
+ "git_commit": "4d6a0592caf7da006afd51e7e34626a6ca527f09",
+ "git_dirty_before_run": true,
+ "python": "3.12.16",
+ "mode": "UNIT_TEST",
+ "network": "none: bwrap --unshare-net (tools/netjail.sh)",
+ "jail": "evaluator (netjail)",
+ "counts": {
+  "passed": 21,
+  "failed": 1,
+  "error": 0,
+  "skipped": 0
+ },
+ "tests": [
+  {
+   "id": "tests.m0.test_m0_03_traceability::test_every_brief_phrase_is_real",
+   "outcome": "passed",
+   "seconds": 0.003,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_03_traceability::test_brief_ids_unique_and_contiguous",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_03_traceability::test_every_requirement_has_tests_or_blocker",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_03_traceability::test_all_referenced_tests_exist_in_plan",
+   "outcome": "passed",
+   "seconds": 0.003,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_03_traceability::test_all_decisions_exist_in_plan",
+   "outcome": "passed",
+   "seconds": 0.005,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_03_traceability::test_feedback_f1_to_f31_all_mapped",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_03_traceability::test_contract_requirements_cover_five_tools",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_03_traceability::test_rubric_rows_all_traced",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_03_traceability::test_five_interim_scenarios_recorded_by_real_id",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_03_traceability::test_twelve_persistent_properties_traced",
+   "outcome": "passed",
+   "seconds": 0.002,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_03_traceability::test_every_amendment_cites_text_that_is_in_the_brief",
+   "outcome": "failed",
+   "seconds": 0.002,
+   "message": "AssertionError: | M3-A2 | M3 | An owner's price or rule \nassert ([\"The owner's change (10%) ... 5: the change applied from the moment the owner made it.\"] and False)\n +  where False = all(<generator object test_every_amendment_cites_text_that_is_in_the_brief.<locals>.<genexpr> at 0x78b2a3b594e0>)"
+  },
+  {
+   "id": "tests.m0.test_m0_09_notes_and_brief::test_old_copy_was_incomplete_and_full_brief_has_every_section",
+   "outcome": "passed",
+   "seconds": 0.003,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_09_notes_and_brief::test_full_brief_contains_every_line_of_the_old_copy",
+   "outcome": "passed",
+   "seconds": 0.005,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_09_notes_and_brief::test_blocker_resolved_in_issue_register_and_traceability",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_09_notes_and_brief::test_every_quote_is_exact_text_of_the_notes",
+   "outcome": "passed",
+   "seconds": 0.003,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_09_notes_and_brief::test_ids_unique_contiguous_and_every_section_covered",
+   "outcome": "passed",
+   "seconds": 0.002,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_09_notes_and_brief::test_statuses_valid_and_tests_exist_in_plan",
+   "outcome": "passed",
+   "seconds": 0.003,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_09_notes_and_brief::test_done_m0_rows_only_cite_m0_tests",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_09_notes_and_brief::test_done_m1_rows_cite_m1_tests_that_exist_as_files",
+   "outcome": "passed",
+   "seconds": 0.002,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_09_notes_and_brief::test_missing_items_are_in_issue_register",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_09_notes_and_brief::test_summary_counts_are_computed_not_typed",
+   "outcome": "passed",
+   "seconds": 0.003,
+   "message": null
+  },
+  {
+   "id": "tests.m0.test_m0_09_notes_and_brief::test_conditions_c1_to_c8_compared",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  }
+ ],
+ "junit": "evidence/m0/test_m0_03_traceability.py-20261225T054531Z.junit.xml"
+}
