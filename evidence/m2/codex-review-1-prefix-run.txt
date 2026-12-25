@@ -1,0 +1,124 @@
+FFFFFFFFFFFFFFFFFFFFFFFFF                                                [100%]
+=================================== FAILURES ===================================
+E   AssertionError: assert ('WAIT' == 'NEVER'
+      
+      - NEVER
+      + WAIT)
+tests/m2/test_m2_14_codex_review.py:35: AssertionError: assert ('WAIT' == 'NEVER'
+E   AssertionError: None
+    assert ('WAIT' == 'HOLD'
+      
+      - HOLD
+      + WAIT)
+tests/m2/test_m2_14_codex_review.py:50: AssertionError: None
+E   AssertionError: €1,200 for the pilot
+    assert 'WAIT' == 'NEVER'
+      
+      - NEVER
+      + WAIT
+tests/m2/test_m2_14_codex_review.py:55: AssertionError: €1,200 for the pilot
+E   AssertionError: assert 'WAIT' == 'NEVER'
+      
+      - NEVER
+      + WAIT
+tests/m2/test_m2_14_codex_review.py:66: AssertionError: assert 'WAIT' == 'NEVER'
+E   AssertionError: assert ('ACT' == 'WAIT'
+      
+      - WAIT
+      + ACT)
+tests/m2/test_m2_14_codex_review.py:76: AssertionError: assert ('ACT' == 'WAIT'
+E   AssertionError: assert ('WAIT' == 'NEVER'
+      
+      - NEVER
+      + WAIT)
+tests/m2/test_m2_14_codex_review.py:81: AssertionError: assert ('WAIT' == 'NEVER'
+E   AssertionError: assert 'WAIT' == 'HOLD'
+      
+      - HOLD
+      + WAIT
+tests/m2/test_m2_14_codex_review.py:89: AssertionError: assert 'WAIT' == 'HOLD'
+E   AssertionError: assert '2026-01-05T08:00:00+00:00' == '2026-01-08T09:00:00+00:00'
+      
+      - 2026-01-08T09:00:00+00:00
+      ?          ^  ^
+      + 2026-01-05T08:00:00+00:00
+      ?          ^  ^
+tests/m2/test_m2_14_codex_review.py:102: AssertionError: assert '2026-01-05T08:00:00+00:00' == '2026-01-08T09:00:00+00:00'
+E   AssertionError: assert ('WAIT' == 'HOLD'
+      
+      - HOLD
+      + WAIT)
+tests/m2/test_m2_14_codex_review.py:111: AssertionError: assert ('WAIT' == 'HOLD'
+E   AssertionError: run_id
+    assert True is False
+tests/m2/test_m2_14_codex_review.py:126: AssertionError: run_id
+E   Failed: DID NOT RAISE AdmissionRefused
+tests/m2/test_m2_14_codex_review.py:134: Failed: DID NOT RAISE AdmissionRefused
+E   Failed: DID NOT RAISE AdmissionRefused
+tests/m2/test_m2_14_codex_review.py:142: Failed: DID NOT RAISE AdmissionRefused
+E   TypeError: 'NoneType' object is not subscriptable
+tests/m2/test_m2_14_codex_review.py:157: TypeError: 'NoneType' object is not subscriptable
+E   AssertionError: assert 'pending' == 'cancelled'
+      
+      - cancelled
+      + pending
+tests/m2/test_m2_14_codex_review.py:171: AssertionError: assert 'pending' == 'cancelled'
+E   Failed: DID NOT RAISE AdmissionRefused
+tests/m2/test_m2_14_codex_review.py:182: Failed: DID NOT RAISE AdmissionRefused
+E   AssertionError: assert ('held' == 'held'
+      
+        held and False)
+     +  where False = <built-in method startswith of str object at 0x76d9aa7a70b0>('uncertain:')
+     +    where <built-in method startswith of str object at 0x76d9aa7a70b0> = 'outcome unknown and the provider has no record; held for the owner, not resent'.startswith
+tests/m2/test_m2_14_codex_review.py:200: AssertionError: assert ('held' == 'held'
+E   AssertionError: assert 'TAMPERED' == 'Hello, a sho...ut our pilot.'
+      
+      - Hello, a short note about our pilot.
+      + TAMPERED
+tests/m2/test_m2_14_codex_review.py:217: AssertionError: assert 'TAMPERED' == 'Hello, a sho...ut our pilot.'
+E   assert 0 == 1
+tests/m2/test_m2_14_codex_review.py:234: assert 0 == 1
+E   assert (None)
+tests/m2/test_m2_14_codex_review.py:247: assert (None)
+E   AttributeError: module 'opdesk.policy' has no attribute 'utc_iso'
+tests/m2/test_m2_14_codex_review.py:265: AttributeError: module 'opdesk.policy' has no attribute 'utc_iso'
+E   AssertionError: assert 'rules-v1+193a559451c06dec' != 'rules-v1+193a559451c06dec'
+     +  where 'rules-v1+193a559451c06dec' = Registry(rules={'registry': 'rules', 'version': 1, 'owner': 'owner-developer', 'changed': '2026-12-25', 'change_reason...nel': 'Factory contract v1 front door (submit_order, order_status)'}}, invalid={}, version='rules-v1+193a559451c06dec').version
+     +    where Registry(rules={'registry': 'rules', 'version': 1, 'owner': 'owner-developer', 'changed': '2026-12-25', 'change_reason...nel': 'Factory contract v1 front door (submit_order, order_status)'}}, invalid={}, version='rules-v1+193a559451c06dec') = reg()
+     +      where reg = <m2.conftest.Env object at 0x76d9aa337ef0>.reg
+tests/m2/test_m2_14_codex_review.py:276: AssertionError: assert 'rules-v1+193a559451c06dec' != 'rules-v1+193a559451c06dec'
+E   TypeError: content was a list
+tests/m2/test_m2_14_codex_review.py:288: TypeError: content was a list
+E   KeyError: 'verified'
+tests/m2/test_m2_14_codex_review.py:301: KeyError: 'verified'
+E   TypeError: set_limit() takes 5 positional arguments but 7 were given
+tests/m2/test_m2_14_codex_review.py:310: TypeError: set_limit() takes 5 positional arguments but 7 were given
+E   TypeError: set_limit() takes 5 positional arguments but 7 were given
+tests/m2/test_m2_14_codex_review.py:330: TypeError: set_limit() takes 5 positional arguments but 7 were given
+=========================== short test summary info ============================
+FAILED tests/m2/test_m2_14_codex_review.py::test_h01_one_recipient_identity
+FAILED tests/m2/test_m2_14_codex_review.py::test_h02_no_session_or_unknown_session_holds
+FAILED tests/m2/test_m2_14_codex_review.py::test_h03_currency_unit_and_product_bound_prices
+FAILED tests/m2/test_m2_14_codex_review.py::test_h04_offer_language - Asserti...
+FAILED tests/m2/test_m2_14_codex_review.py::test_h05_content_decides_the_tier
+FAILED tests/m2/test_m2_14_codex_review.py::test_h06_prospect_instruction_never_drives_a_send
+FAILED tests/m2/test_m2_14_codex_review.py::test_h07_contact_rules_cover_every_prospect_kind
+FAILED tests/m2/test_m2_14_codex_review.py::test_h08_contact_time_is_the_send_time
+FAILED tests/m2/test_m2_14_codex_review.py::test_h09_send_cap_is_counted - As...
+FAILED tests/m2/test_m2_14_codex_review.py::test_h10_approval_bound_to_the_whole_envelope
+FAILED tests/m2/test_m2_14_codex_review.py::test_h11_new_approval_obligation_needs_new_approval
+FAILED tests/m2/test_m2_14_codex_review.py::test_m04_approval_cannot_be_used_after_expiry
+FAILED tests/m2/test_m2_14_codex_review.py::test_m05_reminder_is_a_durable_obligation
+FAILED tests/m2/test_m2_14_codex_review.py::test_m06_revoked_pending_request_is_final
+FAILED tests/m2/test_m2_14_codex_review.py::test_m07_an_action_id_names_one_action
+FAILED tests/m2/test_m2_14_codex_review.py::test_h13_late_success_wins_and_uncertain_holds_are_looked_up_again
+FAILED tests/m2/test_m2_14_codex_review.py::test_h14_adapter_input_comes_from_the_verified_envelope
+FAILED tests/m2/test_m2_14_codex_review.py::test_m08_act_tell_obligation_added_at_dispatch
+FAILED tests/m2/test_m2_14_codex_review.py::test_record_integrity_reconcile_counts_and_attempts
+FAILED tests/m2/test_m2_14_codex_review.py::test_record_integrity_event_order_with_offsets
+FAILED tests/m2/test_m2_14_codex_review.py::test_record_integrity_registry_version_covers_schemas_and_evidence
+FAILED tests/m2/test_m2_14_codex_review.py::test_m09_a_failing_recheck_never_leaves_an_old_pass_in_force
+FAILED tests/m2/test_m2_14_codex_review.py::test_m01_claims_need_verified_evidence
+FAILED tests/m2/test_m2_14_codex_review.py::test_b01_money_values_are_finite_and_non_negative
+FAILED tests/m2/test_m2_14_codex_review.py::test_set_limit_needs_the_owner - ...
+25 failed in 4.42s

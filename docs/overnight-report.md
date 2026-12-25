@@ -8,7 +8,8 @@ Live Sim Hours was NOT touched; nothing was pushed; no credential was renewed; n
 |---|---|---|
 | M0 (with corrections) | **PASS (local gate L0)**, one explicit blocker: brief incomplete (OI-01) | docs/milestones.md "M0 corrections"; commit 10d806b; backup ~/backups/trp2-week3-operator/m0-final-20261225T022938 |
 | M1 | **PASS (local gate L1)**; 102 + 1 tests, M0 regression 90 + 69, 25 of 25 deliberate breaks caught; 4 independent Codex reviews, all findings fixed | docs/milestones.md "M1"; commit (M1 final, see git log); backup ~/backups/trp2-week3-operator/m1-final-* |
-| M2–M7 | not started | — |
+| M2 | **PASS (local gate L2)**: M2 170, M1 102 + 1, M0 92 + 70; 64 of 64 M2 breaks and 25 of 25 M1 breaks caught; 5 independent Codex reviews, all findings closed (root cause written first from round 4) | docs/milestones.md "M2"; evidence/m2/ |
+| M3–M7 | not started | — |
 
 ## 2. Timeline
 | Time | What happened |
@@ -43,3 +44,16 @@ Live Sim Hours was NOT touched; nothing was pushed; no credential was renewed; n
 1. M2 (authority, approvals, checker, outbox, budget, kill switch, RULES.md) is next. Its model benchmark needs a
    decision: only free models and Codex are authorized; paid calls are HELD (C4).
 2. (done) Full brief received; OI-01 closed.
+
+## 5. Day 25 Dec (UTC) — M2
+| Time (UTC) | What happened |
+|---|---|
+| 05:20–06:45 | M2 built: policy, checker, approvals, outbox, budget, controls; registries and RULES.md; checker benchmark (Codex 12/14, Nemotron free 11/14, 0 missed by both) |
+| 06:01 | Sim Hours read-only: no Week 3 assignment visible yet |
+| 06:45–07:15 | Codex review 1 (24 defects) and 2 (7 new): fixed, 25 + 35 regression tests failing on pre-fix code |
+| 07:15–07:45 | Codex review 3 (3 new): fixed; user rule "root cause first" received; root causes recorded |
+| 07:45–07:55 | Codex review 4 (2 new): root causes written FIRST, then fixes, tests, pre-fix proof, breaks |
+| ~07:40 | Sim Hours read-only: Week 3 practice (10 attempts, 192 sim h) and final (6 attempts, 672 sim h) visible, due Sat 20:00 UTC; real-time length not published (OI in docs/open-issues.md) |
+| 07:56–08:20 | Codex review 5: all round-4 items fixed, 1 new (S1); user chose option 1; S1 fixed root-cause-first; migration 004 pinned; final regression all green |
+Cost M2: OpenRouter usage_daily 0 / usage_weekly 0 (free route only); Codex 5 reviews (196,839 tokens) + benchmark in the
+subscription allowance. Nothing pushed; no live Sim Hours write; no run started.

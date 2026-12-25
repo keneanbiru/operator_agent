@@ -1,0 +1,572 @@
+I’ll check the seven findings against the supplied code and inspect the workspace for migration and regression-test evidence.
+2026-12-25T07:47:53.627283Z ERROR codex_core::tools::router: error=failed to spawn code-mode host /home/kenean/.local/bin/codex-code-mode-host: host executable was not found
+codex
+# M2 authority layer — independent fifth review
+
+**Verdict — All seven fourth-review findings are fixed.** The five root-cause analyses identify genuine mechanisms, and the supplied changes remove their demonstrated causes.
+
+I found one new approval-lifecycle defect under non-monotonic virtual-time evaluation, plus a migration compatibility concern that requires verification against the migration runner.
+
+This is a static review of the supplied implementation. The execution environment failed to start the command runner, so I could not independently execute the regression scenarios or inspect the migration runner.
+
+# 1. Reassessment of fourth-review findings
+
+| Finding | Verdict | Location |
+|---|---|---|
+| H11 — Exact approval obligations | **FIXED** | `approvals.py:request_id`, `create`, `authorized` |
+| M02 — Malformed booking settings | **FIXED** | `policy.py:within_call_hours`, `check_booking` |
+| N6 — Foreign decision acceptance | **FIXED** | `approvals.py:create` |
+| P3-A — Replacement approval for queued action | **FIXED** | `outbox.py:Outbox.request_approval`, `_renewable` |
+| P3-B — Renewal after expiry | **FIXED** | `approvals.py:create`, `request_id` |
+| Q1 — Obsolete contact-cycle classification | **FIXED** | `outbox.py:_reserve_contact`, `Outbox._verify`, `Outbox.dispatch_one` |
+| Q2 — Lost ACT_TELL notification | **FIXED** | `outbox.py:Outbox.dispatch_one`, `Outbox._verify` |
+| **Total** | **7 FIXED** | |
+
+## H11 — Exact approval obligations
+
+**FIXED**
+
+**Location** — `approvals.py:request_id`, `create`, `authorized`
+
+Creation and authorization now use the same canonical question identity.
+
+```python
+if r["question_id"] != request_id(
+    action_id, payload_hash,
+    decision.policy_version, decision.wait_rules
+):
+    return False, ...
+```
+
+The fourth-review counterexample now behaves correctly.
+
+| Stage | Obligations |
+|---|---|
+| Prospect previously declined | `{R07:after_decline:T}` |
+| Owner approves | `{R07:after_decline:T}` |
+| Prospect subsequently writes again | `{}` |
+| Base tier remains WAIT | `{}` |
+
+The two question IDs differ. The previous approval is rejected.
+
+The reverse transition, where a new obligation appears, is also rejected. Authorization no longer relies on the combined audit representation in `rule_ids_json` to establish obligation equality.
+
+The exact-binding requirement is satisfied.
+
+## M02 — Malformed booking settings
+
+**FIXED**
+
+**Location** — `policy.py:within_call_hours`, `check_booking`
+
+The fourth-review example now fails the container check.
+
+```python
+if not isinstance(wd, list) or not wd or ...
+    raise ValueError
+```
+
+For:
+
+```python
+hours = {
+    "weekdays": {0: False},
+    "start": "09:00",
+    "end": "17:00",
+    "utc_offset_hours": 0,
+}
+```
+
+`within_call_hours()` returns a failed validation result, and `check_booking()` returns WAIT.
+
+The revised implementation also closes related structural paths.
+
+| Input | Predicted outcome |
+|---|---|
+| `weekdays={0: False}` | WAIT |
+| `weekdays=(0, 1)` | WAIT |
+| `weekdays=[]` | WAIT |
+| `weekdays=[0, 0]` | WAIT |
+| `weekdays=[False]` | WAIT |
+| `weekdays=[[0]]` | WAIT |
+| Unexpected settings key | WAIT |
+| `utc_offset_hours=True` | WAIT |
+| `start="9:00"` | WAIT |
+| Explicit `minutes=0` | WAIT |
+| Explicit `minutes="30"` | WAIT |
+| Valid Monday 10:00–10:30 configuration | ACT_TELL |
+
+The unhashable nested-list example raises `TypeError` during duplicate detection, which the existing exception handler catches correctly.
+
+I found no remaining instance of the reported malformed-settings authorization mechanism.
+
+## N6 — Foreign decisions accepted by approval creation
+
+**FIXED**
+
+**Location** — `approvals.py:create`
+
+The caller-supplied decision parameter has been removed.
+
+```python
+def create(c, reg, proposal, now_v, summary,
+           if_yes, if_no, evidence=(), max_days=None):
+```
+
+The only decision used for approval creation is computed internally.
+
+```python
+decision = policy.decide(c, reg, proposal, now_v)
+```
+
+Consequently, the fourth-review example involving two proposals with identical WAIT attributes can no longer supply A's decision as authority for B.
+
+The following protections remain intact:
+
+- Unknown action kinds are rejected.
+- Current NEVER, HOLD and autonomous outcomes are rejected.
+- Approval identity derives from the proposal being evaluated.
+- Reminder labels remain constrained.
+
+Removing the redundant authority input is a complete solution to this finding.
+
+## P3-A — Queued action cannot obtain replacement approval
+
+**FIXED**
+
+**Location** — `outbox.py:Outbox.request_approval`, `Outbox.reauthorize`, `_renewable`; `policy.py:check_unresolved`, `check_send_cap`, `_events`
+
+The executor now provides the missing replacement-request operation.
+
+```python
+with tx(c):
+    _, why = _renewable(c, p)
+    ...
+    tok = policy._EXCLUDE_REF.set(f"act:{p.action_id}")
+    try:
+        return approvals.create(...)
+    finally:
+        policy._EXCLUDE_REF.reset(tok)
+```
+
+The fourth-review scenario now completes successfully.
+
+1. Admit A under V1.
+2. Leave A queued.
+3. Change the registry to V2, which still requires WAIT.
+4. Call `Outbox.request_approval(a, ...)`.
+5. `_renewable()` establishes that A is eligible for replacement authority.
+6. Fresh policy evaluation excludes A's own reservation.
+7. A V2 approval request is created.
+8. Obtain owner approval and a passing V2 check.
+9. Call `reauthorize()`.
+10. Dispatch using the original stable action key.
+
+The exclusion applies consistently to unresolved-message detection, contact history and daily capacity accounting.
+
+The shared `_renewable()` predicate also preserves the restrictions against renewal of sent, claimed, unknown and uncertain actions.
+
+The subsidiary repeated-admission discrepancy is resolved as well.
+
+```python
+elif approval_id is not None and old["approval_id"] != approval_id:
+```
+
+A supplied approval now causes refusal when the existing approval reference is NULL and the caller attempts to attach authority through ordinary admission.
+
+## P3-B — Expired approvals cannot be renewed
+
+**FIXED**
+
+**Location** — `approvals.py:create`, `request_id`; `db.py:004_m2_authority`
+
+Question identity and issuance identity are now distinct.
+
+```python
+issuance = (last["issuance"] + 1) if last is not None else 1
+aid = f"{qid}.{issuance}"
+```
+
+For the original unchanged-question scenario:
+
+| Event | Result |
+|---|---|
+| Initial approval creation | `Q.1` |
+| Repeated creation while pending | `Q.1` |
+| Owner approves | `Q.1` approved |
+| Repeated creation before expiry | `Q.1` |
+| Approval expires | `Q.1` no longer authorizes |
+| Fresh creation | `Q.2` pending |
+| Owner approves replacement | `Q.2` approved |
+| Reauthorization | Existing action adopts `Q.2` |
+
+Expired pending requests are also renewable because `expire_due()` transitions them to `expired` before the latest issuance is inspected.
+
+Refused and revoked requests are protected against unchanged reissuance through the normal creation path.
+
+The unique constraint on `(question_id, issuance)` provides an additional database-level identity guarantee.
+
+The original renewal failure is closed. There is a separate temporal issue concerning superseded issuances, reported as S1 below.
+
+## Q1 — Obsolete contact-cycle marker survives reauthorization
+
+**FIXED**
+
+**Location** — `outbox.py:_reserve_contact`, `Outbox.reauthorize`, `Outbox._verify`, `Outbox.dispatch_one`
+
+Both sources of the previous classification defect have been corrected.
+
+First, an existing reservation receives an updated classification during reauthorization.
+
+```python
+UPDATE contact_events SET kind=?
+WHERE ref=? AND direction='out'
+```
+
+Second, dispatch derives the actual contact occurrence from its own successful decision.
+
+```python
+"new_cycle" if d is not None and d.new_cycle else row["kind"]
+```
+
+The fourth-review scenario now produces the intended history.
+
+| Stage | Classification |
+|---|---|
+| V1 maximum of three, three unanswered contacts | New cycle required |
+| Admission after owner approval | `new_cycle` |
+| V2 maximum increased to four | Ordinary contact permitted |
+| Reauthorization | `send_message` |
+| Dispatch | `send_message` |
+| Subsequent unanswered count | Four |
+| Proposal after another 48 hours | HOLD under R07 |
+
+Importantly, the dispatch correction independently protects the occurrence even if the policy-derived classification changes again after reauthorization.
+
+The final execution decision owns the actual contact classification. The demonstrated premature-send path is closed.
+
+## Q2 — Recovery loses the required ACT_TELL notification
+
+**FIXED**
+
+**Location** — `outbox.py:Outbox.dispatch_one`, `Outbox._verify`, `Outbox._ensure_tell`
+
+Dependent notices are now eligible for processing only when their parent reaches a final state.
+
+```sql
+q.state IN ('sent','cancelled','failed')
+```
+
+The fourth-review interleaving now proceeds as follows.
+
+| Operation | `act:A` | `tell:A` |
+|---|---|---|
+| Admission | queued | queued |
+| New checker failure | queued | queued |
+| Dispatch refuses primary | held | queued |
+| Another dispatch attempt | held | queued |
+| Passing check and reauthorization | queued | queued |
+| Successful primary dispatch | sent | queued |
+| Notice dispatch | sent | sent |
+
+`INSERT OR IGNORE` is now appropriate for this sequence because the existing notice remains queued throughout the recoverable hold.
+
+The same scheduling condition correctly preserves notices while their parent has an uncertain delivery outcome.
+
+The original notification-loss mechanism is closed for actions created under the revised lifecycle.
+
+# 2. Root-cause analysis assessment
+
+| RCA | Real cause? | Does the fix remove it? |
+|---|---|---|
+| RA — Inconsistent approval identity and issuance | **Yes** | **Yes for H11, N6 and P3-B**, with a separate temporal gap |
+| RB — No executor-owned evaluation path for queued approval renewal | **Yes** | **Yes** |
+| RC — Reservation classification copied into occurrence | **Yes** | **Yes** |
+| RD — Recoverable held parent treated as final | **Yes** | **Yes** |
+| RE — Element validation without structural validation | **Yes** | **Yes** |
+
+## RA — Approval creation and checking use different definitions
+
+**Correct diagnosis. The three identified mechanisms are removed.**
+
+The analysis correctly separates three concerns that previously overlapped.
+
+| Concern | Revised enforcement |
+|---|---|
+| What question did the owner answer? | Canonical `question_id` |
+| Who determines which question currently applies? | Fresh internal policy evaluation |
+| Which asking of that question is being answered? | Numbered issuance |
+
+The same canonical question function now governs both creation and authorization. Removing the supplied decision eliminates the foreign-decision ambiguity. Numbered issuance resolves the expired-request dead end.
+
+One lifecycle invariant remains unaddressed. Authorization does not establish that the presented issuance is still the current issuance of its question. That matters when virtual time can move backward or stale virtual timestamps can reach the executor.
+
+This is S1.
+
+## RB — Existing-action evaluation exists only inside the outbox
+
+**Correct diagnosis and effective removal.**
+
+The previous deadlock arose because replacement approval creation required an exclusion that ordinary callers were intentionally forbidden to establish.
+
+`Outbox.request_approval()` supplies that exclusion after establishing entitlement to renew the stored action.
+
+Sharing `_renewable()` with `reauthorize()` is particularly important. Both operations now recognize the same eligible primary states and attempt history.
+
+The exclusion is also restored through `finally`, including when approval creation fails.
+
+The original circular dependency is removed.
+
+## RC — Reservation classification survives into the occurrence
+
+**Correct diagnosis and effective removal.**
+
+The RCA correctly identifies that a cycle marker is derived from a policy decision and can become obsolete when authority changes.
+
+The fix addresses both lifecycle points:
+
+- Reauthorization refreshes the reservation.
+- Dispatch independently determines the occurrence classification.
+
+The second correction is the decisive one. Even a stale reservation classification cannot determine the actual outbound event's cycle marker.
+
+This removes the demonstrated root cause rather than relying on every intermediate transition to preserve the correct cached classification.
+
+## RD — Recoverable held state treated as terminal
+
+**Correct diagnosis and effective removal.**
+
+The previous scheduler assumed that a definitely unsent held primary could never execute subsequently.
+
+Introducing reauthorization invalidated that assumption.
+
+The revised parent-state selection now accounts for the distinction between a recoverable state and a final state. A queued dependent notice survives the entire hold-and-recovery sequence.
+
+There is no need to revive potentially delivered notices or introduce a second notification identity.
+
+The identified lifecycle inconsistency is removed.
+
+## RE — Settings validated without validating their structure
+
+**Correct diagnosis and effective removal.**
+
+The malformed mapping succeeded because Python mapping iteration supplied individually valid integer keys.
+
+The revised implementation validates the container contract before accepting the elements. It also verifies the exact settings keys, weekday uniqueness, scalar types, numeric bounds and time format.
+
+The reported configuration ambiguity is removed.
+
+# 3. New defects introduced by these fixes
+
+I found **one new defect in the supplied approval API**, with an important reachability qualification.
+
+## S1 — HIGH — A superseded approval can authorize an action after the owner refuses its replacement
+
+**Location** — `approvals.py:create`, `authorized`, `decide`; `outbox.py:Outbox.reauthorize`, `Outbox._gate`
+
+**Affected invariant** — The owner must retain authority over an unchanged approval question across successive issuances.
+
+**Reachability** — Requires a stale or backward virtual timestamp reaching authorization. The supplied functions accept such timestamps directly. The supplied material does not establish whether a higher-level virtual-clock controller prevents this in normal operation.
+
+### Concrete failing scenario
+
+Use an unchanged WAIT action, an open run, a valid current checker pass, and a one-day approval lifetime.
+
+| Step | Virtual time | Operation |
+|---|---|---|
+| 1 | Dec 25, 09:00 | Create `Q.1`, expiring Dec 26, 09:00 |
+| 2 | Dec 25, 09:05 | Owner approves `Q.1` |
+| 3 | Dec 25, 09:10 | Admit A using `Q.1` |
+| 4 | Dec 26, 10:00 | `request_approval()` creates `Q.2` for the unchanged question |
+| 5 | Dec 26, 10:05 | Owner refuses `Q.2` |
+| 6 | Dec 25, 12:00 | A stale worker calls `reauthorize(a, stale_now_v, approval_id=Q.1)` |
+| 7 | Dec 25, 12:01 | Dispatch runs using the same stale virtual clock |
+
+At step 4, the first approval remains stored as:
+
+```text
+approval_id = Q.1
+state       = approved
+revoked_at  = NULL
+```
+
+`expire_due()` transitions pending requests only. Expiry of an approved request is evaluated dynamically.
+
+At step 6, `authorized()` checks the original issuance.
+
+| Check | Result |
+|---|---|
+| Action and envelope match | Pass |
+| Revocation absent | Pass |
+| State approved | Pass |
+| Owner decision and nonce present | Pass |
+| Decision before expiry | Pass |
+| Supplied `now_v` before expiry | Pass |
+| Policy version matches | Pass |
+| Question identity matches | Pass |
+
+The function returns success.
+
+The subsequent dispatch gate accepts the same old approval under the stale timestamp.
+
+The owner's more recent refusal of `Q.2` is never consulted.
+
+### Why this is newly introduced
+
+Earlier versions already depended on the supplied virtual time for expiry enforcement.
+
+The new issuance mechanism makes a previously impossible state reachable through legitimate approval operations:
+
+```text
+Q.1    approved, historically expired
+Q.2    refused
+```
+
+Both records represent exactly the same question.
+
+The new defect is that the earlier affirmative answer remains independently usable despite a later negative answer to that question.
+
+### Root cause
+
+Creation recognizes issuance ordering, while authorization recognizes question equality and the individual issuance's apparent temporal validity.
+
+The two lifecycle operations still differ in their treatment of supersession.
+
+`create()` retrieves:
+
+```sql
+ORDER BY issuance DESC LIMIT 1
+```
+
+`authorized()` retrieves only:
+
+```sql
+WHERE approval_id=?
+```
+
+No authorization check establishes that a later issuance has superseded the supplied one.
+
+### Required fix
+
+Reject authorization whenever the question has a newer issuance.
+
+For example, inside `authorized()`:
+
+```python
+newer = c.execute(
+    "SELECT 1 FROM approval_requests "
+    "WHERE question_id=? AND issuance>? LIMIT 1",
+    (r["question_id"], r["issuance"]),
+).fetchone()
+
+if newer is not None:
+    return False, "approval superseded by a later issuance"
+```
+
+The existing unique index on `(question_id, issuance)` supports this lookup.
+
+This preserves historical records and ensures that a later pending, refused, revoked or approved issuance supersedes its predecessor.
+
+### Severity qualification
+
+The impact is **HIGH** because the concrete sequence permits an external effect following an explicit owner refusal.
+
+If the surrounding application guarantees a transactionally enforced, globally monotonic virtual clock across all approval and execution entry points, the demonstrated sequence becomes unreachable through that application. In that case I would downgrade S1 to a defensive API-hardening issue.
+
+That guarantee is absent from the supplied implementation.
+
+**I found no other new concrete runtime defects attributable to these fixes within the stated review boundary.**
+
+# 4. Migration compatibility concern
+
+**Location** — `db.py:004_m2_authority`
+
+The revised schema adds:
+
+```sql
+question_id TEXT NOT NULL,
+issuance INTEGER NOT NULL,
+```
+
+and:
+
+```sql
+UNIQUE(question_id, issuance)
+```
+
+inside the existing migration numbered `004_m2_authority`.
+
+If a previous database already applied the earlier version of migration 004, and the migration runner skips migrations whose identifiers are already recorded, the revised approval code will encounter an existing table without these columns.
+
+For example, this new query would fail:
+
+```sql
+SELECT * FROM approval_requests
+WHERE question_id=?
+ORDER BY issuance DESC LIMIT 1
+```
+
+with:
+
+```text
+sqlite3.OperationalError: no such column: question_id
+```
+
+The old approval records would also require a deliberate conversion or invalidation strategy.
+
+I am **not assigning an S-number** to this concern because the supplied material explicitly contains only migration 004. I cannot establish the actual migration-runner behavior, whether previous databases are retained, or whether this milestone deliberately rebuilds its databases.
+
+If existing M2 databases must survive upgrades, this needs an upgrade regression test before release.
+
+# 5. Recommended regression tests
+
+These are predicted results from inspection.
+
+| Test | Expected result | Assessment |
+|---|---|---|
+| H11 — Obligation added | Previous approval rejected | PASS |
+| H11 — Obligation removed while base remains WAIT | Previous approval rejected | PASS |
+| H11 — Unchanged obligations in different order | Same question identity | PASS |
+| M02 — Mapping instead of weekday list | WAIT | PASS |
+| M02 — Duplicate weekdays | WAIT | PASS |
+| M02 — Nested unhashable weekday | WAIT | PASS |
+| M02 — Explicit zero duration | WAIT | PASS |
+| N6 — Foreign decision supplied through removed API | Cannot supply decision as authority | PASS |
+| N6 — Recipient opts out before creation | Approval creation refused | PASS |
+| P3-A — Queued replacement under V2 | Replacement created and attached | PASS |
+| P3-A — Queued action already occupies final cap slot | Own reservation excluded | PASS |
+| P3-A — Different unresolved action exists | Replacement blocked | PASS |
+| P3-A — Uncertain provider outcome | Renewal refused | PASS |
+| P3-B — Live pending issuance | Existing issuance returned | PASS |
+| P3-B — Live approved issuance | Existing issuance returned | PASS |
+| P3-B — Expired pending issuance | Fresh issuance created | PASS |
+| P3-B — Expired approved issuance | Fresh issuance created | PASS |
+| P3-B — Refused issuance past expiry | Unchanged reissuance refused | PASS |
+| P3-B — Revoked issuance past expiry | Unchanged reissuance refused | PASS |
+| Q1 — Maximum increases from three to four | Fourth unanswered contact remains ordinary | PASS |
+| Q1 — Dispatch decision differs from reservation | Dispatch classification wins | PASS |
+| Q2 — Held primary subsequently recovered | Exactly one completion notice | PASS |
+| Q2 — Uncertain parent subsequently reconciled sent | Completion notice becomes eligible | PASS |
+| S1 — Superseded approval presented after replacement refusal using stale time | Superseded approval rejected | **FAIL** |
+| Existing database upgraded from previous migration 004 | Revised approval operations work | **UNVERIFIED** |
+
+# 6. Final assessment
+
+| Area | Assessment |
+|---|---|
+| Exact approval-question binding | Ready |
+| Approval creation authority | Ready |
+| Queued replacement approval workflow | Ready |
+| Expiry-driven issuance renewal | Ready |
+| Refusal and revocation protection during creation | Ready |
+| Superseded issuance protection | **S1 outstanding** |
+| Contact-cycle classification | Ready |
+| Recoverable dependent notifications | Ready |
+| Booking settings structure | Ready |
+| Existing-database upgrade compatibility | Unverified |
+
+The fourth-review remediation is successful. In particular, the HIGH-severity Q1 premature-send path is closed, and Q2 recovery preserves the required owner notification.
+
+**All five root-cause analyses were substantively correct.** The remaining approval issue arises from the newly introduced distinction between question identity and issuance identity.
+
+My recommendation is to add the issuance-supersession check, verify migration compatibility, and execute the regression matrix before signing off on autonomous sending.

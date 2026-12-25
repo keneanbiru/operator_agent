@@ -38,6 +38,15 @@ def sign(data_dir, action: tuple, nonce: str = None) -> dict:
     return {"nonce": nonce, "mac": mac}
 
 
+def consume(conn, nonce, purpose) -> None:
+    """Inside the caller's transaction: a proof is accepted once, whatever it was for and whatever its effect."""
+    import sqlite3, time
+    try:
+        conn.execute("INSERT INTO owner_nonces(nonce, purpose, at) VALUES (?,?,?)", (nonce, purpose[:200], time.time()))
+    except sqlite3.IntegrityError:
+        raise OwnerAuthError("this owner proof was already used") from None
+
+
 def verify(data_dir, action: tuple, proof) -> str:
     if not isinstance(proof, dict) or not isinstance(proof.get("nonce"), str) or not isinstance(proof.get("mac"), str):
         raise OwnerAuthError("owner proof missing")

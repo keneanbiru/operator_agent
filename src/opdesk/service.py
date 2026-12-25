@@ -12,7 +12,7 @@ describe and status never call a model and never take the write lock (WAL reader
 """
 import datetime as dt, hashlib, json, os, re, secrets, sqlite3, threading, time
 
-from . import __version__, db, faults, paths, redact, trace
+from . import __version__, approvals, db, faults, outbox, paths, redact, trace
 from .mode import Mode, current_mode
 from .db import canonical, tx
 
@@ -402,6 +402,12 @@ class Operator:
                           " (SELECT thread_id FROM workflows WHERE run_id=?)", (run,))
         self.conn.execute("UPDATE workflows SET state='cancelled', updated_at=? WHERE run_id=? AND state IN"
                           " ('new','waiting','held','running')", (now, run))
+        # M2: outgoing effects. Queued messages never leave; one already handed to the provider is in flight (the
+        # sender re-checks the latch before its call; an unclear result is reconciled, never resent). Pending owner
+        # approvals of the run are cancelled.
+        in_flight += self.conn.execute("SELECT COUNT(*) FROM outbox WHERE run_id=? AND state='claimed'", (run,)).fetchone()[0]
+        outbox.cancel_for_run(self.conn, run)
+        approvals.cancel_for_run(self.conn, run)
         return in_flight
 
     # ---- status -----------------------------------------------------------------------------------------------------
@@ -426,8 +432,9 @@ class Operator:
     # ---- owner actions (local, authenticated; never reachable from the contract tools) -------------------------------
     def close_session(self, run_id, owner_proof, reason):
         from . import owner
-        owner.verify(self.dir, ("close_session", run_id, reason), owner_proof)
+        nonce = owner.verify(self.dir, ("close_session", run_id, reason), owner_proof)
         with tx(self.conn):
+            owner.consume(self.conn, nonce, f"close_session {run_id}")
             was_open = self.session_open(run_id)
             if was_open:
                 self._end_run(run_id, "closed", "owner", redact.text(reason)[:500])

@@ -122,9 +122,20 @@ def test_required_artifacts_exist_and_are_committed():
         assert any(x.startswith(d + "/") for x in t), f"{d}/ has nothing committed"
 
 
+# Files that a milestone has turned into real, checkable content (no longer skeletons). Each must PROVE it: it is
+# regenerated from its source and compared byte for byte, so it cannot pretend either.
+GENERATED = {"RULES.md": ["tools/gen_rules.py", "--check"]}       # M2: generated from registries/rules.yaml
+
+
 def test_skeletons_do_not_pretend_to_be_results():
     for f in REQUIRED_ROOT[1:]:
-        assert "skeleton only" in (ROOT / f).read_text().lower(), f
+        text = (ROOT / f).read_text()
+        if f in GENERATED:
+            r = subprocess.run([sys.executable, "-I", *GENERATED[f]], cwd=ROOT, capture_output=True, text=True)
+            assert r.returncode == 0, f"{f} is not exactly what its generator produces: {r.stdout}{r.stderr}"
+            assert "skeleton only" not in text.lower(), f
+        else:
+            assert "skeleton only" in text.lower(), f
 
 
 def test_issue_register_has_open_items_with_gates():

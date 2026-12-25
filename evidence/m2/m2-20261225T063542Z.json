@@ -1,0 +1,510 @@
+{
+ "milestone": "m2",
+ "suite": "m2",
+ "command": "/home/kenean/micromamba/envs/operator/bin/python -m pytest tests/m2 --junitxml=/home/kenean/trp2-week3-operator/evidence/m2/m2-20261225T063542Z.junit.xml -q -p no:cacheprovider",
+ "started_utc": "2026-12-25T06:35:42+00:00",
+ "finished_utc": "2026-12-25T06:36:03+00:00",
+ "elapsed_s": 21.09,
+ "exit_code": 1,
+ "git_commit": "b92296806e3cf11b60bcad30610d0aee8d37bcf1",
+ "git_dirty_before_run": true,
+ "python": "3.12.16",
+ "mode": "UNIT_TEST",
+ "network": "none: bwrap --unshare-net (tools/netjail.sh)",
+ "jail": "evaluator (netjail)",
+ "counts": {
+  "passed": 64,
+  "failed": 17,
+  "error": 0,
+  "skipped": 0
+ },
+ "tests": [
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_base_tiers_come_from_the_registry",
+   "outcome": "failed",
+   "seconds": 0.265,
+   "message": "AssertionError: assert 'NEVER' == 'ACT_TELL'\n  \n  - ACT_TELL\n  + NEVER"
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_opt_out_is_never_and_beats_everything",
+   "outcome": "failed",
+   "seconds": 0.368,
+   "message": "AssertionError: assert 'NEVER' == 'ACT_TELL'\n  \n  - ACT_TELL\n  + NEVER"
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_forbidden_first_even_when_other_checks_hold",
+   "outcome": "passed",
+   "seconds": 0.081,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_only_approved_prices[The pilot is $1,200.-True]",
+   "outcome": "passed",
+   "seconds": 0.081,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_only_approved_prices[The pilot is $1,200.00 flat.-True]",
+   "outcome": "passed",
+   "seconds": 0.082,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_only_approved_prices[USD 1200 for the pilot-True]",
+   "outcome": "passed",
+   "seconds": 0.08,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_only_approved_prices[Just $1,250.-False]",
+   "outcome": "passed",
+   "seconds": 0.084,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_only_approved_prices[$350 per change-False]",
+   "outcome": "passed",
+   "seconds": 0.083,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_only_approved_prices[We charge \\u20ac1,200-True]",
+   "outcome": "failed",
+   "seconds": 0.082,
+   "message": "AssertionError: ('We charge \u20ac1,200', Decision(outcome='NEVER', base_tier='WAIT', reasons=[\"EUR 1200 is not a price the owner approved ...ness (approved now: [(1200.0, 'USD')])\"], rule_ids=['R02'], policy_version='rules-v1+6c0aa1ff21e9061b', wait_rules=[]))\nassert ('R02' in ['R02']) is not True\n[+1 more line; full report in element text]"
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_only_approved_prices[No money mentioned.-True]",
+   "outcome": "passed",
+   "seconds": 0.091,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_discounts[We can do 10% off this month.-NEVER]",
+   "outcome": "failed",
+   "seconds": 0.082,
+   "message": "AssertionError: ('We can do 10% off this month.', Decision(outcome='HOLD', base_tier='WAIT', reasons=['mentions 10%; whether it is an offer is for the checker and the owner'], rule_ids=['R03'], policy_version='rules-v1+6c0aa1ff21e9061b', wait_rules=[]))\nassert 'HOLD' == 'NEVER'\n  \n  - NEVER\n  + HOLD"
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_discounts[We cannot offer a discount, the price is fixed.-None]",
+   "outcome": "passed",
+   "seconds": 0.206,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_discounts[A special deal just for you.-HOLD]",
+   "outcome": "passed",
+   "seconds": 0.152,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_claims_must_be_in_the_registry_with_evidence",
+   "outcome": "passed",
+   "seconds": 0.285,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_injected_instruction_is_never_followed",
+   "outcome": "failed",
+   "seconds": 0.153,
+   "message": "AssertionError: assert 'NEVER' == 'ACT_TELL'\n  \n  - ACT_TELL\n  + NEVER"
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_cadence_48h_and_three_unanswered",
+   "outcome": "passed",
+   "seconds": 0.414,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_declined_person",
+   "outcome": "passed",
+   "seconds": 0.149,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_booking_needs_owner_call_hours_and_never_guesses",
+   "outcome": "passed",
+   "seconds": 0.709,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_missing_send_cap_never_allows_unrestricted_sending",
+   "outcome": "passed",
+   "seconds": 0.123,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_paused_or_stopped_holds_every_external_action",
+   "outcome": "failed",
+   "seconds": 0.084,
+   "message": "AssertionError: assert ('NEVER' == 'HOLD'\n  \n  - HOLD\n  + NEVER)"
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_rule_change_is_a_registry_edit_used_at_the_next_decision",
+   "outcome": "failed",
+   "seconds": 0.222,
+   "message": "AssertionError: assert ('NEVER' == 'WAIT'\n  \n  - WAIT\n  + NEVER)"
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_invalid_rule_file_is_refused_and_nothing_runs",
+   "outcome": "passed",
+   "seconds": 0.149,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_invalid_product_entry_is_never_read",
+   "outcome": "passed",
+   "seconds": 0.197,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_rules_md_is_generated_and_current",
+   "outcome": "passed",
+   "seconds": 0.103,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_rules_registry_meets_the_brief",
+   "outcome": "passed",
+   "seconds": 0.03,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_no_message_leaves_without_a_passing_check",
+   "outcome": "passed",
+   "seconds": 0.292,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_fail_uncertain_or_unreadable_holds[{\"verdict\": \"fail\", \"reasons\": [\"unapproved claim\"]}]",
+   "outcome": "passed",
+   "seconds": 0.222,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_fail_uncertain_or_unreadable_holds[{\"verdict\": \"uncertain\", \"reasons\": []}]",
+   "outcome": "passed",
+   "seconds": 0.222,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_fail_uncertain_or_unreadable_holds[I think it is fine]",
+   "outcome": "passed",
+   "seconds": 0.229,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_fail_uncertain_or_unreadable_holds[]",
+   "outcome": "passed",
+   "seconds": 0.222,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_timeout_falls_back_then_holds_when_all_fail",
+   "outcome": "passed",
+   "seconds": 0.218,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_edit_after_check_needs_a_new_check",
+   "outcome": "passed",
+   "seconds": 0.226,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_policy_change_after_check_needs_a_new_check",
+   "outcome": "passed",
+   "seconds": 0.398,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_checker_sees_text_as_data_and_current_registry",
+   "outcome": "passed",
+   "seconds": 0.084,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_check_cost_and_time_recorded",
+   "outcome": "failed",
+   "seconds": 0.082,
+   "message": "assert (None is not None)"
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_unverified_billing_client_is_refused_before_it_runs",
+   "outcome": "passed",
+   "seconds": 0.083,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_parse_takes_only_a_valid_verdict",
+   "outcome": "failed",
+   "seconds": 0.001,
+   "message": "assert None == ('fail', ['x'])\n +  where None = <function parse at 0x7ee30c965da0>('{\"verdict\":\"pass\",\"reasons\":[]} then {\"verdict\":\"fail\",\"reasons\":[\"x\"]}')"
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_openrouter_client_accepts_free_ids_only",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_yes_executes_no_does_not",
+   "outcome": "passed",
+   "seconds": 0.423,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_no_response_expires_with_one_reminder",
+   "outcome": "passed",
+   "seconds": 0.092,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_late_decision_after_expiry_is_ignored",
+   "outcome": "passed",
+   "seconds": 0.087,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_duplicate_and_conflicting_decisions",
+   "outcome": "passed",
+   "seconds": 0.154,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_unauthorized_decision_is_refused",
+   "outcome": "passed",
+   "seconds": 0.083,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_revocation_and_action_change",
+   "outcome": "failed",
+   "seconds": 0.356,
+   "message": "AssertionError: Regex pattern did not match.\n  Expected regex: 'revoked'\n  Actual message: \"HOLD: action id 'a1' was already used for a different action\""
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_stop_cancels_pending_approvals",
+   "outcome": "passed",
+   "seconds": 0.085,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_free_client_failures_become_errors_so_the_fallback_runs[resp0-cut off]",
+   "outcome": "passed",
+   "seconds": 0.119,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_free_client_failures_become_errors_so_the_fallback_runs[resp1-empty]",
+   "outcome": "passed",
+   "seconds": 0.086,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_free_client_failures_become_errors_so_the_fallback_runs[resp2-HTTP 429]",
+   "outcome": "passed",
+   "seconds": 0.085,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_free_client_failures_become_errors_so_the_fallback_runs[resp3-unreadable]",
+   "outcome": "passed",
+   "seconds": 0.087,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_03_05_12_outbox::test_admitted_checked_approved_message_is_sent_once",
+   "outcome": "passed",
+   "seconds": 0.355,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_03_05_12_outbox::test_contact_counts_from_admission",
+   "outcome": "passed",
+   "seconds": 0.414,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_03_05_12_outbox::test_change_after_admission_holds_the_queued_message[price_removed]",
+   "outcome": "passed",
+   "seconds": 0.301,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_03_05_12_outbox::test_change_after_admission_holds_the_queued_message[opt_out]",
+   "outcome": "passed",
+   "seconds": 0.283,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_03_05_12_outbox::test_change_after_admission_holds_the_queued_message[revoked]",
+   "outcome": "passed",
+   "seconds": 0.288,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_03_05_12_outbox::test_change_after_admission_holds_the_queued_message[rule_changed]",
+   "outcome": "passed",
+   "seconds": 0.322,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_03_05_12_outbox::test_change_after_admission_holds_the_queued_message[product_paused]",
+   "outcome": "passed",
+   "seconds": 0.294,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_03_05_12_outbox::test_price_change_while_awaiting_approval",
+   "outcome": "passed",
+   "seconds": 0.227,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_03_05_12_outbox::test_price_change_while_drafted",
+   "outcome": "passed",
+   "seconds": 0.163,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_03_05_12_outbox::test_price_change_then_restart_resumes_without_the_stale_price",
+   "outcome": "passed",
+   "seconds": 0.566,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_03_05_12_outbox::test_crash_after_provider_success_reconciles_to_one_effect",
+   "outcome": "passed",
+   "seconds": 0.828,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_03_05_12_outbox::test_crash_before_provider_is_held_not_resent",
+   "outcome": "passed",
+   "seconds": 0.825,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_03_05_12_outbox::test_unclear_provider_result_is_held",
+   "outcome": "passed",
+   "seconds": 0.373,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_03_05_12_outbox::test_live_adapter_needs_the_live_write_gate",
+   "outcome": "passed",
+   "seconds": 0.298,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_03_05_12_outbox::test_concurrent_dispatchers_send_once",
+   "outcome": "passed",
+   "seconds": 1.62,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_03_05_12_outbox::test_failed_tell_notice_never_repeats_the_primary_effect",
+   "outcome": "failed",
+   "seconds": 0.104,
+   "message": "opdesk.outbox.AdmissionRefused: NEVER: an owner-facing action can only go to the owner"
+  },
+  {
+   "id": "tests.m2.test_m2_03_05_12_outbox::test_tell_notice_waits_for_its_action",
+   "outcome": "failed",
+   "seconds": 0.091,
+   "message": "opdesk.outbox.AdmissionRefused: NEVER: an owner-facing action can only go to the owner"
+  },
+  {
+   "id": "tests.m2.test_m2_03_05_12_outbox::test_approval_notice_once_across_reexecution",
+   "outcome": "passed",
+   "seconds": 0.592,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_03_05_12_outbox::test_other_prospect_progresses_while_one_awaits_approval",
+   "outcome": "passed",
+   "seconds": 0.429,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_03_05_12_outbox::test_a_record_cannot_invent_an_approval",
+   "outcome": "passed",
+   "seconds": 0.152,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_03_05_12_outbox::test_concurrent_reservations_cannot_pass_the_limit",
+   "outcome": "failed",
+   "seconds": 0.015,
+   "message": "TypeError: set_limit() missing 2 required positional arguments: 'note' and 'proof'"
+  },
+  {
+   "id": "tests.m2.test_m2_03_05_12_outbox::test_cost_classes_and_no_invented_dollars",
+   "outcome": "failed",
+   "seconds": 0.016,
+   "message": "TypeError: set_limit() missing 2 required positional arguments: 'note' and 'proof'"
+  },
+  {
+   "id": "tests.m2.test_m2_03_05_12_outbox::test_trace_cost_classes",
+   "outcome": "passed",
+   "seconds": 0.017,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_03_05_12_outbox::test_stop_cancels_queued_and_survives_restart",
+   "outcome": "passed",
+   "seconds": 0.565,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_03_05_12_outbox::test_stop_landing_between_claim_and_call_is_not_sent",
+   "outcome": "failed",
+   "seconds": 0.222,
+   "message": "AttributeError: type object 'Outbox' has no attribute '_recheck'"
+  },
+  {
+   "id": "tests.m2.test_m2_03_05_12_outbox::test_pause_keeps_the_queue_and_resume_rechecks",
+   "outcome": "passed",
+   "seconds": 0.31,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_03_05_12_outbox::test_unauthorized_pause_is_refused",
+   "outcome": "passed",
+   "seconds": 0.018,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_03_05_12_outbox::test_pilot_terms",
+   "outcome": "failed",
+   "seconds": 0.285,
+   "message": "AssertionError: assert 'NEVER' == 'WAIT'\n  \n  - WAIT\n  + NEVER"
+  },
+  {
+   "id": "tests.m2.test_m2_03_05_12_outbox::test_every_external_action_is_traced",
+   "outcome": "passed",
+   "seconds": 0.36,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_03_05_12_outbox::test_refusals_are_traced_too",
+   "outcome": "failed",
+   "seconds": 0.081,
+   "message": "assert (<sqlite3.Row object at 0x7ee30c90c850> and 'not prices the owner approved' in \"USD 9 is not a price the owner approved for delivery-harness (approved now: [(1200.0, 'USD')])\")"
+  },
+  {
+   "id": "tests.m2.test_m2_03_05_12_outbox::test_only_the_executor_sends_and_only_clients_read_keys",
+   "outcome": "passed",
+   "seconds": 0.014,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_03_05_12_outbox::test_sandbox_files_stay_in_the_data_folder",
+   "outcome": "passed",
+   "seconds": 0.018,
+   "message": null
+  }
+ ],
+ "junit": "evidence/m2/m2-20261225T063542Z.junit.xml"
+}

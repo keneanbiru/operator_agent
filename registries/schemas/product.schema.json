@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "product entry (M2 subset; M3 extends it)",
+  "type": "object",
+  "required": [
+    "id",
+    "version",
+    "status",
+    "owner",
+    "prices",
+    "approved_discounts",
+    "claims",
+    "capacity",
+    "pilot"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "live",
+        "paused",
+        "retired"
+      ]
+    },
+    "owner": {
+      "type": "string"
+    },
+    "prices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "amount_usd",
+          "currency",
+          "unit"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "amount_usd": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "currency": {
+            "enum": [
+              "USD"
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "pattern": "^[a-z-]+$"
+          }
+        }
+      }
+    },
+    "approved_discounts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "percent"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "percent": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 100
+          }
+        }
+      }
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "text",
+          "evidence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "path",
+                "sha256"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "pattern": "^evidence/[A-Za-z0-9._/-]+$"
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "capacity": {
+      "type": "object",
+      "required": [
+        "pilots_at_once"
+      ],
+      "properties": {
+        "pilots_at_once": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "pilot": {
+      "type": "object",
+      "required": [
+        "max_changes"
+      ],
+      "properties": {
+        "max_changes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "delivery_channel": {
+      "type": "string"
+    }
+  }
+}

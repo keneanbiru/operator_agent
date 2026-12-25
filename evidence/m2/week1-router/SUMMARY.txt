@@ -1,0 +1,7 @@
+Week 1 router audit check, 2026-12-25T05:52:32Z
+repo: ~/copperline-final/copperline-route HEAD d34944f76fa70d7da4f58ab7c3ea9eb639d96191
+git status --short lines after the run: 0
+Pi: ~/copperline-final/work/pi-local/node_modules/.bin/pi --version -> 1.9.1
+node: ~/copperline-final/work/node-dist/node-v22.24.0-linux-x64/bin/node v22.24.0
+run: scratch copy, tools/netjail.sh (no network), node --test plugin/test/*.test.ts -> 49 of 49 pass, incl. 'routing off pins the strong model'
+NOT run: a live Pi session with --route-off against real models (needs model calls and a container, Week 1 guide step 7).

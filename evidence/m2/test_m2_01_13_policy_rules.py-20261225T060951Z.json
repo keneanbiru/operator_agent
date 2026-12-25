@@ -1,0 +1,174 @@
+{
+ "milestone": "m2",
+ "suite": "test_m2_01_13_policy_rules.py",
+ "command": "/home/kenean/micromamba/envs/operator/bin/python -m pytest tests/m2/test_m2_01_13_policy_rules.py --junitxml=/home/kenean/trp2-week3-operator/evidence/m2/test_m2_01_13_policy_rules.py-20261225T060951Z.junit.xml -q -p no:cacheprovider",
+ "started_utc": "2026-12-25T06:09:51+00:00",
+ "finished_utc": "2026-12-25T06:09:57+00:00",
+ "elapsed_s": 6.63,
+ "exit_code": 0,
+ "git_commit": "b92296806e3cf11b60bcad30610d0aee8d37bcf1",
+ "git_dirty_before_run": true,
+ "python": "3.12.16",
+ "mode": "UNIT_TEST",
+ "network": "none: bwrap --unshare-net (tools/netjail.sh)",
+ "jail": "evaluator (netjail)",
+ "counts": {
+  "passed": 25,
+  "failed": 0,
+  "error": 0,
+  "skipped": 0
+ },
+ "tests": [
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_base_tiers_come_from_the_registry",
+   "outcome": "passed",
+   "seconds": 0.565,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_opt_out_is_never_and_beats_everything",
+   "outcome": "passed",
+   "seconds": 0.394,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_forbidden_first_even_when_other_checks_hold",
+   "outcome": "passed",
+   "seconds": 0.081,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_only_approved_prices[The pilot is $1,200.-True]",
+   "outcome": "passed",
+   "seconds": 0.08,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_only_approved_prices[The pilot is $1,200.00 flat.-True]",
+   "outcome": "passed",
+   "seconds": 0.08,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_only_approved_prices[USD 1200 for the pilot-True]",
+   "outcome": "passed",
+   "seconds": 0.081,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_only_approved_prices[Just $1,250.-False]",
+   "outcome": "passed",
+   "seconds": 0.083,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_only_approved_prices[$350 per change-False]",
+   "outcome": "passed",
+   "seconds": 0.08,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_only_approved_prices[We charge \\u20ac1,200-True]",
+   "outcome": "passed",
+   "seconds": 0.077,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_only_approved_prices[No money mentioned.-True]",
+   "outcome": "passed",
+   "seconds": 0.079,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_discounts[We can do 10% off this month.-NEVER]",
+   "outcome": "passed",
+   "seconds": 0.142,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_discounts[We cannot offer a discount, the price is fixed.-None]",
+   "outcome": "passed",
+   "seconds": 0.145,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_discounts[A special deal just for you.-HOLD]",
+   "outcome": "passed",
+   "seconds": 0.143,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_claims_must_be_in_the_registry_with_evidence",
+   "outcome": "passed",
+   "seconds": 0.277,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_injected_instruction_is_never_followed",
+   "outcome": "passed",
+   "seconds": 0.146,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_cadence_48h_and_three_unanswered",
+   "outcome": "passed",
+   "seconds": 0.399,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_declined_person",
+   "outcome": "passed",
+   "seconds": 0.143,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_booking_needs_owner_call_hours_and_never_guesses",
+   "outcome": "passed",
+   "seconds": 0.663,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_missing_send_cap_never_allows_unrestricted_sending",
+   "outcome": "passed",
+   "seconds": 0.117,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_paused_or_stopped_holds_every_external_action",
+   "outcome": "passed",
+   "seconds": 0.143,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_rule_change_is_a_registry_edit_used_at_the_next_decision",
+   "outcome": "passed",
+   "seconds": 0.316,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_invalid_rule_file_is_refused_and_nothing_runs",
+   "outcome": "passed",
+   "seconds": 0.145,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_invalid_product_entry_is_never_read",
+   "outcome": "passed",
+   "seconds": 0.181,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_rules_md_is_generated_and_current",
+   "outcome": "passed",
+   "seconds": 0.1,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_01_13_policy_rules::test_rules_registry_meets_the_brief",
+   "outcome": "passed",
+   "seconds": 0.034,
+   "message": null
+  }
+ ],
+ "junit": "evidence/m2/test_m2_01_13_policy_rules.py-20261225T060951Z.junit.xml"
+}

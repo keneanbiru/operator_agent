@@ -1,0 +1,168 @@
+{
+ "milestone": "m2",
+ "suite": "test_m2_02_04_checker_approvals.py",
+ "command": "/home/kenean/micromamba/envs/operator/bin/python -m pytest tests/m2/test_m2_02_04_checker_approvals.py --junitxml=/home/kenean/trp2-week3-operator/evidence/m2/test_m2_02_04_checker_approvals.py-20261225T062632Z.junit.xml -q -p no:cacheprovider",
+ "started_utc": "2026-12-25T06:26:32+00:00",
+ "finished_utc": "2026-12-25T06:26:38+00:00",
+ "elapsed_s": 5.98,
+ "exit_code": 0,
+ "git_commit": "b92296806e3cf11b60bcad30610d0aee8d37bcf1",
+ "git_dirty_before_run": true,
+ "python": "3.12.16",
+ "mode": "UNIT_TEST",
+ "network": "none: bwrap --unshare-net (tools/netjail.sh)",
+ "jail": "evaluator (netjail)",
+ "counts": {
+  "passed": 24,
+  "failed": 0,
+  "error": 0,
+  "skipped": 0
+ },
+ "tests": [
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_no_message_leaves_without_a_passing_check",
+   "outcome": "passed",
+   "seconds": 0.386,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_fail_uncertain_or_unreadable_holds[{\"verdict\": \"fail\", \"reasons\": [\"unapproved claim\"]}]",
+   "outcome": "passed",
+   "seconds": 0.218,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_fail_uncertain_or_unreadable_holds[{\"verdict\": \"uncertain\", \"reasons\": []}]",
+   "outcome": "passed",
+   "seconds": 0.218,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_fail_uncertain_or_unreadable_holds[I think it is fine]",
+   "outcome": "passed",
+   "seconds": 0.289,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_fail_uncertain_or_unreadable_holds[]",
+   "outcome": "passed",
+   "seconds": 0.232,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_timeout_falls_back_then_holds_when_all_fail",
+   "outcome": "passed",
+   "seconds": 0.225,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_edit_after_check_needs_a_new_check",
+   "outcome": "passed",
+   "seconds": 0.218,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_policy_change_after_check_needs_a_new_check",
+   "outcome": "passed",
+   "seconds": 0.39,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_checker_sees_text_as_data_and_current_registry",
+   "outcome": "passed",
+   "seconds": 0.083,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_check_cost_and_time_recorded",
+   "outcome": "passed",
+   "seconds": 0.09,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_unverified_billing_client_is_refused_before_it_runs",
+   "outcome": "passed",
+   "seconds": 0.082,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_parse_takes_only_a_valid_verdict",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_openrouter_client_accepts_free_ids_only",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_yes_executes_no_does_not",
+   "outcome": "passed",
+   "seconds": 0.409,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_no_response_expires_with_one_reminder",
+   "outcome": "passed",
+   "seconds": 0.084,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_late_decision_after_expiry_is_ignored",
+   "outcome": "passed",
+   "seconds": 0.082,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_duplicate_and_conflicting_decisions",
+   "outcome": "passed",
+   "seconds": 0.151,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_unauthorized_decision_is_refused",
+   "outcome": "passed",
+   "seconds": 0.084,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_revocation_and_action_change",
+   "outcome": "passed",
+   "seconds": 0.355,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_stop_cancels_pending_approvals",
+   "outcome": "passed",
+   "seconds": 0.088,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_free_client_failures_become_errors_so_the_fallback_runs[resp0-cut off]",
+   "outcome": "passed",
+   "seconds": 0.125,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_free_client_failures_become_errors_so_the_fallback_runs[resp1-empty]",
+   "outcome": "passed",
+   "seconds": 0.084,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_free_client_failures_become_errors_so_the_fallback_runs[resp2-HTTP 429]",
+   "outcome": "passed",
+   "seconds": 0.083,
+   "message": null
+  },
+  {
+   "id": "tests.m2.test_m2_02_04_checker_approvals::test_free_client_failures_become_errors_so_the_fallback_runs[resp3-unreadable]",
+   "outcome": "passed",
+   "seconds": 0.084,
+   "message": null
+  }
+ ],
+ "junit": "evidence/m2/test_m2_02_04_checker_approvals.py-20261225T062632Z.junit.xml"
+}

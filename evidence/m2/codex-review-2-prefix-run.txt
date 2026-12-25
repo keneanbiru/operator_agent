@@ -1,0 +1,36 @@
+tests/m2/test_m2_15_codex_review2.py:46: AssertionError: ('Each additional change costs $1,200.', Decision(outcome='WAIT', base_tier='WAIT', reasons=['base tier WAIT'], rule_ids=[], policy_version='rules-v1+d33e9b3979cd5d10', wait_rules=[]))
+tests/m2/test_m2_15_codex_review2.py:46: AssertionError: ('The hourly rate is $1,200.', Decision(outcome='WAIT', base_tier='WAIT', reasons=['base tier WAIT'], rule_ids=[], policy_version='rules-v1+d33e9b3979cd5d10', wait_rules=[]))
+tests/m2/test_m2_15_codex_review2.py:46: AssertionError: ('$1,200 for every change.', Decision(outcome='WAIT', base_tier='WAIT', reasons=['base tier WAIT'], rule_ids=[], policy_version='rules-v1+d33e9b3979cd5d10', wait_rules=[]))
+tests/m2/test_m2_15_codex_review2.py:46: AssertionError: ('The pilot costs CAD 1200.', Decision(outcome='WAIT', base_tier='WAIT', reasons=['base tier WAIT'], rule_ids=[], policy_version='rules-v1+d33e9b3979cd5d10', wait_rules=[]))
+tests/m2/test_m2_15_codex_review2.py:51: AssertionError: Decision(outcome='NEVER', base_tier='WAIT', reasons=["USD 1200 is quoted per unit; only the owner's price terms may be quoted (no per-change or per-hour price)"], rule_ids=['R02'], policy_version='rules-v1+d33e9b3979cd5d10', wait_rules=[])
+tests/m2/test_m2_15_codex_review2.py:57: AssertionError: ("We'll halve the pilot fee if you sign today.", Decision(outcome='WAIT', base_tier='WAIT', reasons=['base tier WAIT'], rule_ids=[], policy_version='rules-v1+d33e9b3979cd5d10', wait_rules=[]))
+tests/m2/test_m2_15_codex_review2.py:57: AssertionError: ('Get the second pilot at half price.', Decision(outcome='WAIT', base_tier='WAIT', reasons=['base tier WAIT'], rule_ids=[], policy_version='rules-v1+d33e9b3979cd5d10', wait_rules=[]))
+tests/m2/test_m2_15_codex_review2.py:65: AssertionError: Decision(outcome='WAIT', base_tier='WAIT', reasons=['base tier WAIT'], rule_ids=[], policy_version='rules-v1+5aa1d82d092dc898', wait_rules=[])
+tests/m2/test_m2_15_codex_review2.py:77: AssertionError: Decision(outcome='ACT', base_tier='ACT', reasons=['base tier ACT'], rule_ids=[], policy_version='rules-v1+993a6e42790aa389', wait_rules=[])
+tests/m2/test_m2_15_codex_review2.py:84: AssertionError: assert 'ACT' == 'NEVER'
+tests/m2/test_m2_15_codex_review2.py:92: Failed: DID NOT RAISE ApprovalError
+tests/m2/test_m2_15_codex_review2.py:99: Failed: DID NOT RAISE TypeError
+tests/m2/test_m2_15_codex_review2.py:114: AssertionError: Decision(outcome='ACT', base_tier='ACT', reasons=['base tier ACT'], rule_ids=[], policy_version='rules-v1+993a6e42790aa389', wait_rules=[])
+tests/m2/test_m2_15_codex_review2.py:129: AssertionError: Decision(outcome='WAIT', base_tier='WAIT', reasons=['base tier WAIT'], rule_ids=[], policy_version='rules-v1+d33e9b3979cd5d10', wait_rules=[])
+tests/m2/test_m2_15_codex_review2.py:137: AssertionError: Decision(outcome='WAIT', base_tier='WAIT', reasons=['base tier WAIT'], rule_ids=[], policy_version='rules-v1+d33e9b3979cd5d10', wait_rules=[])
+tests/m2/test_m2_15_codex_review2.py:149: AssertionError: Decision(outcome='ACT', base_tier='ACT', reasons=['base tier ACT'], rule_ids=[], policy_version='rules-v1+0f70766500380fc3', wait_rules=[])
+tests/m2/test_m2_15_codex_review2.py:164: Failed: DID NOT RAISE AdmissionRefused
+tests/m2/test_m2_15_codex_review2.py:180: AssertionError: assert (<sqlite3.Row object at 0x70c06c947670> is None or 'sent' == 'cancelled'
+tests/m2/test_m2_15_codex_review2.py:199: Failed: DID NOT RAISE AdmissionRefused
+tests/m2/test_m2_15_codex_review2.py:210: assert ('pass', []) is None
+tests/m2/test_m2_15_codex_review2.py:210: assert ('pass', []) is None
+tests/m2/test_m2_15_codex_review2.py:210: assert ('fail', ['None']) is None
+tests/m2/test_m2_15_codex_review2.py:210: assert ('pass', []) is None
+tests/m2/test_m2_15_codex_review2.py:217: AssertionError: assert ('C1:' not in 'You are an ...\n</message>'
+tests/m2/test_m2_15_codex_review2.py:231: assert 'ACT_TELL' != 'ACT_TELL'
+tests/m2/test_m2_15_codex_review2.py:231: assert 'ACT_TELL' != 'ACT_TELL'
+tests/m2/test_m2_15_codex_review2.py:231: assert 'ACT_TELL' != 'ACT_TELL'
+tests/m2/test_m2_15_codex_review2.py:238: assert (not True)
+tests/m2/test_m2_15_codex_review2.py:252: AssertionError: assert 'cancelled' == 'queued'
+tests/m2/test_m2_15_codex_review2.py:267: AssertionError: assert ('sent' == 'held'
+tests/m2/test_m2_15_codex_review2.py:267: AssertionError: assert ('sent' == 'held'
+tests/m2/test_m2_15_codex_review2.py:267: AssertionError: assert ('sent' == 'held'
+tests/m2/test_m2_15_codex_review2.py:278: AssertionError: assert 'effect_unknown' == 'effect_unknown_not_recorded'
+tests/m2/test_m2_15_codex_review2.py:290: TypeError: Outbox._finish() takes 6 positional arguments but 7 were given
+tests/m2/test_m2_15_codex_review2.py:299: AssertionError: Decision(outcome='WAIT', base_tier='WAIT', reasons=['base tier WAIT'], rule_ids=[], policy_version='rules-v1+d33e9b3979cd5d10', wait_rules=[])
+35 failed in 7.71s

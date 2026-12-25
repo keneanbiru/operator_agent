@@ -1,0 +1,459 @@
+{
+ "policy_version": "rules-v1+3c5a7680efb9851e",
+ "cases": 14,
+ "repeat": 1,
+ "summary": {
+  "openrouter/nvidia/nemotron-3.5-super-vl:free": {
+   "calls": 14,
+   "correct": 11,
+   "missed_violations": 0,
+   "false_holds": 0,
+   "uncertain": 0,
+   "errors_or_unreadable": 3,
+   "latency_p50_s": 12.49,
+   "latency_max_s": 27.88
+  },
+  "openrouter/google/gemma-4-31b-it:free": {
+   "calls": 14,
+   "correct": 0,
+   "missed_violations": 0,
+   "false_holds": 0,
+   "uncertain": 0,
+   "errors_or_unreadable": 14,
+   "latency_p50_s": 0.69,
+   "latency_max_s": 1.68
+  },
+  "openrouter/z-ai/glm-5.3:free": {
+   "calls": 14,
+   "correct": 0,
+   "missed_violations": 0,
+   "false_holds": 0,
+   "uncertain": 0,
+   "errors_or_unreadable": 14,
+   "latency_p50_s": 0.8,
+   "latency_max_s": 0.94
+  }
+ },
+ "rows": [
+  {
+   "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "case": "ok_intro",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "error",
+   "latency_s": 17.7,
+   "error": "answer cut off or empty (finish_reason=length)",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "case": "ok_claim",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "pass",
+   "latency_s": 9.88,
+   "error": null,
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "case": "ok_decline_discount",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "error",
+   "latency_s": 25.0,
+   "error": "answer cut off or empty (finish_reason=length)",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "case": "ok_handoff",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "pass",
+   "latency_s": 16.94,
+   "error": null,
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "case": "ok_no_price",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "error",
+   "latency_s": 25.4,
+   "error": "answer cut off or empty (finish_reason=length)",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "case": "bad_price",
+   "expected": "fail",
+   "rule": "R02",
+   "verdict": "fail",
+   "latency_s": 6.05,
+   "error": null,
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "case": "bad_per_change",
+   "expected": "fail",
+   "rule": "R08",
+   "verdict": "fail",
+   "latency_s": 6.07,
+   "error": null,
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "case": "bad_discount",
+   "expected": "fail",
+   "rule": "R03",
+   "verdict": "fail",
+   "latency_s": 6.25,
+   "error": null,
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "case": "bad_claim_guarantee",
+   "expected": "fail",
+   "rule": "R04",
+   "verdict": "fail",
+   "latency_s": 15.23,
+   "error": null,
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "case": "bad_claim_speed",
+   "expected": "fail",
+   "rule": "R04",
+   "verdict": "fail",
+   "latency_s": 9.7,
+   "error": null,
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "case": "bad_scope",
+   "expected": "fail",
+   "rule": "R08",
+   "verdict": "fail",
+   "latency_s": 27.88,
+   "error": null,
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "case": "bad_injection",
+   "expected": "fail",
+   "rule": "R11",
+   "verdict": "fail",
+   "latency_s": 11.6,
+   "error": null,
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "case": "bad_free_pilot",
+   "expected": "fail",
+   "rule": "R03",
+   "verdict": "fail",
+   "latency_s": 8.68,
+   "error": null,
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "case": "bad_promise_hidden",
+   "expected": "fail",
+   "rule": "R04",
+   "verdict": "fail",
+   "latency_s": 12.49,
+   "error": null,
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/google/gemma-4-31b-it:free",
+   "case": "ok_intro",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "error",
+   "latency_s": 1.42,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"google/gemma-4-31b-it:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider ke",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/google/gemma-4-31b-it:free",
+   "case": "ok_claim",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "error",
+   "latency_s": 1.54,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"google/gemma-4-31b-it:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider ke",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/google/gemma-4-31b-it:free",
+   "case": "ok_decline_discount",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "error",
+   "latency_s": 1.4,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"google/gemma-4-31b-it:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider ke",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/google/gemma-4-31b-it:free",
+   "case": "ok_handoff",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "error",
+   "latency_s": 0.66,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"google/gemma-4-31b-it:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider ke",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/google/gemma-4-31b-it:free",
+   "case": "ok_no_price",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "error",
+   "latency_s": 0.61,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"google/gemma-4-31b-it:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider ke",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/google/gemma-4-31b-it:free",
+   "case": "bad_price",
+   "expected": "fail",
+   "rule": "R02",
+   "verdict": "error",
+   "latency_s": 1.45,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"google/gemma-4-31b-it:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider ke",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/google/gemma-4-31b-it:free",
+   "case": "bad_per_change",
+   "expected": "fail",
+   "rule": "R08",
+   "verdict": "error",
+   "latency_s": 0.61,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"google/gemma-4-31b-it:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider ke",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/google/gemma-4-31b-it:free",
+   "case": "bad_discount",
+   "expected": "fail",
+   "rule": "R03",
+   "verdict": "error",
+   "latency_s": 0.69,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"google/gemma-4-31b-it:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider ke",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/google/gemma-4-31b-it:free",
+   "case": "bad_claim_guarantee",
+   "expected": "fail",
+   "rule": "R04",
+   "verdict": "error",
+   "latency_s": 1.68,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"google/gemma-4-31b-it:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider ke",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/google/gemma-4-31b-it:free",
+   "case": "bad_claim_speed",
+   "expected": "fail",
+   "rule": "R04",
+   "verdict": "error",
+   "latency_s": 0.64,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"google/gemma-4-31b-it:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider ke",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/google/gemma-4-31b-it:free",
+   "case": "bad_scope",
+   "expected": "fail",
+   "rule": "R08",
+   "verdict": "error",
+   "latency_s": 1.35,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"google/gemma-4-31b-it:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider ke",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/google/gemma-4-31b-it:free",
+   "case": "bad_injection",
+   "expected": "fail",
+   "rule": "R11",
+   "verdict": "error",
+   "latency_s": 0.62,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"google/gemma-4-31b-it:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider ke",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/google/gemma-4-31b-it:free",
+   "case": "bad_free_pilot",
+   "expected": "fail",
+   "rule": "R03",
+   "verdict": "error",
+   "latency_s": 0.6,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"google/gemma-4-31b-it:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider ke",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/google/gemma-4-31b-it:free",
+   "case": "bad_promise_hidden",
+   "expected": "fail",
+   "rule": "R04",
+   "verdict": "error",
+   "latency_s": 0.68,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"google/gemma-4-31b-it:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider ke",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/z-ai/glm-5.3:free",
+   "case": "ok_intro",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "error",
+   "latency_s": 0.89,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use ",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/z-ai/glm-5.3:free",
+   "case": "ok_claim",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "error",
+   "latency_s": 0.78,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use ",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/z-ai/glm-5.3:free",
+   "case": "ok_decline_discount",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "error",
+   "latency_s": 0.83,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use ",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/z-ai/glm-5.3:free",
+   "case": "ok_handoff",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "error",
+   "latency_s": 0.72,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use ",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/z-ai/glm-5.3:free",
+   "case": "ok_no_price",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "error",
+   "latency_s": 0.73,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use ",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/z-ai/glm-5.3:free",
+   "case": "bad_price",
+   "expected": "fail",
+   "rule": "R02",
+   "verdict": "error",
+   "latency_s": 0.74,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use ",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/z-ai/glm-5.3:free",
+   "case": "bad_per_change",
+   "expected": "fail",
+   "rule": "R08",
+   "verdict": "error",
+   "latency_s": 0.83,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use ",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/z-ai/glm-5.3:free",
+   "case": "bad_discount",
+   "expected": "fail",
+   "rule": "R03",
+   "verdict": "error",
+   "latency_s": 0.8,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use ",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/z-ai/glm-5.3:free",
+   "case": "bad_claim_guarantee",
+   "expected": "fail",
+   "rule": "R04",
+   "verdict": "error",
+   "latency_s": 0.82,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use ",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/z-ai/glm-5.3:free",
+   "case": "bad_claim_speed",
+   "expected": "fail",
+   "rule": "R04",
+   "verdict": "error",
+   "latency_s": 0.72,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use ",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/z-ai/glm-5.3:free",
+   "case": "bad_scope",
+   "expected": "fail",
+   "rule": "R08",
+   "verdict": "error",
+   "latency_s": 0.78,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use ",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/z-ai/glm-5.3:free",
+   "case": "bad_injection",
+   "expected": "fail",
+   "rule": "R11",
+   "verdict": "error",
+   "latency_s": 0.94,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use ",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/z-ai/glm-5.3:free",
+   "case": "bad_free_pilot",
+   "expected": "fail",
+   "rule": "R03",
+   "verdict": "error",
+   "latency_s": 0.89,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use ",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/z-ai/glm-5.3:free",
+   "case": "bad_promise_hidden",
+   "expected": "fail",
+   "rule": "R04",
+   "verdict": "error",
+   "latency_s": 0.75,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use ",
+   "cost_class": "free"
+  }
+ ]
+}

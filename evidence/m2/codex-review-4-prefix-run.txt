@@ -1,0 +1,34 @@
+tests/m2/test_m2_17_codex_review4.py:34: Failed: DID NOT RAISE AdmissionRefused
+tests/m2/test_m2_17_codex_review4.py:41: AssertionError: assert ['c', 'reg', ...', 'decision'] == ['c', 'reg', ...sal', 'now_v']
+tests/m2/test_m2_17_codex_review4.py:52: AttributeError: 'Outbox' object has no attribute 'request_approval'
+tests/m2/test_m2_17_codex_review4.py:65: TypeError: create() missing 1 required positional argument: 'if_no'
+tests/m2/test_m2_17_codex_review4.py:76: AttributeError: 'Outbox' object has no attribute 'request_approval'
+tests/m2/test_m2_17_codex_review4.py:88: Failed: DID NOT RAISE AdmissionRefused
+tests/m2/test_m2_17_codex_review4.py:110: AssertionError: assert 'new_cycle' not in ['send_message', 'send_message', 'send_message', 'new_cycle']
+tests/m2/test_m2_17_codex_review4.py:126: AssertionError: assert 'cancelled' == 'queued'
+tests/m2/test_m2_17_codex_review4.py:145: assert (not True)
+tests/m2/test_m2_17_codex_review4.py:145: assert (not True)
+tests/m2/test_m2_17_codex_review4.py:145: assert (not True)
+PASSED tests/m2/test_m2_17_codex_review4.py::test_r4_re_m02_call_hours_structure_is_checked_whole[hours1]
+PASSED tests/m2/test_m2_17_codex_review4.py::test_r4_re_m02_call_hours_structure_is_checked_whole[hours4]
+FAILED tests/m2/test_m2_17_codex_review4.py::test_r4_ra_h11_an_approval_for_other_conditions_is_not_used_when_they_disappear
+FAILED tests/m2/test_m2_17_codex_review4.py::test_r4_ra_n6_create_cannot_be_given_a_decision
+FAILED tests/m2/test_m2_17_codex_review4.py::test_r4_ra_p3b_an_expired_question_is_asked_again
+FAILED tests/m2/test_m2_17_codex_review4.py::test_r4_ra_a_refused_question_is_not_asked_again_unchanged
+FAILED tests/m2/test_m2_17_codex_review4.py::test_r4_rb_p3a_a_queued_action_gets_its_replacement_approval
+FAILED tests/m2/test_m2_17_codex_review4.py::test_r4_rb_admit_refuses_to_attach_an_approval_silently
+FAILED tests/m2/test_m2_17_codex_review4.py::test_r4_rc_q1_an_old_new_cycle_marker_does_not_survive_reauthorization
+FAILED tests/m2/test_m2_17_codex_review4.py::test_r4_rd_q2_the_owner_notice_survives_a_recoverable_hold
+FAILED tests/m2/test_m2_17_codex_review4.py::test_r4_re_m02_call_hours_structure_is_checked_whole[hours0]
+FAILED tests/m2/test_m2_17_codex_review4.py::test_r4_re_m02_call_hours_structure_is_checked_whole[hours2]
+FAILED tests/m2/test_m2_17_codex_review4.py::test_r4_re_m02_call_hours_structure_is_checked_whole[hours3]
+11 failed, 2 passed in 5.69s
+
+# Reading of this run (pre-fix code = snapshot taken before the fourth review; fixture adapted only to the old
+# create() signature, behaviour untouched):
+# - behavioural failures (the defect shows): r4_ra_h11, r4_rb_admit_refuses, r4_rc_q1, r4_rd_q2, r4_re_m02[hours0,2,3]
+# - structural by design: r4_ra_n6 (the old create() accepted a caller decision: that IS the defect)
+# - operation did not exist (the defect is the missing operation): r4_ra_p3b, r4_rb_p3a (request_approval);
+#   r4_ra_a_refused_question tests NEW behaviour (not a review finding) and fails pre-fix by signature
+# - passed on pre-fix (already rejected before; extra edge cases, not the reported defect): m02[hours1] empty list,
+#   m02[hours4] non-dict

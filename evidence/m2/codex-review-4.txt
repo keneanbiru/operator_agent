@@ -1,0 +1,811 @@
+# M2 authority layer — independent fourth review
+
+**Verdict — Not yet ready for autonomous sending.**
+
+The revision fixes the equal-time contact-ordering defect and substantially improves approval identity and recovery. However, approval renewal remains incomplete, and the new reauthorization path introduces defects in contact-cycle accounting and owner notification delivery.
+
+This is a static review of the supplied implementation. I have not executed the scenarios against a running database. I have applied your stated exclusions and deliberate design decisions, including the revised acceptance boundary for natural-language claim detection.
+
+## 1. Summary
+
+| Finding | Verdict | Remaining issue |
+|---|---|---|
+| H06 | **FIXED** | — |
+| H11 | **PARTLY FIXED** | Approval coverage is still checked by subset rather than exact obligation equality |
+| M01 | **FIXED** | Within the accepted detection boundary |
+| M02 | **PARTLY FIXED** | Malformed weekday containers can still authorize bookings |
+| N6 | **PARTLY FIXED** | Fresh WAIT enforced, but foreign decisions with identical decision attributes are accepted |
+| P1 | **FIXED** | — |
+| P2 | **FIXED** | — |
+| P3 | **PARTLY FIXED** | Queued replacement approval creation and expired approval renewal remain incomplete |
+| **Total** | **4 FIXED, 4 PARTLY FIXED** | |
+
+### New defects
+
+| ID | Severity | Finding |
+|---|---|---|
+| Q1 | **HIGH** | Reauthorization can retain an obsolete contact-cycle marker, defeating R07 |
+| Q2 | **MEDIUM** | Reauthorizing a held ACT_TELL action can permanently lose its owner notification |
+
+Neither new defect requires a provider failure, a mistaken checker verdict or an unapproved commercial assertion.
+
+---
+
+# 2. Reassessment of third-review findings
+
+## H06 — Prospect-controlled text outside the untrusted quotation
+
+**FIXED**
+
+**Location** — `policy.py:instruction_handoff`, `check_injection`
+
+The previous multiline `person_id` example is closed.
+
+The identifier is now rendered through:
+
+```python
+ref = hashlib.sha256(str(person_id).encode()).hexdigest()[:12]
+```
+
+The trusted portion of the message receives exactly twelve hexadecimal characters. Newlines, instructions and arbitrary identifier content cannot enter that portion through `person_id`.
+
+The quoted content remains inside the designated untrusted section, with literal quotation delimiters escaped.
+
+`check_injection()` still requires exact equality with the fixed rendering.
+
+The fix removes the demonstrated injection mechanism.
+
+---
+
+## H11 — Approval obligations and replacement approval identity
+
+**PARTLY FIXED**
+
+**Location** — `approvals.py:request_id`, `create`, `authorized`; `policy.py:check_declined`, `check_contact_cadence`, `decide`
+
+The third review's specific replacement-request failure is fixed.
+
+A change from:
+
+```text
+R07:new_cycle_after:<instant>:3
+```
+
+to:
+
+```text
+R07:new_cycle_after:<instant>:3
+R07:after_decline:<instant>
+```
+
+produces a different request ID, even when the envelope and policy version remain unchanged.
+
+The earlier approval remains historical, and the owner can answer the new question independently.
+
+However, the stated design requires approval binding to **exact obligations**. Execution still implements a weaker condition.
+
+```python
+missing = set(decision.wait_rules) - set(
+    json.loads(r["rule_ids_json"])
+)
+```
+
+This establishes that every current obligation was covered. It does not establish that the approved and current obligation sets are equal.
+
+### Remaining failing scenario
+
+Use the default `send_message: WAIT` tier and an open run.
+
+1. A person previously declined.
+2. Proposal A contains a documented reason to contact them again.
+3. The current decision is WAIT with:
+
+   ```text
+   R07:after_decline:<instant>
+   ```
+
+4. The owner approves that request.
+5. Before admission, the prospect writes again after declining.
+6. `check_declined()` now permits answering because the latest event is inbound and the action is `send_message`.
+7. The base tier remains WAIT, but `decision.wait_rules` is now empty.
+8. Supply the original approval to `Outbox.admit()`.
+
+`authorized()` calculates:
+
+```python
+missing = set() - stored_rules
+```
+
+The result is empty, so the original approval is accepted.
+
+The current approval question and the approved question have different obligation sets. Indeed, `request_id()` would produce different IDs for them.
+
+**Impact** — This violates the explicitly specified exact-obligation binding. The example removes an obligation, so it does not demonstrate authorization of a newly imposed restriction. The original escalation bypass remains closed.
+
+**Required fix** — Use the same canonical approval identity for authorization that is already used for creation. For example, compare the supplied approval ID with the expected `request_id()` for the current envelope, version and obligations.
+
+Keep ordinary rule IDs separate from approval obligations for audit purposes.
+
+---
+
+## M01 — Claims not bound to verified evidence
+
+**FIXED under the revised acceptance boundary**
+
+**Location** — `policy.py:_ngrams`, `check_claims`; `checker.py:build_prompt`; `outbox.py:Outbox._gate`
+
+The previous concrete scenario is closed by two independent deterministic restrictions.
+
+For the undeclared C1 wording from the third review:
+
+1. The message shares five-word sequences with the registered claim.
+2. C1 is absent from `p.claims`.
+3. `check_claims()` returns HOLD under R04.
+4. If C1's evidence is broken, the product-wide evidence restriction independently returns HOLD.
+
+A mistaken checker pass and ordinary owner approval cannot override that HOLD.
+
+Declared claims also continue to require verified evidence, and the checker receives only declared, verified claims.
+
+The five-word matching approach does not establish semantic completeness. Your revised acceptance boundary explicitly accepts this limitation alongside the independent checker and approval safeguards.
+
+I found no reportable detection bypass satisfying your new reporting threshold.
+
+---
+
+## M02 — Malformed booking settings can authorize a booking
+
+**PARTLY FIXED**
+
+**Location** — `policy.py:within_call_hours`, `check_booking`
+
+The specific boolean-offset failure is fixed.
+
+```python
+if isinstance(off, bool) or not isinstance(off, (int, float)):
+    raise ValueError
+```
+
+The previous `utc_offset_hours=True` example now returns a failed hours check, producing WAIT.
+
+The explicit type checks also reject string offsets, boolean durations and fractional weekday elements.
+
+One malformed configuration path remains.
+
+### Remaining failing scenario
+
+Supply a mapping instead of the specified weekday list:
+
+```python
+hours = {
+    "weekdays": {0: False},
+    "start": "09:00",
+    "end": "17:00",
+    "utc_offset_hours": 0,
+}
+
+start_v = "2026-12-28T10:00:00+00:00"
+minutes = 30
+```
+
+December 28, 2026 is Monday.
+
+The validation executes:
+
+```python
+if any(
+    isinstance(d, bool) or not isinstance(d, int)
+    for d in hours["weekdays"]
+):
+    raise ValueError
+
+days = set(hours["weekdays"])
+```
+
+Iteration over the mapping yields its keys.
+
+Consequently:
+
+```python
+days == {0}
+```
+
+The malformed configuration passes validation. The slot is accepted as Monday 10:00–10:30.
+
+A qualified, verified booking therefore receives `ACT_TELL` despite the invalid configuration structure.
+
+This is a function-level failure. The supplied material does not establish whether an independent registry schema rejects this mapping before policy evaluation.
+
+**Required fix** — Validate the weekday container itself before validating its elements.
+
+```python
+weekdays = hours["weekdays"]
+if not isinstance(weekdays, list):
+    raise ValueError
+```
+
+The absence of a booking adapter continues to limit execution impact.
+
+---
+
+## N6 — Approval creation from stale or foreign decisions
+
+**PARTLY FIXED**
+
+**Location** — `approvals.py:create`, `label`, `expire_due`; `policy.py:Decision`, `decide`
+
+The important authority failure is closed.
+
+For the previous opt-out scenario:
+
+1. A receives WAIT.
+2. Its recipient opts out.
+3. The caller supplies the earlier WAIT decision.
+4. `create()` recomputes policy against the current records.
+5. The fresh result is NEVER.
+6. `ApprovalError` is raised before request insertion.
+
+The same protection applies to current HOLD and ACT decisions.
+
+Unknown kinds and unrestricted reminder labels also remain addressed.
+
+The remaining issue concerns the explicit third-review requirement to reject a supplied decision belonging to another proposal.
+
+### Remaining failing scenario
+
+Create two ordinary proposals:
+
+```python
+a = Proposal(
+    action_id="A",
+    agent="outreach",
+    kind="send_message",
+    run_id="open-run",
+    person_id="P1",
+    payload={"body": "Hello Alice."},
+)
+
+b = Proposal(
+    action_id="B",
+    agent="outreach",
+    kind="send_message",
+    run_id="open-run",
+    person_id="P2",
+    payload={"body": "Hello Bob."},
+)
+```
+
+Assume both people are eligible and the registry uses the supplied default tiers.
+
+```python
+decision_a = policy.decide(c, reg, a, now_v)
+
+approvals.create(
+    c, reg, b, decision_a, now_v,
+    "Approval for Bob",
+    "Send the message",
+    "Do nothing",
+)
+```
+
+Both decisions have identical comparison attributes:
+
+```python
+("WAIT", [], reg.version)
+```
+
+The supplied decision is accepted despite belonging to A.
+
+`Decision` still carries no envelope identity, and `create()` compares only outcome, obligations and policy version.
+
+**Impact** — This does not authorize an ineligible action. B independently receives a fresh WAIT and the resulting request binds B correctly. The remaining defect is the unfulfilled foreign-decision rejection contract and regression test.
+
+**Required fix** — Either bind `Decision` to the action ID and envelope hash and compare both, or remove the caller-supplied decision from this API entirely and make fresh computation its sole source of authority.
+
+The second option is simpler if callers do not need stale-decision diagnostics.
+
+---
+
+## P1 — Equal-time inbound events defeat the unanswered-contact gap
+
+**FIXED**
+
+**Location** — `outbox.py:Outbox.dispatch_one`; `policy.py:_events`, `check_contact_cadence`
+
+The previous interleaving now produces the correct order.
+
+| Operation | Event ID | Virtual time |
+|---|---:|---|
+| Admit A | 10 | Monday 09:00 |
+| Process inbound message | 11 | Tuesday 10:00 |
+| Delete A's reservation | 10 removed | Tuesday 10:00 |
+| Insert A's dispatch occurrence | 12 | Tuesday 10:00 |
+
+The existing inbound row prevents SQLite from reusing the earlier reservation ID in this scenario.
+
+`_events()` orders by the parsed instant and then event ID. The outbound occurrence is now the latest event.
+
+A proposal at Tuesday 10:01 sees an unanswered outbound message and receives the R06 HOLD.
+
+The replacement takes place inside the claim transaction, preserving the ordering invariant against concurrent database writers.
+
+The ordering defect is closed.
+
+There is a separate issue with the *kind* copied from the reservation during reauthorization, reported below as Q1.
+
+---
+
+## P2 — Versioned approval IDs collide with legitimate action IDs
+
+**FIXED**
+
+**Location** — `approvals.py:request_id`, `create`
+
+The ambiguous string-concatenation scheme has been removed.
+
+Request identity now derives from a canonical structured value containing:
+
+- A domain/version marker.
+- Action ID.
+- Envelope hash.
+- Policy version.
+- Sorted obligations.
+
+The original action IDs `A` and `A@<V2>` occupy different structured values. Neither can acquire the other's approval request ID through the previous suffix construction.
+
+The implementation also resolves the same-version, changed-obligation identity problem from H11.
+
+I found no remaining instance of the demonstrated identifier ambiguity.
+
+---
+
+## P3 — An admitted action cannot adopt replacement authority
+
+**PARTLY FIXED**
+
+**Location** — `outbox.py:Outbox.admit`, `Outbox.reauthorize`, `_reserve_contact`; `approvals.py:create`, `request_id`; `policy.py:check_unresolved`
+
+The new `reauthorize()` operation correctly handles the important held-action recovery path.
+
+For example:
+
+1. Admit A under V1.
+2. Change policy to V2.
+3. Dispatch refuses A and removes its reservation.
+4. Create and approve a V2 request.
+5. Obtain a passing V2 check.
+6. Call `reauthorize()` with the replacement approval.
+7. The existing action returns to `queued` with the new approval reference and reservation.
+
+The operation also rejects uncertain, claimed and confirmed-sent actions, and checks prior attempts for provider exposure.
+
+Two lifecycle gaps remain.
+
+### P3-A — A queued action cannot normally obtain its replacement approval
+
+Assume A is a prospect message.
+
+1. Admit A under V1 with a valid approval and checker pass.
+2. Leave A queued.
+3. Change to V2, under which A still requires WAIT.
+4. Obtain a passing V2 check.
+5. Attempt to create the replacement approval:
+
+   ```python
+   approvals.create(
+       c, reg_v2, a, None, now_v,
+       summary, if_yes, if_no,
+   )
+   ```
+
+6. `create()` recomputes policy without an executor-established exclusion.
+7. `check_unresolved()` finds A's own queued row.
+8. The fresh decision is HOLD.
+9. Approval creation raises `ApprovalError`.
+
+Calling `reauthorize()` first does not solve the problem. It excludes the reservation correctly but requires the replacement approval to pass its gate.
+
+The caller must wait for a failed dispatch to convert A into a held action before the ordinary creation API works.
+
+This leaves the queued branch of the intended replacement-approval workflow incomplete.
+
+### P3-B — Expired approvals cannot be renewed for an unchanged question
+
+Use the default approval lifetime and an unchanged envelope, policy and obligation set.
+
+1. Create and approve request A on day 1.
+2. Admit A and leave it queued.
+3. Advance beyond the approval expiry.
+4. Dispatch rejects the expired approval and holds the action.
+5. Recompute policy. The current outcome is WAIT.
+6. Call `approvals.create()` again.
+
+The identity inputs are unchanged, so `request_id()` returns the original ID.
+
+```python
+INSERT OR IGNORE INTO approval_requests ...
+```
+
+inserts nothing and returns the old request.
+
+The old approval is expired for authorization purposes. It cannot receive another owner decision because `decide()` updates only pending requests.
+
+`reauthorize()` therefore cannot recover the existing action.
+
+The same identity limitation applies to an expired pending request. Revocation and refusal require a separate explicit business decision about whether a fresh request is permitted.
+
+**Required fix** — Provide an executor-owned replacement-request creation operation that validates the existing envelope, row state and provider-attempt history before excluding its reservation.
+
+Additionally, distinguish the immutable approval question from an individual issuance of that question. Reuse the current valid issuance for idempotency, while allowing an explicit fresh issuance after expiry.
+
+---
+
+# 3. Root-cause analysis assessment
+
+| Root cause | Is it the real cause? | Does the fix remove it? |
+|---|---|---|
+| RC1 — Approval identity | **Yes, substantially** | **Partially** |
+| RC2 — Reservation versus occurrence | **Yes** | **Yes, for ordering** |
+| RC3 — Outbox authority renewal | **Yes, substantially** | **Partially** |
+| RC4 — Trusted inputs and binding | **Yes, with qualification** | **Partially** |
+
+## RC1 — An approval had no identity of its own
+
+**Assessment — Correct diagnosis, incomplete removal.**
+
+The analysis correctly identifies two distinct failures:
+
+- Approval identity omitted information that changes the owner's authorization question.
+- Approval creation trusted a previously computed decision.
+
+The canonical identity resolves the H11 replacement collision and P2 identifier ambiguity. Fresh policy computation resolves the dangerous stale-decision acceptance.
+
+Three remaining distinctions matter.
+
+| Concept | Current implementation |
+|---|---|
+| Approval question identity | Correctly represented |
+| Exact authorization comparison | Incomplete, uses subset coverage |
+| Individual issuance and renewal | Missing |
+
+The foreign-decision diagnostic also remains incomplete because the decision has no action identity.
+
+The broader root cause is that approval creation, authorization and renewal do not yet share a complete definition of approval identity and lifecycle.
+
+The fix establishes the question identity successfully. The other lifecycle operations need to enforce and extend it consistently.
+
+---
+
+## RC2 — Reservation and occurrence were one record
+
+**Assessment — Correct diagnosis and effective fix.**
+
+The original ordering failure arose because a reservation's admission-time insertion identity survived its conversion into a dispatch-time occurrence.
+
+Deleting the reservation and inserting a new occurrence gives dispatch an ordering identity consistent with already committed same-instant inbound events.
+
+That removes the demonstrated root cause of P1.
+
+The implementation still copies the reservation's `kind`. That creates a separate interaction with reauthorization, discussed in Q1. It does not invalidate the P1 ordering correction.
+
+---
+
+## RC3 — Outbox authority could not be renewed
+
+**Assessment — Correct diagnosis, incomplete removal.**
+
+The analysis correctly identifies that admission idempotency and authority renewal were previously conflated.
+
+`reauthorize()` establishes a useful explicit recovery operation with important protections:
+
+- Immutable envelope verification.
+- Current policy evaluation.
+- Current checker verification.
+- Approval replacement.
+- Provider-attempt restrictions.
+- Transactional state restoration.
+
+However, renewal involves more than updating the primary outbox row.
+
+The complete lifecycle includes:
+
+1. Establishing whether a replacement approval is required.
+2. Creating that replacement while safely excluding the existing reservation.
+3. Obtaining the owner decision.
+4. Attaching current authority.
+5. Updating policy-dependent contact metadata.
+6. Restoring any required dependent notifications.
+
+The current implementation handles much of step 4 but leaves gaps in steps 2, 5 and 6.
+
+There is also a small discrepancy in the RCA's description of repeated admission. `admit()` still accepts a supplied approval ID when the existing row's approval ID is `None`:
+
+```python
+old["approval_id"] not in (None, approval_id)
+```
+
+It returns the key without attaching the supplied approval. This reinforces the need for callers to use the explicit renewal operation.
+
+---
+
+## RC4 — Trusted text and settings accepted loosely typed or unbound inputs
+
+**Assessment — Valid shared theme, with three different underlying mechanisms.**
+
+| Finding | Actual underlying cause | Removal |
+|---|---|---|
+| H06 | Unrestricted identifier interpolated into trusted prose | **Complete** |
+| M02 | Input validation accepts malformed authority-bearing values | **Partial** |
+| M01 | Declared claims did not establish correspondence with message content | **Complete within accepted boundary** |
+
+The H06 solution establishes a constrained representation at the trusted rendering boundary.
+
+The M02 solution eliminates the demonstrated scalar coercion failures. It does not yet validate the complete structure of the configuration.
+
+The M01 solution closes the demonstrated undeclared wording and broken-evidence paths while retaining the explicitly accepted semantic detection limitation.
+
+RC4 is useful as a common engineering lesson. For prevention and regression testing, I would retain the three individual mechanisms separately.
+
+---
+
+# 4. New defects introduced by these fixes
+
+## Q1 — HIGH — Reauthorization can preserve an obsolete contact-cycle marker
+
+**Location** — `outbox.py:Outbox.reauthorize`, `_reserve_contact`, `Outbox.dispatch_one`; `policy.py:check_contact_cadence`
+
+**Affected rule** — R07.
+
+`reauthorize()` computes a fresh decision, then calls:
+
+```python
+_reserve_contact(c, p, row["person_id"], at_v, d, key)
+```
+
+However, `_reserve_contact()` only inserts a reservation when none exists:
+
+```python
+if c.execute(
+    "SELECT 1 FROM contact_events "
+    "WHERE ref=? AND direction='out'",
+    (key,),
+).fetchone() is None:
+    ...
+```
+
+An existing queued reservation retains the cycle classification from its original admission.
+
+`dispatch_one()` subsequently copies that classification into the actual outbound occurrence:
+
+```python
+res["kind"]
+```
+
+The final gate's fresh decision does not determine the occurrence's marker.
+
+### Concrete failing scenario
+
+Use an open run with sufficient cap, an autonomous `send_message` tier, a 48-hour unanswered gap and a seven-day quiet period.
+
+| Step | Operation |
+|---|---|
+| 1 | Under V1, the unanswered-contact maximum is three. |
+| 2 | The person has three unanswered outbound contacts. |
+| 3 | Seven days pass. |
+| 4 | Proposal A supplies a documented new-cycle reason. |
+| 5 | Policy requires owner approval for a new cycle. The owner approves and the checker passes. |
+| 6 | Admit A. Its reservation has `kind='new_cycle'`. |
+| 7 | Before dispatch, change the maximum to four under V2. |
+| 8 | Obtain a passing V2 check and call `reauthorize(a, now_v)`. |
+
+At step 8, the current policy sees three unanswered contacts against a maximum of four.
+
+The 48-hour gap has elapsed, so:
+
+```python
+d.outcome == "ACT"
+d.new_cycle is False
+```
+
+Reauthorization succeeds and removes the old approval reference.
+
+The existing reservation nevertheless remains:
+
+```text
+kind = new_cycle
+```
+
+Dispatch performs the current gate successfully and copies the obsolete marker into the newly inserted contact event.
+
+The actual sequence is now four unanswered contacts.
+
+After another 48 hours, propose B.
+
+`check_contact_cadence()` reads A and stops counting immediately:
+
+```python
+if e["kind"] == "new_cycle":
+    break
+```
+
+It sees one unanswered contact instead of four.
+
+B can be sent after 48 hours, even though V2 requires seven quiet days and owner approval for a new cycle after the fourth unanswered contact.
+
+### Impact
+
+A policy change followed by legitimate reauthorization can defeat the current unanswered-contact maximum.
+
+The new-cycle approval under V1 no longer supplies the authority for the V2 execution. Its historical reservation marker nevertheless changes future V2 policy decisions.
+
+This is a concrete premature-send path with a passing current checker and successful current policy gate.
+
+### Root cause
+
+The reservation stores a derived policy decision as durable contact metadata, and subsequent authority renewal does not refresh that metadata.
+
+The final dispatch occurrence inherits the admission-time classification instead of the classification established by its own successful execution gate.
+
+### Required fix
+
+Make the dispatch decision authoritative for the outbound occurrence's cycle classification.
+
+For example, propagate the successful dispatch `Decision` from `_verify()` and derive:
+
+```python
+kind = "new_cycle" if decision.new_cycle else p.kind
+```
+
+Use that value when inserting the actual occurrence.
+
+Reauthorization should also update the existing reservation's derived classification transactionally.
+
+---
+
+## Q2 — MEDIUM — Reauthorization can permanently lose a required ACT_TELL notification
+
+**Location** — `outbox.py:Outbox.dispatch_one`, `Outbox._verify`, `Outbox._ensure_tell`, `Outbox.reauthorize`, `template_row`, `_cancel`
+
+The new ability to recover definitively unsent held actions conflicts with the existing lifecycle of dependent tell notices.
+
+### Concrete failing scenario
+
+Use `handoff_to_owner`, which already has the supplied default tier `ACT_TELL` and an available sandbox adapter.
+
+1. Obtain an independent checker pass for A.
+2. Admit A.
+3. Admission creates:
+
+   | Key | State |
+   |---|---|
+   | `act:A` | queued |
+   | `tell:A` | queued |
+
+4. Start a newer checker generation for A that returns fail.
+5. Dispatch A. The current gate refuses the checker failure and `_hold()` marks A held.
+6. Run `dispatch_one()` again.
+
+The selection query considers a definitively held parent eligible for dependent-notice processing.
+
+`_verify()` then checks the parent:
+
+```python
+if parent is None or parent["state"] != "sent":
+    return None, "its action was not carried out"
+```
+
+Because the child is a template, dispatch cancels it.
+
+The database now contains:
+
+| Key | State |
+|---|---|
+| `act:A` | held |
+| `tell:A` | cancelled |
+
+7. Obtain a newer passing checker generation.
+8. Call `reauthorize(a, now_v)`.
+9. The primary returns to `queued`.
+10. `_ensure_tell()` calls `template_row()`.
+
+The insertion uses:
+
+```sql
+INSERT OR IGNORE INTO outbox ...
+```
+
+The existing cancelled row already owns `tell:A`, so the insertion does nothing.
+
+11. Dispatch A successfully.
+12. `_ensure_tell()` again encounters the existing cancelled row.
+
+Final state:
+
+| Key | State |
+|---|---|
+| `act:A` | sent |
+| `tell:A` | cancelled |
+
+The primary effect completes successfully. Its required act-and-tell completion notification never reaches the owner.
+
+### Impact
+
+The owner can lose visibility of a successfully executed ACT_TELL action following an otherwise legitimate recovery.
+
+This scenario requires no provider interaction before recovery and no ambiguous delivery outcome.
+
+### Root cause
+
+The original dependent-notification lifecycle assumed a definitively held parent could never execute later.
+
+Reauthorization invalidates that assumption. The dependent notice is still treated as permanently cancelled, and stable-key insertion cannot revive it.
+
+The recovery transaction restores the primary without restoring its associated notification obligation.
+
+### Required fix
+
+Make the dependent notification lifecycle consistent with recoverable parent states.
+
+Two viable approaches are:
+
+- Keep the tell notice pending while its parent remains recoverably held.
+- Transactionally restore a cancelled, definitely unsent tell notice when its parent is successfully reauthorized and currently requires ACT_TELL.
+
+Any restoration must preserve the existing protection against repeating a sent or potentially delivered notification.
+
+---
+
+# 5. Recommended regression tests
+
+| Test | Expected result | Current assessment |
+|---|---|---|
+| H06 — Multiline identifier in instruction handoff | Only constrained digest appears in trusted prose | PASS |
+| H11 — Additional decline obligation under unchanged policy | Distinct approval request | PASS |
+| H11 — Previously approved obligation disappears while base remains WAIT | Old approval rejected under exact-binding design | **FAIL** |
+| M01 — Undeclared registered wording with unavailable evidence | Deterministic HOLD | PASS |
+| M02 — Boolean UTC offset | WAIT | PASS |
+| M02 — `weekdays={0: False}` | WAIT | **FAIL** |
+| N6 — Previously eligible recipient opts out | Approval creation rejected | PASS |
+| N6 — Foreign decision with identical WAIT attributes | Supplied decision rejected | **FAIL** |
+| P1 — Inbound followed by dispatch at same instant | Next message held for 48 hours | PASS |
+| P2 — Action ID contains policy-version suffix | Independent request identities | PASS |
+| P3 — Held action obtains replacement under changed policy | Reauthorized and dispatched once | PASS |
+| P3 — Queued action needs newly created V2 approval | Replacement request can be created safely | **FAIL** |
+| P3 — Expired approval, unchanged envelope and obligations | Explicit fresh issuance possible | **FAIL** |
+| P3 — Uncertain action reauthorization | Refused | PASS |
+| Q1 — Maximum changes from three to four before reauthorization | Fourth contact remains ordinary and triggers quiet period | **FAIL** |
+| Q2 — Tell cancelled during recoverable hold | Successful recovery produces exactly one completion notice | **FAIL** |
+
+These are predicted results from code inspection, not executed test results.
+
+---
+
+# 6. Final assessment
+
+| Area | Assessment |
+|---|---|
+| Instruction handoff rendering | Ready |
+| Claim safeguards within accepted boundary | Ready |
+| Contact occurrence ordering | Ready |
+| Approval identifier construction | Ready |
+| Fresh WAIT enforcement | Ready |
+| Foreign-decision diagnostics | Incomplete |
+| Exact obligation binding | Incomplete |
+| Approval renewal after expiry | Incomplete |
+| Queued replacement approval creation | Incomplete |
+| Held-action primary recovery | Working |
+| Contact-cycle classification after recovery | **Blocked by Q1** |
+| ACT_TELL notification recovery | **Blocked by Q2** |
+| Booking configuration validation | Incomplete |
+
+**Q1 is the highest-priority defect.** It allows an actual premature prospect send through the ordinary reauthorization and dispatch paths.
+
+The central finding of this review is that reauthorization changes more than the approval reference. It can change the policy-derived meaning of the action and the obligations associated with its eventual execution.
+
+The next correction should make successful reauthorization and dispatch consistently maintain all three:
+
+1. The exact current approval authority.
+2. The current contact-cycle classification.
+3. The required dependent owner notification.
+
+RC2 is convincingly resolved. RC1, RC3 and RC4 identify genuine causes, but their fixes remain incomplete in the specific ways described above.

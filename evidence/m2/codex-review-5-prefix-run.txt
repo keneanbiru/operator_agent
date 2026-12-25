@@ -1,0 +1,1 @@
+S1 pre-fix run (25 Dec ~08:05 UTC, before the approvals.py change): tests/m2/test_m2_17_codex_review4.py::test_r5_rf_s1_an_older_yes_does_not_survive_a_later_refusal FAILED at 'assert ok is False' (authorized returned True for the superseded Q.1). After the fix: PASSED; M2 170/170; break 'older answer still authorizes' CAUGHT.

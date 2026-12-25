@@ -217,3 +217,80 @@ pinned). Every line of the old copy matches it; the old cut-off "Cost and claims
 Traceability: brief_status COMPLETE, R52 carries the full row, Appendix A traced as guidance A01–A06. M0 tests updated
 to prove this from the files (tests/m0/test_m0_09): 90 of 90 and 70 of 70 (runtime jail). M0 verdict is now PASS
 (local gate L0) with no open blocker.
+
+## M2 — Authority: policy tiers, checker, approvals, outbox, budget, stop (25 Dec 05:20 to 08:20 UTC)
+
+### Built (src/opdesk)
+- policy.py: forbidden-first decision (NEVER > HOLD > WAIT > ACT_TELL > ACT) over 13 checks; one execution envelope
+  (Proposal.AUTHORITY_FIELDS) hashed once; content-derived tiers (money -> quote, offer words -> discount);
+  product-bound prices with currency and unit; one unresolved message per person; cap by send day; strict call hours.
+- checker.py: independent checker chain Codex (subscription) -> Nemotron 3.5 Super VL ':free'; numbered generations;
+  strict one-object JSON answers; every failure holds.
+- approvals.py: one question per (action, envelope, policy version, exact conditions); issuances; only the newest
+  authorizes; expiry, reminders (fixed template, closed labels), refusal, revocation, owner nonces used once.
+- outbox.py: the one sender; full gate at admission AND in the claim transaction; reservations replaced by real
+  contact rows at send time; reconcile by provider key; act-and-tell notices wait for a final action state;
+  request_approval / reauthorize for actions already queued or held.
+- budget.py, controls.py, owner.py, trace.py: cost classes (actual / free / subscription / estimated / unknown, no
+  invented dollars), owner-signed limits, pause/resume, nonces.
+- registries/: rules.yaml (16 rules R01-R16, RULES.md generated, --check), product schema, delivery-harness entry
+  ($1,200 per pilot, no discounts, claims C1-C4 with evidence copied from Week 2 @ ffb229d and pinned by sha256).
+- db.py migration 004_m2_authority (pinned by sha256 at close).
+
+### Plan acceptance tests -> files
+| Test | File |
+|---|---|
+| M2-01, M2-13, M2-A1 | tests/m2/test_m2_01_13_policy_rules.py |
+| M2-02, M2-04 | tests/m2/test_m2_02_04_checker_approvals.py |
+| M2-03, M2-05 to M2-12, M2-A2 | tests/m2/test_m2_03_05_12_outbox.py |
+| Review regressions | tests/m2/test_m2_14_codex_review.py (round 1), _15 (round 2), _16 (round 3), _17 (rounds 4-5) |
+
+### Checker benchmark (14 labelled cases from the rules; evidence/m2/checker-bench-*.json)
+Codex 12/14 correct, 0 missed, 2 cautious holds, p50 8.3 s. Nemotron 3.5 Super VL :free 11/14, 0 missed, 3 cut off
+(fixed: max_tokens 4000, a cut-off is an error). Gemma 4 31B :free and GLM 5.3 :free: every call rate-limited
+upstream. Chain: Codex first, Nemotron fallback, every failure holds (decision I-36).
+
+### Independent review (writer Claude, checker Codex; 5 rounds)
+| Round | Findings | Evidence |
+|---|---|---|
+| 1 | 24 defects (14 high) | codex-review-1.txt; 25/25 tests fail on pre-fix code |
+| 2 | 13 fixed, 11 partly; 7 new (N1-N7) | codex-review-2.txt; 35/35 fail pre-fix (34 on assertions, 1 structural) |
+| 3 | 16 fixed, 5 partly; 3 new (P1-P3) | codex-review-3.txt; root-causes-review-3.md (written after the fix; rule arrived mid-round) |
+| 4 | 4 fixed, 4 partly; 2 new (Q1 high, Q2) | codex-review-4.txt; root-causes-review-4.md written FIRST; pre-fix run recorded with reading |
+| 5 | all 7 round-4 items fixed; RA-RE confirmed as real causes; 1 new (S1 high) | codex-review-5.txt; root-causes-review-5.md written first; S1 test failed pre-fix |
+Codex tokens per round: 32,207 / 45,280 / 42,468 / 42,346 / 34,538 (subscription allowance; no per-call charge).
+
+### Deliberate breaks
+tools/break_check.py m2: 64 protections removed one at a time, 64 caught (evidence/m2/break-check.json).
+
+### Final results (25 Dec 08:08-08:16 UTC, before the M2 commit; tree dirty with the M2 work itself)
+| Suite | Result | Evidence |
+|---|---|---|
+| M2 | 170 of 170 | evidence/m2/m2-20261225T080855Z.json |
+| M1 regression | 102 of 102 | evidence/m1/m1-20261225T080955Z.json |
+| M1 runtime jail | 1 of 1 | evidence/m1/m1_runtime-20261225T081443Z.json |
+| M0 regression | 92 of 92 | evidence/m0/m0-20261225T081447Z.json |
+| M0 runtime jail | 70 of 70 | evidence/m0/m0_runtime-20261225T081502Z.json |
+| M1 breaks after M2 | 25 of 25 caught | evidence/m1/break-check-after-m2.json |
+| M2 breaks | 64 of 64 caught | evidence/m2/break-check.json |
+| Secret scan (evidence/m2, registries, src, tests, docs, tools) | 0 findings | tools/secret_scan.py |
+
+### Cost (cost classes, no invented dollars)
+- OpenRouter (read 25 Dec ~08:20 UTC): usage_daily 0, usage_weekly 0; usage_monthly $2.61 is from earlier weeks;
+  free Nemotron calls were $0 (actual, verified ':free' route). No paid call.
+- Codex: 5 reviews + benchmark calls inside the existing subscription allowance (class subscription, dollars unknown
+  by design).
+- Week 1 router check: offline unit tests only, no model calls.
+
+### Accepted limits and open issues
+- OI-24 window between the claim commit and the provider receiving the call (needs provider fencing; M7).
+- OI-25 pilot capacity reservation with the pilot_order adapter (M3).
+- OI-23 M1 workflow approvals table unified with approval_requests (M3).
+- OI-26 virtual time moving backwards at entry points (M3 with the event loop).
+- Natural-language detection (prices in words, paraphrased claims) is a deterministic first line backed by the
+  independent checker and owner approval; anything not matched exactly is held.
+- interim/ files contain the Sim Hours account handle inside the world id (repo is local; flag before sharing).
+
+### M2 VERDICT: **PASS (local gate L2)**
+All plan M2 acceptance tests and amendments M2-A1/M2-A2 pass; five independent review rounds closed with no open
+finding; user decision to close M2 after S1 (decision I-46).

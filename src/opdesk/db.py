@@ -85,6 +85,72 @@ CREATE TABLE relay_replies(
 INSERT INTO runtime_state(key, value) SELECT 'identity_version',
   CASE WHEN (SELECT COUNT(*) FROM request_claims) = 0 THEN '1' ELSE 'legacy' END;
 """),
+    # 004 (25 Dec, M2): authority, approvals, outbox, budget, owner controls, contacts, pilots.
+    ("004_m2_authority", """
+CREATE TABLE policy_versions(version TEXT PRIMARY KEY, registry_sha256 TEXT NOT NULL, loaded_at REAL NOT NULL);
+CREATE TABLE people(person_id TEXT PRIMARY KEY, run_id TEXT, company TEXT,
+  opted_out_at_v TEXT, opt_out_source TEXT, opt_out_withdrawn_at_v TEXT, declined_at_v TEXT, updated_at REAL NOT NULL);
+CREATE TABLE contact_events(id INTEGER PRIMARY KEY, run_id TEXT, person_id TEXT NOT NULL,
+  direction TEXT NOT NULL CHECK(direction IN ('in','out')), at_v TEXT NOT NULL, kind TEXT NOT NULL, ref TEXT,
+  at REAL NOT NULL);
+CREATE INDEX contact_events_person ON contact_events(person_id, at_v);
+CREATE TABLE proposals(action_id TEXT PRIMARY KEY, run_id TEXT, workflow_id TEXT, prospect_id TEXT, person_id TEXT,
+  agent TEXT NOT NULL, kind TEXT NOT NULL, payload_json TEXT NOT NULL, payload_hash TEXT NOT NULL,
+  claims_json TEXT NOT NULL, source_refs_json TEXT NOT NULL, basis TEXT NOT NULL, policy_version TEXT NOT NULL,
+  cost_estimate_json TEXT NOT NULL, created_at REAL NOT NULL);
+CREATE TABLE policy_decisions(id INTEGER PRIMARY KEY, action_id TEXT NOT NULL, payload_hash TEXT NOT NULL,
+  outcome TEXT NOT NULL CHECK(outcome IN ('ACT','ACT_TELL','WAIT','NEVER','HOLD')), reasons_json TEXT NOT NULL,
+  rule_ids_json TEXT NOT NULL, policy_version TEXT NOT NULL, stage TEXT NOT NULL, at REAL NOT NULL);
+CREATE TABLE checks(check_key TEXT PRIMARY KEY, action_id TEXT NOT NULL, payload_hash TEXT NOT NULL,
+  policy_version TEXT NOT NULL, verdict TEXT NOT NULL CHECK(verdict IN ('pass','fail','uncertain')),
+  reasons TEXT NOT NULL, model TEXT NOT NULL, latency_s REAL, cost_usd REAL, cost_status TEXT NOT NULL, at REAL NOT NULL,
+  generation INTEGER NOT NULL, done INTEGER NOT NULL DEFAULT 0,
+  UNIQUE(action_id, payload_hash, policy_version, generation));
+CREATE TABLE approval_requests(approval_id TEXT PRIMARY KEY, question_id TEXT NOT NULL, issuance INTEGER NOT NULL,
+  action_id TEXT NOT NULL, action_hash TEXT NOT NULL,
+  run_id TEXT, workflow_id TEXT, kind TEXT NOT NULL, summary TEXT NOT NULL, evidence_json TEXT NOT NULL,
+  rule_ids_json TEXT NOT NULL, if_yes TEXT NOT NULL, if_no TEXT NOT NULL, policy_version TEXT NOT NULL,
+  created_at_v TEXT NOT NULL, expires_at_v TEXT NOT NULL, remind_at_v TEXT NOT NULL, reminded INTEGER NOT NULL DEFAULT 0,
+  state TEXT NOT NULL CHECK(state IN ('pending','approved','refused','expired','cancelled')),
+  decided_by TEXT, decided_at REAL, decided_at_v TEXT, decision_reason TEXT, decision_nonce TEXT UNIQUE,
+  revoked_at REAL, revoke_reason TEXT, revoke_nonce TEXT UNIQUE, created_at REAL NOT NULL,
+  UNIQUE(question_id, issuance));
+CREATE TABLE approval_history(id INTEGER PRIMARY KEY, approval_id TEXT NOT NULL, event TEXT NOT NULL,
+  detail TEXT NOT NULL, at REAL NOT NULL);
+CREATE TABLE outbox(action_key TEXT PRIMARY KEY, action_id TEXT NOT NULL, run_id TEXT, kind TEXT NOT NULL,
+  adapter TEXT NOT NULL, payload_json TEXT NOT NULL, payload_hash TEXT NOT NULL, approval_id TEXT,
+  state TEXT NOT NULL CHECK(state IN ('queued','claimed','sent','unknown','held','failed','cancelled')),
+  claim_owner TEXT, claim_until REAL, attempts INTEGER NOT NULL DEFAULT 0, provider_ref TEXT, result_json TEXT,
+  hold_reason TEXT, parent_key TEXT, person_id TEXT, admitted_at_v TEXT, dispatched_at_v TEXT, policy_version TEXT,
+  proposal_json TEXT,
+  created_at REAL NOT NULL,
+  updated_at REAL NOT NULL);
+CREATE TABLE outbox_attempts(id INTEGER PRIMARY KEY, action_key TEXT NOT NULL, attempt INTEGER NOT NULL,
+  started_at REAL NOT NULL, ended_at REAL, outcome TEXT, detail TEXT);
+CREATE TABLE budget_limits(scope TEXT PRIMARY KEY, limit_usd REAL NOT NULL CHECK(limit_usd >= 0), authorized_by TEXT NOT NULL,
+  authorized_at REAL NOT NULL, note TEXT NOT NULL);
+CREATE TABLE budget_reservations(res_id TEXT PRIMARY KEY, scope TEXT NOT NULL, purpose TEXT NOT NULL,
+  model TEXT NOT NULL, price_source TEXT NOT NULL, reserved_usd REAL CHECK(reserved_usd IS NULL OR reserved_usd >= 0),
+  actual_usd REAL CHECK(actual_usd IS NULL OR actual_usd >= 0),
+  cost_class TEXT NOT NULL CHECK(cost_class IN ('actual','free','subscription','estimated','unknown')),
+  run_id TEXT, prospect_id TEXT, agent TEXT NOT NULL, virtual_day TEXT,
+  state TEXT NOT NULL CHECK(state IN ('reserved','settled','released','unknown')), created_at REAL NOT NULL,
+  settled_at REAL, evidence TEXT);
+ALTER TABLE trace_steps ADD COLUMN cost_class TEXT CHECK(cost_class IS NULL OR
+  cost_class IN ('none','actual','free','subscription','estimated','unknown'));
+ALTER TABLE trace_steps ADD COLUMN prospect_id TEXT;
+CREATE INDEX contact_events_ref ON contact_events(ref);
+CREATE TABLE owner_nonces(nonce TEXT PRIMARY KEY, purpose TEXT NOT NULL, at REAL NOT NULL);
+CREATE TABLE owner_control_log(id INTEGER PRIMARY KEY, key TEXT NOT NULL, value TEXT NOT NULL, reason TEXT NOT NULL,
+  nonce TEXT NOT NULL UNIQUE, at REAL NOT NULL);
+CREATE TABLE owner_controls(key TEXT PRIMARY KEY, value TEXT NOT NULL, changed_by TEXT NOT NULL, nonce TEXT UNIQUE,
+  at REAL NOT NULL);
+CREATE TABLE pilots(pilot_id TEXT PRIMARY KEY, run_id TEXT, prospect_id TEXT NOT NULL, product_id TEXT NOT NULL,
+  state TEXT NOT NULL, created_at REAL NOT NULL);
+CREATE TABLE pilot_changes(id INTEGER PRIMARY KEY, pilot_id TEXT NOT NULL, number INTEGER NOT NULL, request TEXT NOT NULL,
+  state TEXT NOT NULL CHECK(state IN ('included','needs_owner','confirmed','declined')), at REAL NOT NULL,
+  UNIQUE(pilot_id, number));
+"""),
 ]
 # Applied migrations are immutable: tests/m1 pins the sha256 of each one. Schema changes go into a NEW entry.
 

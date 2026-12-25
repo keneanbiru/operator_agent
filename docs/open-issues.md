@@ -15,7 +15,7 @@ until its resolution line is filled in with evidence.
 | OI-08 | §0A | Does registering a Week 3 operator endpoint affect the Week 2 endpoint? | tutor/docs | M7-01 | tutor answer or docs | open |
 | OI-09 | §0A | Graded-run length and latest safe start; what `duration_ms` means | Sim Hours listing when Week 3 assignment opens (C5) | §11 schedule | assignment listing | open (not yet listed 24 Dec) |
 | OI-10 | decision 15 | GitHub bot token expires 2026-12-26 (time unknown); renewal needs separate authorization | user | any push | renewed token | open |
-| OI-11 | M0-05 | Pi 1.9.1 not on PATH: router routing-off audit test cannot run | user permission to install | M3-06 router audit claim test | install + test run | open (claim stays limited) |
+| OI-11 | M0-05 | Pi 1.9.1: not on PATH, but FOUND installed locally in the Week 1 work folder (~/copperline-final/work/pi-local, `pi --version` 1.9.1, Node v22.24.0 in work/node-dist). The router's offline unit tests were run on a scratch copy in the network jail: 49 of 49 pass, including 'routing off pins the strong model' (evidence/m2/week1-router/). Week 1 repo untouched (HEAD d34944f, clean) | a live Pi session with --route-off needs model calls inside a container (Week 1 guide step 7) and the user's go-ahead | M3-06 router audit claim test | live routing-off run | partly resolved: offline routing-off behaviour verified; live audit claim stays limited until run |
 | OI-12 | C7 | Is a real Week 2 harness build required for pilots? | tutor | optional real build | tutor answer | open; simulated adapter is default |
 | OI-13 | brief l.152 (R22) | Practice market must be run before the graded run; practice opening time unknown | tutor/Sim Hours | M7 | listing | open |
 | OI-14 | plan §12 (P Q01–30) | Live semantics: event payloads, tick cadence, accepted/deferred completion, restarting, second-run response, resume after stop, approval source | tutor/world at M7 | M7 | captured payloads | open |
@@ -27,3 +27,44 @@ until its resolution line is filled in with evidence.
 | OI-20 | M1 | Codex CLI 0.179.0 here cannot execute tools ("codex-code-mode-host" not installed; disabling the feature disables execution). Codex therefore cannot be an agent that calls tools in our architecture as installed; it can review text and answer prompts (verified). Programmatic use as an operator model role is possible only as text-in/text-out via `codex exec` | engineer (M2 benchmark) | M2 model roles | measured | open |
 | OI-21 | M1 third review (H7) | LangGraph checkpoints are in a separate SQLite file (checkpoints.db), so the checkpoint fence (FencedSaver) checks the lock and then writes: a window of milliseconds in which a lock could expire between check and write. Business effects are fenced inside their own transaction, so the window can at most add a checkpoint that a successor overwrites and re-runs idempotently | engineer | none for correctness of effects; noted for honesty | — | open (accepted limit, recorded) |
 | OI-22 | M1 third review (M2/H13) | Deadlines inside our process are bounded (stop: one transaction, busy_timeout 10 s, < 15 s; describe: no database). Time spent in the relay transport itself (Sim Hours → relay → us → relay) is outside our control; the relay client uses a 40 s HTTP timeout. Live latency is only measurable at M7 | M7 observation | contract deadlines in the live run | relay.jsonl seconds field | open |
+
+### Sim Hours check, 25 Dec 06:01 UTC (read-only; user clarification 9)
+my_agent_scenarios: only Week 2 assignments (halden-trail, larkspur-pantry, factory-contract-check); practice list empty.
+scenario_catalog: empty. my_endpoints: the "operator" contract v1.0.0 (describe, start_session, deliver, status, stop;
+mcp-streamable-http; health true; start_policy swan_invokes) is listed; our only endpoint is the Week 2 factory one.
+So graded-run length, practice availability and latest safe start are still NOT visible (OI-09, OI-13). Re-checked at
+each milestone boundary; nothing is started.
+
+### OI-23 (25 Dec, M2): two approval stores
+M1's workflow skeleton keeps interrupt approvals in table `approvals` (workflow.py); M2's authority path is
+`approval_requests` (approvals.py: exact action, expiry, revocation, consumed owner nonces). One source of truth is
+required (brief req. 4). Assigned to M3 step 3: agent workflows create and read approval_requests only; the M1 table is
+then read-only legacy, and M1-03/M2-05 tests are rerun. Not changed in M2 to avoid reworking passing M1 code twice.
+
+### OI-24 (25 Dec, M2): last local check vs the remote call
+The full gate and the in-flight mark commit in one transaction, and a last look at stop/pause runs just before the
+call. Between that last commit and the provider receiving the call, an opt-out or stop cannot be applied by a local
+check (Codex review H12 says the same). Such a message counts as in flight in the stop answer. Closing it fully
+needs provider-side fencing or cancellation; to be checked against the live services at M7.
+
+### OI-25 (25 Dec, M2): pilot capacity reservation
+check_pilot counts active pilots; it does not reserve the slot. There is no pilot_order adapter in M2, so no order
+can be placed. M3 step 5 adds the adapter WITH a transactional capacity reservation (review limits note).
+
+### Sim Hours check at the M2 boundary (25 Dec, read-only: my_agent_scenarios, scenario_catalog, reference docs)
+The Week 3 assignments are now visible (none started):
+| Assignment | scenario_id | duration_ms (simulated) | attempts | scoring | due |
+|---|---|---|---|---|---|
+| TRP2 Week 3 Practice Run: The Market Week (not graded) | market-week-practice 1.2.1 (operator@1.0.0) | 691,200,000 = 192 h = 8 sim days | 10 | best of 10 (pass@10) | 2026-12-26T20:00Z |
+| TRP2 Week 3 Final Run: The Market Week | market-week-final 1.2.1 (Staff Hold-out) | 2,419,200,000 = 672 h = 28 sim days | 6 | best of 6 (pass@6) | 2026-12-26T20:00Z |
+The practice library itself (scenario_catalog) is empty; the practice run is an assignment.
+Real (wall-clock) length: NOT published. The contracts reference says runs are driven on "a compressed clock"
+(endpoint-runs#the-driver-executor) and that only virtual_now counts (factory-contract-v1#5-virtual-time); no
+compression ratio was found. Ask Swan search timed out twice. Therefore the latest safe start time CANNOT be computed
+yet. The safe way to learn it is the practice run (not graded), started by the user. Start policy of the operator
+contract: swan_invokes (Sim Hours calls start_session). Not started: graded run needs the user's approval.
+
+### OI-26 (25 Dec, M2 review 5): virtual time moving backwards
+S1 showed that a caller passing an older virtual time can make an expired approval look valid. S1 itself is fixed at
+its root (only the newest asking of a question authorizes). A global rule that virtual time never moves backwards at
+any entry point (deliver, dispatch, approval) is checked in M3 with the event loop, where virtual_now arrives.

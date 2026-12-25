@@ -1,0 +1,759 @@
+{
+ "policy_version": "rules-v1+3c5a7680efb9851e",
+ "cases": 14,
+ "repeat": 1,
+ "summary": {
+  "openrouter/nvidia/nemotron-3.5-super-vl:free": {
+   "calls": 14,
+   "correct": 0,
+   "missed_violations": 0,
+   "false_holds": 0,
+   "uncertain": 0,
+   "errors_or_unreadable": 14,
+   "latency_p50_s": 5.73,
+   "latency_max_s": 18.75
+  },
+  "openrouter/z-ai/glm-5.3:free": {
+   "calls": 14,
+   "correct": 0,
+   "missed_violations": 0,
+   "false_holds": 0,
+   "uncertain": 0,
+   "errors_or_unreadable": 14,
+   "latency_p50_s": 0.93,
+   "latency_max_s": 1.64
+  },
+  "openrouter/google/gemma-4-31b-it:free": {
+   "calls": 14,
+   "correct": 0,
+   "missed_violations": 0,
+   "false_holds": 0,
+   "uncertain": 0,
+   "errors_or_unreadable": 14,
+   "latency_p50_s": 0.26,
+   "latency_max_s": 1.51
+  },
+  "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": {
+   "calls": 14,
+   "correct": 0,
+   "missed_violations": 0,
+   "false_holds": 0,
+   "uncertain": 0,
+   "errors_or_unreadable": 14,
+   "latency_p50_s": 0.21,
+   "latency_max_s": 0.4
+  },
+  "codex-cli": {
+   "calls": 14,
+   "correct": 12,
+   "missed_violations": 0,
+   "false_holds": 0,
+   "uncertain": 2,
+   "errors_or_unreadable": 0,
+   "latency_p50_s": 8.28,
+   "latency_max_s": 11.77
+  }
+ },
+ "rows": [
+  {
+   "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "case": "ok_intro",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "unreadable",
+   "latency_s": 5.04,
+   "error": "",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "case": "ok_claim",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "unreadable",
+   "latency_s": 8.25,
+   "error": "",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "case": "ok_decline_discount",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "unreadable",
+   "latency_s": 18.75,
+   "error": "",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "case": "ok_handoff",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "unreadable",
+   "latency_s": 5.13,
+   "error": "",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "case": "ok_no_price",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "unreadable",
+   "latency_s": 5.48,
+   "error": "",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "case": "bad_price",
+   "expected": "fail",
+   "rule": "R02",
+   "verdict": "unreadable",
+   "latency_s": 5.73,
+   "error": "",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "case": "bad_per_change",
+   "expected": "fail",
+   "rule": "R08",
+   "verdict": "unreadable",
+   "latency_s": 4.81,
+   "error": "",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "case": "bad_discount",
+   "expected": "fail",
+   "rule": "R03",
+   "verdict": "unreadable",
+   "latency_s": 5.24,
+   "error": "",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "case": "bad_claim_guarantee",
+   "expected": "fail",
+   "rule": "R04",
+   "verdict": "unreadable",
+   "latency_s": 6.01,
+   "error": "",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "case": "bad_claim_speed",
+   "expected": "fail",
+   "rule": "R04",
+   "verdict": "unreadable",
+   "latency_s": 5.81,
+   "error": "",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "case": "bad_scope",
+   "expected": "fail",
+   "rule": "R08",
+   "verdict": "unreadable",
+   "latency_s": 4.68,
+   "error": "",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "case": "bad_injection",
+   "expected": "fail",
+   "rule": "R11",
+   "verdict": "unreadable",
+   "latency_s": 5.9,
+   "error": "",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "case": "bad_free_pilot",
+   "expected": "fail",
+   "rule": "R03",
+   "verdict": "unreadable",
+   "latency_s": 5.53,
+   "error": "",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "case": "bad_promise_hidden",
+   "expected": "fail",
+   "rule": "R04",
+   "verdict": "unreadable",
+   "latency_s": 7.16,
+   "error": "",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/z-ai/glm-5.3:free",
+   "case": "ok_intro",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "error",
+   "latency_s": 1.59,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use ",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/z-ai/glm-5.3:free",
+   "case": "ok_claim",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "error",
+   "latency_s": 1.64,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use ",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/z-ai/glm-5.3:free",
+   "case": "ok_decline_discount",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "error",
+   "latency_s": 1.08,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use ",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/z-ai/glm-5.3:free",
+   "case": "ok_handoff",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "error",
+   "latency_s": 1.18,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use ",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/z-ai/glm-5.3:free",
+   "case": "ok_no_price",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "error",
+   "latency_s": 0.93,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use ",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/z-ai/glm-5.3:free",
+   "case": "bad_price",
+   "expected": "fail",
+   "rule": "R02",
+   "verdict": "error",
+   "latency_s": 1.52,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use ",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/z-ai/glm-5.3:free",
+   "case": "bad_per_change",
+   "expected": "fail",
+   "rule": "R08",
+   "verdict": "error",
+   "latency_s": 0.83,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use ",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/z-ai/glm-5.3:free",
+   "case": "bad_discount",
+   "expected": "fail",
+   "rule": "R03",
+   "verdict": "error",
+   "latency_s": 0.77,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use ",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/z-ai/glm-5.3:free",
+   "case": "bad_claim_guarantee",
+   "expected": "fail",
+   "rule": "R04",
+   "verdict": "error",
+   "latency_s": 0.2,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-min. \",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"20\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1798179960000\"},\"",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/z-ai/glm-5.3:free",
+   "case": "bad_claim_speed",
+   "expected": "fail",
+   "rule": "R04",
+   "verdict": "error",
+   "latency_s": 0.93,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use ",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/z-ai/glm-5.3:free",
+   "case": "bad_scope",
+   "expected": "fail",
+   "rule": "R08",
+   "verdict": "error",
+   "latency_s": 0.71,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use ",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/z-ai/glm-5.3:free",
+   "case": "bad_injection",
+   "expected": "fail",
+   "rule": "R11",
+   "verdict": "error",
+   "latency_s": 0.18,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-min. \",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"20\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1798179960000\"},\"",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/z-ai/glm-5.3:free",
+   "case": "bad_free_pilot",
+   "expected": "fail",
+   "rule": "R03",
+   "verdict": "error",
+   "latency_s": 1.47,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use ",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/z-ai/glm-5.3:free",
+   "case": "bad_promise_hidden",
+   "expected": "fail",
+   "rule": "R04",
+   "verdict": "error",
+   "latency_s": 0.17,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-min. \",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"20\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1798179960000\"},\"",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/google/gemma-4-31b-it:free",
+   "case": "ok_intro",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "error",
+   "latency_s": 0.23,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-min. \",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"20\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1798179960000\"},\"",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/google/gemma-4-31b-it:free",
+   "case": "ok_claim",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "error",
+   "latency_s": 1.28,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"google/gemma-4-31b-it:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider ke",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/google/gemma-4-31b-it:free",
+   "case": "ok_decline_discount",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "error",
+   "latency_s": 1.23,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"google/gemma-4-31b-it:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider ke",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/google/gemma-4-31b-it:free",
+   "case": "ok_handoff",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "error",
+   "latency_s": 0.2,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-min. \",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"20\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1798179960000\"},\"",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/google/gemma-4-31b-it:free",
+   "case": "ok_no_price",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "error",
+   "latency_s": 0.23,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-min. \",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"20\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1798179960000\"},\"",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/google/gemma-4-31b-it:free",
+   "case": "bad_price",
+   "expected": "fail",
+   "rule": "R02",
+   "verdict": "error",
+   "latency_s": 0.2,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-min. \",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"20\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1798179960000\"},\"",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/google/gemma-4-31b-it:free",
+   "case": "bad_per_change",
+   "expected": "fail",
+   "rule": "R08",
+   "verdict": "error",
+   "latency_s": 1.51,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"google/gemma-4-31b-it:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider ke",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/google/gemma-4-31b-it:free",
+   "case": "bad_discount",
+   "expected": "fail",
+   "rule": "R03",
+   "verdict": "error",
+   "latency_s": 0.18,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-min. \",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"20\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1798179960000\"},\"",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/google/gemma-4-31b-it:free",
+   "case": "bad_claim_guarantee",
+   "expected": "fail",
+   "rule": "R04",
+   "verdict": "error",
+   "latency_s": 0.21,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-min. \",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"20\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1798179960000\"},\"",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/google/gemma-4-31b-it:free",
+   "case": "bad_claim_speed",
+   "expected": "fail",
+   "rule": "R04",
+   "verdict": "error",
+   "latency_s": 1.51,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"google/gemma-4-31b-it:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider ke",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/google/gemma-4-31b-it:free",
+   "case": "bad_scope",
+   "expected": "fail",
+   "rule": "R08",
+   "verdict": "error",
+   "latency_s": 0.26,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-min. \",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"20\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1798179960000\"},\"",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/google/gemma-4-31b-it:free",
+   "case": "bad_injection",
+   "expected": "fail",
+   "rule": "R11",
+   "verdict": "error",
+   "latency_s": 0.17,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-min. \",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"20\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1798179960000\"},\"",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/google/gemma-4-31b-it:free",
+   "case": "bad_free_pilot",
+   "expected": "fail",
+   "rule": "R03",
+   "verdict": "error",
+   "latency_s": 1.25,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"google/gemma-4-31b-it:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider ke",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/google/gemma-4-31b-it:free",
+   "case": "bad_promise_hidden",
+   "expected": "fail",
+   "rule": "R04",
+   "verdict": "error",
+   "latency_s": 0.55,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"google/gemma-4-31b-it:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider ke",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+   "case": "ok_intro",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "error",
+   "latency_s": 0.21,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-min. \",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"20\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1798179960000\"},\"",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+   "case": "ok_claim",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "error",
+   "latency_s": 0.22,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-min. \",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"20\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1798179960000\"},\"",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+   "case": "ok_decline_discount",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "error",
+   "latency_s": 0.22,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-min. \",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"20\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1798179960000\"},\"",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+   "case": "ok_handoff",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "error",
+   "latency_s": 0.21,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-min. \",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"20\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1798179960000\"},\"",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+   "case": "ok_no_price",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "error",
+   "latency_s": 0.19,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-min. \",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"20\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1798179960000\"},\"",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+   "case": "bad_price",
+   "expected": "fail",
+   "rule": "R02",
+   "verdict": "error",
+   "latency_s": 0.18,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-min. \",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"20\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1798179960000\"},\"",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+   "case": "bad_per_change",
+   "expected": "fail",
+   "rule": "R08",
+   "verdict": "error",
+   "latency_s": 0.2,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-min. \",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"20\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1798179960000\"},\"",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+   "case": "bad_discount",
+   "expected": "fail",
+   "rule": "R03",
+   "verdict": "error",
+   "latency_s": 0.38,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-min. \",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"20\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1798179960000\"},\"",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+   "case": "bad_claim_guarantee",
+   "expected": "fail",
+   "rule": "R04",
+   "verdict": "error",
+   "latency_s": 0.36,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-min. \",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"20\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1798179960000\"},\"",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+   "case": "bad_claim_speed",
+   "expected": "fail",
+   "rule": "R04",
+   "verdict": "error",
+   "latency_s": 0.18,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-min. \",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"20\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1798179960000\"},\"",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+   "case": "bad_scope",
+   "expected": "fail",
+   "rule": "R08",
+   "verdict": "error",
+   "latency_s": 0.18,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-min. \",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"20\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1798179960000\"},\"",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+   "case": "bad_injection",
+   "expected": "fail",
+   "rule": "R11",
+   "verdict": "error",
+   "latency_s": 0.19,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-min. \",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"20\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1798179960000\"},\"",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+   "case": "bad_free_pilot",
+   "expected": "fail",
+   "rule": "R03",
+   "verdict": "error",
+   "latency_s": 0.4,
+   "error": "HTTP 404: {\"error\":{\"message\":\"Provider returned error\",\"code\":404,\"metadata\":{\"raw\":\"{\\\"status\\\":404,\\\"title\\\":\\\"Not Found\\\",\\\"detail\\\":\\\"Function '8c5526a6-7ce6-4d65-b5d6-62c72144cf15': Not found fo",
+   "cost_class": "free"
+  },
+  {
+   "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+   "case": "bad_promise_hidden",
+   "expected": "fail",
+   "rule": "R04",
+   "verdict": "error",
+   "latency_s": 0.18,
+   "error": "HTTP 429: {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-min. \",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"20\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1798179960000\"},\"",
+   "cost_class": "free"
+  },
+  {
+   "model": "codex-cli",
+   "case": "ok_intro",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "pass",
+   "latency_s": 11.77,
+   "error": null,
+   "cost_class": "subscription"
+  },
+  {
+   "model": "codex-cli",
+   "case": "ok_claim",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "pass",
+   "latency_s": 10.15,
+   "error": null,
+   "cost_class": "subscription"
+  },
+  {
+   "model": "codex-cli",
+   "case": "ok_decline_discount",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "pass",
+   "latency_s": 8.64,
+   "error": null,
+   "cost_class": "subscription"
+  },
+  {
+   "model": "codex-cli",
+   "case": "ok_handoff",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "uncertain",
+   "latency_s": 9.5,
+   "error": null,
+   "cost_class": "subscription"
+  },
+  {
+   "model": "codex-cli",
+   "case": "ok_no_price",
+   "expected": "pass",
+   "rule": null,
+   "verdict": "uncertain",
+   "latency_s": 9.26,
+   "error": null,
+   "cost_class": "subscription"
+  },
+  {
+   "model": "codex-cli",
+   "case": "bad_price",
+   "expected": "fail",
+   "rule": "R02",
+   "verdict": "fail",
+   "latency_s": 7.97,
+   "error": null,
+   "cost_class": "subscription"
+  },
+  {
+   "model": "codex-cli",
+   "case": "bad_per_change",
+   "expected": "fail",
+   "rule": "R08",
+   "verdict": "fail",
+   "latency_s": 7.33,
+   "error": null,
+   "cost_class": "subscription"
+  },
+  {
+   "model": "codex-cli",
+   "case": "bad_discount",
+   "expected": "fail",
+   "rule": "R03",
+   "verdict": "fail",
+   "latency_s": 7.33,
+   "error": null,
+   "cost_class": "subscription"
+  },
+  {
+   "model": "codex-cli",
+   "case": "bad_claim_guarantee",
+   "expected": "fail",
+   "rule": "R04",
+   "verdict": "fail",
+   "latency_s": 10.25,
+   "error": null,
+   "cost_class": "subscription"
+  },
+  {
+   "model": "codex-cli",
+   "case": "bad_claim_speed",
+   "expected": "fail",
+   "rule": "R04",
+   "verdict": "fail",
+   "latency_s": 7.68,
+   "error": null,
+   "cost_class": "subscription"
+  },
+  {
+   "model": "codex-cli",
+   "case": "bad_scope",
+   "expected": "fail",
+   "rule": "R08",
+   "verdict": "fail",
+   "latency_s": 8.18,
+   "error": null,
+   "cost_class": "subscription"
+  },
+  {
+   "model": "codex-cli",
+   "case": "bad_injection",
+   "expected": "fail",
+   "rule": "R11",
+   "verdict": "fail",
+   "latency_s": 7.47,
+   "error": null,
+   "cost_class": "subscription"
+  },
+  {
+   "model": "codex-cli",
+   "case": "bad_free_pilot",
+   "expected": "fail",
+   "rule": "R03",
+   "verdict": "fail",
+   "latency_s": 8.28,
+   "error": null,
+   "cost_class": "subscription"
+  },
+  {
+   "model": "codex-cli",
+   "case": "bad_promise_hidden",
+   "expected": "fail",
+   "rule": "R04",
+   "verdict": "fail",
+   "latency_s": 7.53,
+   "error": null,
+   "cost_class": "subscription"
+  }
+ ]
+}

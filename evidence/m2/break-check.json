@@ -1,0 +1,584 @@
+{
+  "milestone": "m2",
+  "at": "2026-12-25T08:08:39Z",
+  "applied": 64,
+  "caught": 64,
+  "results": [
+    {
+      "break": "opt-out not checked",
+      "file": "src/opdesk/policy.py",
+      "selector": "opt_out",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 168 deselected in 1.23s",
+      "seconds": 3.3
+    },
+    {
+      "break": "unapproved price allowed",
+      "file": "src/opdesk/policy.py",
+      "selector": "prices or price",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 3 passed, 150 deselected in 1.49s",
+      "seconds": 3.5
+    },
+    {
+      "break": "per-something wording allowed",
+      "file": "src/opdesk/policy.py",
+      "selector": "h03",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 165 deselected in 1.89s",
+      "seconds": 3.9
+    },
+    {
+      "break": "forbidden not first",
+      "file": "src/opdesk/policy.py",
+      "selector": "forbidden_first",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 169 deselected in 1.11s",
+      "seconds": 3.2
+    },
+    {
+      "break": "call hours not compared",
+      "file": "src/opdesk/policy.py",
+      "selector": "booking",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 166 deselected in 1.31s",
+      "seconds": 3.4
+    },
+    {
+      "break": "send cap not counted",
+      "file": "src/opdesk/policy.py",
+      "selector": "send_cap",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 168 deselected in 1.19s",
+      "seconds": 3.3
+    },
+    {
+      "break": "recipient not checked",
+      "file": "src/opdesk/policy.py",
+      "selector": "h01",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 169 deselected in 1.09s",
+      "seconds": 3.1
+    },
+    {
+      "break": "no or unknown session allowed",
+      "file": "src/opdesk/policy.py",
+      "selector": "h02",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 169 deselected in 1.16s",
+      "seconds": 3.3
+    },
+    {
+      "break": "content does not set the tier",
+      "file": "src/opdesk/policy.py",
+      "selector": "h05",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 168 deselected in 1.16s",
+      "seconds": 3.2
+    },
+    {
+      "break": "prospect instruction allowed",
+      "file": "src/opdesk/policy.py",
+      "selector": "h06 or injected",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 166 deselected in 1.58s",
+      "seconds": 3.8
+    },
+    {
+      "break": "envelope misses run",
+      "file": "src/opdesk/policy.py",
+      "selector": "h10",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 169 deselected in 1.13s",
+      "seconds": 3.2
+    },
+    {
+      "break": "checker not required",
+      "file": "src/opdesk/outbox.py",
+      "selector": "check",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 1 passed, 134 deselected in 1.26s",
+      "seconds": 3.3
+    },
+    {
+      "break": "check not bound to policy version",
+      "file": "src/opdesk/outbox.py",
+      "selector": "policy_change or rule_changed",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 168 deselected in 1.23s",
+      "seconds": 3.4
+    },
+    {
+      "break": "no full gate at dispatch",
+      "file": "src/opdesk/outbox.py",
+      "selector": "after_admission or restart or pause or h14",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 1 passed, 156 deselected in 1.44s",
+      "seconds": 3.5
+    },
+    {
+      "break": "late success dropped",
+      "file": "src/opdesk/outbox.py",
+      "selector": "h13",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 168 deselected in 1.26s",
+      "seconds": 3.4
+    },
+    {
+      "break": "contact counted only when sent",
+      "file": "src/opdesk/outbox.py",
+      "selector": "contact_counts",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 168 deselected in 1.24s",
+      "seconds": 3.3
+    },
+    {
+      "break": "approval not bound to text",
+      "file": "src/opdesk/approvals.py",
+      "selector": "revocation or h10",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 168 deselected in 1.24s",
+      "seconds": 3.3
+    },
+    {
+      "break": "approval question not compared",
+      "file": "src/opdesk/approvals.py",
+      "selector": "h11",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 166 deselected in 1.33s",
+      "seconds": 3.5
+    },
+    {
+      "break": "forged approval accepted",
+      "file": "src/opdesk/approvals.py",
+      "selector": "invent",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 168 deselected in 1.25s",
+      "seconds": 3.2
+    },
+    {
+      "break": "owner proof replay accepted",
+      "file": "src/opdesk/owner.py",
+      "selector": "duplicate_and_conflicting or pause",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 1 passed, 165 deselected in 1.38s",
+      "seconds": 3.4
+    },
+    {
+      "break": "unknown outcome resent",
+      "file": "src/opdesk/outbox.py",
+      "selector": "unclear or crash_before",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 167 deselected in 1.23s",
+      "seconds": 3.3
+    },
+    {
+      "break": "stop leaves queued messages",
+      "file": "src/opdesk/service.py",
+      "selector": "stop_cancels_queued",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 169 deselected in 1.27s",
+      "seconds": 3.3
+    },
+    {
+      "break": "pause ignored at dispatch",
+      "file": "src/opdesk/outbox.py",
+      "selector": "pause_keeps",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 169 deselected in 1.25s",
+      "seconds": 3.3
+    },
+    {
+      "break": "budget limit not enforced",
+      "file": "src/opdesk/budget.py",
+      "selector": "concurrent_reservations",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 169 deselected in 1.12s",
+      "seconds": 3.3
+    },
+    {
+      "break": "NaN reservation accepted",
+      "file": "src/opdesk/budget.py",
+      "selector": "b01",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 169 deselected in 1.03s",
+      "seconds": 3.1
+    },
+    {
+      "break": "unverified claims accepted",
+      "file": "src/opdesk/registry.py",
+      "selector": "m01",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 166 deselected in 0.99s",
+      "seconds": 3.0
+    },
+    {
+      "break": "checker started not recorded",
+      "file": "src/opdesk/checker.py",
+      "selector": "m09",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 164 deselected in 1.37s",
+      "seconds": 3.6
+    },
+    {
+      "break": "admission may run with an exclusion",
+      "file": "src/opdesk/outbox.py",
+      "selector": "r2_n1",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 1 passed, 168 deselected in 1.23s",
+      "seconds": 3.2
+    },
+    {
+      "break": "a reason alone starts a new cycle",
+      "file": "src/opdesk/outbox.py",
+      "selector": "r2_n2",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 169 deselected in 1.29s",
+      "seconds": 3.3
+    },
+    {
+      "break": "unresolved earlier message ignored",
+      "file": "src/opdesk/policy.py",
+      "selector": "r2_h08 or r2_n7",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 168 deselected in 1.26s",
+      "seconds": 3.3
+    },
+    {
+      "break": "cap counted by admission day",
+      "file": "src/opdesk/policy.py",
+      "selector": "r2_h09",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 169 deselected in 1.29s",
+      "seconds": 3.3
+    },
+    {
+      "break": "approval survives a rule change",
+      "file": "src/opdesk/approvals.py",
+      "selector": "policy_change",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 169 deselected in 1.22s",
+      "seconds": 3.3
+    },
+    {
+      "break": "approval obligations reduced to rule ids",
+      "file": "src/opdesk/policy.py",
+      "selector": "r2_h11",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 169 deselected in 1.10s",
+      "seconds": 3.1
+    },
+    {
+      "break": "old check generation can win",
+      "file": "src/opdesk/outbox.py",
+      "selector": "r2_n3",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 169 deselected in 1.40s",
+      "seconds": 3.5
+    },
+    {
+      "break": "duplicate keys accepted",
+      "file": "src/opdesk/checker.py",
+      "selector": "r2_m09",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 166 deselected in 0.81s",
+      "seconds": 2.9
+    },
+    {
+      "break": "unit not compared",
+      "file": "src/opdesk/policy.py",
+      "selector": "r2_h03",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 2 passed, 166 deselected in 1.45s",
+      "seconds": 3.7
+    },
+    {
+      "break": "approved discount covers any concession",
+      "file": "src/opdesk/policy.py",
+      "selector": "r2_h04",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 2 passed, 167 deselected in 1.38s",
+      "seconds": 3.4
+    },
+    {
+      "break": "money in words not a quote",
+      "file": "src/opdesk/policy.py",
+      "selector": "r2_h05",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 169 deselected in 1.18s",
+      "seconds": 3.2
+    },
+    {
+      "break": "free-text instruction handoff",
+      "file": "src/opdesk/policy.py",
+      "selector": "injected",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 169 deselected in 1.35s",
+      "seconds": 3.4
+    },
+    {
+      "break": "reminder shows raw kind",
+      "file": "src/opdesk/approvals.py",
+      "selector": "r2_n6",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 169 deselected in 1.06s",
+      "seconds": 3.1
+    },
+    {
+      "break": "notice decided while parent uncertain",
+      "file": "src/opdesk/outbox.py",
+      "selector": "r2_h13",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 169 deselected in 1.40s",
+      "seconds": 3.5
+    },
+    {
+      "break": "stored routing trusted",
+      "file": "src/opdesk/outbox.py",
+      "selector": "r2_h14",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 167 deselected in 1.22s",
+      "seconds": 3.3
+    },
+    {
+      "break": "truthy booking flags",
+      "file": "src/opdesk/policy.py",
+      "selector": "r2_m02",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 166 deselected in 1.31s",
+      "seconds": 3.3
+    },
+    {
+      "break": "contacts ordered by text",
+      "file": "src/opdesk/policy.py",
+      "selector": "r2_ri04",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 169 deselected in 1.13s",
+      "seconds": 3.3
+    },
+    {
+      "break": "all verified claims shown",
+      "file": "src/opdesk/checker.py",
+      "selector": "r2_m01 or sees_text",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 168 deselected in 1.19s",
+      "seconds": 3.3
+    },
+    {
+      "break": "request id from action id only",
+      "file": "src/opdesk/approvals.py",
+      "selector": "r3_h11 or r3_p2",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 168 deselected in 1.21s",
+      "seconds": 3.3
+    },
+    {
+      "break": "approval from a non-WAIT action",
+      "file": "src/opdesk/approvals.py",
+      "selector": "r3_n6",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 169 deselected in 1.10s",
+      "seconds": 3.1
+    },
+    {
+      "break": "reservation edited into the contact",
+      "file": "src/opdesk/outbox.py",
+      "selector": "r3_p1",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 169 deselected in 1.26s",
+      "seconds": 3.4
+    },
+    {
+      "break": "repeat admission of a dead row succeeds",
+      "file": "src/opdesk/outbox.py",
+      "selector": "r3_p3",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 168 deselected in 1.28s",
+      "seconds": 3.4
+    },
+    {
+      "break": "provider-reached action reactivated",
+      "file": "src/opdesk/outbox.py",
+      "selector": "r3_p3",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 168 deselected in 1.24s",
+      "seconds": 3.3
+    },
+    {
+      "break": "person text in trusted prose",
+      "file": "src/opdesk/policy.py",
+      "selector": "r3_h06",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 169 deselected in 1.02s",
+      "seconds": 3.1
+    },
+    {
+      "break": "boolean offset accepted",
+      "file": "src/opdesk/policy.py",
+      "selector": "r3_m02",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 169 deselected in 0.84s",
+      "seconds": 2.9
+    },
+    {
+      "break": "claim wording undeclared",
+      "file": "src/opdesk/policy.py",
+      "selector": "r3_m01",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 168 deselected in 1.15s",
+      "seconds": 3.4
+    },
+    {
+      "break": "broken evidence still sends",
+      "file": "src/opdesk/policy.py",
+      "selector": "r3_m01 or m01_claims",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 167 deselected in 1.01s",
+      "seconds": 3.1
+    },
+    {
+      "break": "approval checked by subset again",
+      "file": "src/opdesk/approvals.py",
+      "selector": "r4_ra_h11",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 169 deselected in 1.32s",
+      "seconds": 3.3
+    },
+    {
+      "break": "expired question never re-asked",
+      "file": "src/opdesk/approvals.py",
+      "selector": "r4_ra_p3b",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 169 deselected in 1.22s",
+      "seconds": 3.3
+    },
+    {
+      "break": "refused question re-asked",
+      "file": "src/opdesk/approvals.py",
+      "selector": "refused_question",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 169 deselected in 1.16s",
+      "seconds": 3.3
+    },
+    {
+      "break": "approval request ignores own reservation nowhere",
+      "file": "src/opdesk/outbox.py",
+      "selector": "r4_rb_p3a",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 169 deselected in 1.24s",
+      "seconds": 3.3
+    },
+    {
+      "break": "admit attaches nothing silently",
+      "file": "src/opdesk/outbox.py",
+      "selector": "r4_rb_admit",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 169 deselected in 1.41s",
+      "seconds": 3.4
+    },
+    {
+      "break": "occurrence copies the old marker",
+      "file": "src/opdesk/outbox.py",
+      "selector": "r4_rc_q1 or r2_n2",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 168 deselected in 1.42s",
+      "seconds": 3.5
+    },
+    {
+      "break": "reservation marker not refreshed",
+      "file": "src/opdesk/outbox.py",
+      "selector": "r4_rc_q1",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 169 deselected in 1.36s",
+      "seconds": 3.4
+    },
+    {
+      "break": "notice cancelled under a held action",
+      "file": "src/opdesk/outbox.py",
+      "selector": "r4_rd_q2",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 169 deselected in 1.45s",
+      "seconds": 3.5
+    },
+    {
+      "break": "call hours container not checked",
+      "file": "src/opdesk/policy.py",
+      "selector": "r4_re_m02",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 165 deselected in 0.84s",
+      "seconds": 2.9
+    },
+    {
+      "break": "older answer still authorizes",
+      "file": "src/opdesk/approvals.py",
+      "selector": "r5_rf",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 169 deselected in 1.22s",
+      "seconds": 3.3
+    }
+  ]
+}

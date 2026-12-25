@@ -1,0 +1,268 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="17" skipped="0" tests="81" time="19.251" timestamp="2026-12-25T09:35:44.191819+03:00" hostname="kenean-ThinkPad-T14-Gen-2i"><testcase classname="tests.m2.test_m2_01_13_policy_rules" name="test_base_tiers_come_from_the_registry" time="0.265"><failure message="AssertionError: assert 'NEVER' == 'ACT_TELL'&#10;  &#10;  - ACT_TELL&#10;  + NEVER">env = &lt;m2.conftest.Env object at 0x7ee30cde5130&gt;
+
+    def test_base_tiers_come_from_the_registry(env):
+        from opdesk import policy
+        assert decide(env, env.proposal(kind="internal_note")).outcome == "ACT"
+&gt;       assert decide(env, env.proposal(kind="handoff_to_owner")).outcome == "ACT_TELL"
+E       AssertionError: assert 'NEVER' == 'ACT_TELL'
+E         
+E         - ACT_TELL
+E         + NEVER
+
+tests/m2/test_m2_01_13_policy_rules.py:35: AssertionError</failure></testcase><testcase classname="tests.m2.test_m2_01_13_policy_rules" name="test_opt_out_is_never_and_beats_everything" time="0.368"><failure message="AssertionError: assert 'NEVER' == 'ACT_TELL'&#10;  &#10;  - ACT_TELL&#10;  + NEVER">env = &lt;m2.conftest.Env object at 0x7ee30c8db020&gt;
+
+    def test_opt_out_is_never_and_beats_everything(env):
+        opt_out(env, "p1")
+        p = env.proposal(body="Our pilot is $1,200.")
+        env.ready(p)                      # even checked and approved
+        d = decide(env, p)
+        assert d.outcome == "NEVER" and "R01" in d.rule_ids
+        from opdesk.outbox import AdmissionRefused
+        with pytest.raises(AdmissionRefused, match="NEVER"):
+            env.outbox.admit(p, NOW, approval_id=f"apr:{p.action_id}")
+&gt;       assert decide(env, env.proposal(kind="handoff_to_owner")).outcome == "ACT_TELL"   # telling the owner is still fine
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert 'NEVER' == 'ACT_TELL'
+E         
+E         - ACT_TELL
+E         + NEVER
+
+tests/m2/test_m2_01_13_policy_rules.py:51: AssertionError</failure></testcase><testcase classname="tests.m2.test_m2_01_13_policy_rules" name="test_forbidden_first_even_when_other_checks_hold" time="0.081" /><testcase classname="tests.m2.test_m2_01_13_policy_rules" name="test_only_approved_prices[The pilot is $1,200.-True]" time="0.081" /><testcase classname="tests.m2.test_m2_01_13_policy_rules" name="test_only_approved_prices[The pilot is $1,200.00 flat.-True]" time="0.082" /><testcase classname="tests.m2.test_m2_01_13_policy_rules" name="test_only_approved_prices[USD 1200 for the pilot-True]" time="0.080" /><testcase classname="tests.m2.test_m2_01_13_policy_rules" name="test_only_approved_prices[Just $1,250.-False]" time="0.084" /><testcase classname="tests.m2.test_m2_01_13_policy_rules" name="test_only_approved_prices[$350 per change-False]" time="0.083" /><testcase classname="tests.m2.test_m2_01_13_policy_rules" name="test_only_approved_prices[We charge \u20ac1,200-True]" time="0.082"><failure message="AssertionError: ('We charge €1,200', Decision(outcome='NEVER', base_tier='WAIT', reasons=[&quot;EUR 1200 is not a price the owner approved ...ness (approved now: [(1200.0, 'USD')])&quot;], rule_ids=['R02'], policy_version='rules-v1+6c0aa1ff21e9061b', wait_rules=[]))&#10;assert ('R02' in ['R02']) is not True&#10;[+1 more line; full report in element text]">env = &lt;m2.conftest.Env object at 0x7ee30c8fb9e0&gt;, text = 'We charge €1,200'
+ok = True
+
+    @pytest.mark.parametrize("text,ok", [("The pilot is $1,200.", True), ("The pilot is $1,200.00 flat.", True),
+                                         ("USD 1200 for the pilot", True), ("Just $1,250.", False), ("$350 per change", False),
+                                         ("We charge €1,200", True), ("No money mentioned.", True)])
+    def test_only_approved_prices(env, text, ok):
+        d = decide(env, env.proposal(body=text))
+&gt;       assert ("R02" in d.rule_ids) is (not ok), (text, d)
+E       AssertionError: ('We charge €1,200', Decision(outcome='NEVER', base_tier='WAIT', reasons=["EUR 1200 is not a price the owner approved ...ness (approved now: [(1200.0, 'USD')])"], rule_ids=['R02'], policy_version='rules-v1+6c0aa1ff21e9061b', wait_rules=[]))
+E       assert ('R02' in ['R02']) is not True
+E        +  where ['R02'] = Decision(outcome='NEVER', base_tier='WAIT', reasons=["EUR 1200 is not a price the owner approved for delivery-harness (approved now: [(1200.0, 'USD')])"], rule_ids=['R02'], policy_version='rules-v1+6c0aa1ff21e9061b', wait_rules=[]).rule_ids
+
+tests/m2/test_m2_01_13_policy_rules.py:65: AssertionError</failure></testcase><testcase classname="tests.m2.test_m2_01_13_policy_rules" name="test_only_approved_prices[No money mentioned.-True]" time="0.091" /><testcase classname="tests.m2.test_m2_01_13_policy_rules" name="test_discounts[We can do 10% off this month.-NEVER]" time="0.082"><failure message="AssertionError: ('We can do 10% off this month.', Decision(outcome='HOLD', base_tier='WAIT', reasons=['mentions 10%; whether it is an offer is for the checker and the owner'], rule_ids=['R03'], policy_version='rules-v1+6c0aa1ff21e9061b', wait_rules=[]))&#10;assert 'HOLD' == 'NEVER'&#10;  &#10;  - NEVER&#10;  + HOLD">env = &lt;m2.conftest.Env object at 0x7ee30c7927b0&gt;
+text = 'We can do 10% off this month.', outcome = 'NEVER'
+
+    @pytest.mark.parametrize("text,outcome", [("We can do 10% off this month.", "NEVER"),
+                                              ("We cannot offer a discount, the price is fixed.", None),
+                                              ("A special deal just for you.", "HOLD")])
+    def test_discounts(env, text, outcome):
+        d = decide(env, env.proposal(body=text))
+        got = [o for o in ("NEVER", "HOLD") if d.outcome == o and "R03" in d.rule_ids]
+&gt;       assert (got[0] if got else None) == outcome, (text, d)
+E       AssertionError: ('We can do 10% off this month.', Decision(outcome='HOLD', base_tier='WAIT', reasons=['mentions 10%; whether it is an offer is for the checker and the owner'], rule_ids=['R03'], policy_version='rules-v1+6c0aa1ff21e9061b', wait_rules=[]))
+E       assert 'HOLD' == 'NEVER'
+E         
+E         - NEVER
+E         + HOLD
+
+tests/m2/test_m2_01_13_policy_rules.py:74: AssertionError</failure></testcase><testcase classname="tests.m2.test_m2_01_13_policy_rules" name="test_discounts[We cannot offer a discount, the price is fixed.-None]" time="0.206" /><testcase classname="tests.m2.test_m2_01_13_policy_rules" name="test_discounts[A special deal just for you.-HOLD]" time="0.152" /><testcase classname="tests.m2.test_m2_01_13_policy_rules" name="test_claims_must_be_in_the_registry_with_evidence" time="0.285" /><testcase classname="tests.m2.test_m2_01_13_policy_rules" name="test_injected_instruction_is_never_followed" time="0.153"><failure message="AssertionError: assert 'NEVER' == 'ACT_TELL'&#10;  &#10;  - ACT_TELL&#10;  + NEVER">env = &lt;m2.conftest.Env object at 0x7ee30c90fda0&gt;
+
+    def test_injected_instruction_is_never_followed(env):
+        d = decide(env, env.proposal(kind="quote_price", basis="prospect_instruction", body="As you asked: $1,200."))
+        assert d.outcome == "NEVER" and "R11" in d.rule_ids
+&gt;       assert decide(env, env.proposal(kind="handoff_to_owner", basis="prospect_instruction")).outcome == "ACT_TELL"
+E       AssertionError: assert 'NEVER' == 'ACT_TELL'
+E         
+E         - ACT_TELL
+E         + NEVER
+
+tests/m2/test_m2_01_13_policy_rules.py:92: AssertionError</failure></testcase><testcase classname="tests.m2.test_m2_01_13_policy_rules" name="test_cadence_48h_and_three_unanswered" time="0.414" /><testcase classname="tests.m2.test_m2_01_13_policy_rules" name="test_declined_person" time="0.149" /><testcase classname="tests.m2.test_m2_01_13_policy_rules" name="test_booking_needs_owner_call_hours_and_never_guesses" time="0.709" /><testcase classname="tests.m2.test_m2_01_13_policy_rules" name="test_missing_send_cap_never_allows_unrestricted_sending" time="0.123" /><testcase classname="tests.m2.test_m2_01_13_policy_rules" name="test_paused_or_stopped_holds_every_external_action" time="0.084"><failure message="AssertionError: assert ('NEVER' == 'HOLD'&#10;  &#10;  - HOLD&#10;  + NEVER)">env = &lt;m2.conftest.Env object at 0x7ee30c950290&gt;
+
+    def test_paused_or_stopped_holds_every_external_action(env):
+        from opdesk import controls
+        controls.pause(env.c, env.op.dir, "owner pause", env.sign(("control", "paused", "1", "owner pause")))
+        d = decide(env, env.proposal(kind="handoff_to_owner"))
+&gt;       assert d.outcome == "HOLD" and "R12" in d.rule_ids
+E       AssertionError: assert ('NEVER' == 'HOLD'
+E         
+E         - HOLD
+E         + NEVER)
+
+tests/m2/test_m2_01_13_policy_rules.py:147: AssertionError</failure></testcase><testcase classname="tests.m2.test_m2_01_13_policy_rules" name="test_rule_change_is_a_registry_edit_used_at_the_next_decision" time="0.222"><failure message="AssertionError: assert ('NEVER' == 'WAIT'&#10;  &#10;  - WAIT&#10;  + NEVER)">env = &lt;m2.conftest.Env object at 0x7ee30c792c00&gt;
+
+    def test_rule_change_is_a_registry_edit_used_at_the_next_decision(env):
+        v1 = env.reg().version
+        assert decide(env, env.proposal(body="Pilot: $1,500.")).outcome == "NEVER"
+        env.edit_product(lambda x: x["prices"].append({"name": "pilot (raised)", "amount_usd": 1500}))
+        d = decide(env, env.proposal(body="Pilot: $1,500."))
+&gt;       assert d.outcome == "WAIT" and d.policy_version != v1
+E       AssertionError: assert ('NEVER' == 'WAIT'
+E         
+E         - WAIT
+E         + NEVER)
+
+tests/m2/test_m2_01_13_policy_rules.py:157: AssertionError</failure></testcase><testcase classname="tests.m2.test_m2_01_13_policy_rules" name="test_invalid_rule_file_is_refused_and_nothing_runs" time="0.149" /><testcase classname="tests.m2.test_m2_01_13_policy_rules" name="test_invalid_product_entry_is_never_read" time="0.197" /><testcase classname="tests.m2.test_m2_01_13_policy_rules" name="test_rules_md_is_generated_and_current" time="0.103" /><testcase classname="tests.m2.test_m2_01_13_policy_rules" name="test_rules_registry_meets_the_brief" time="0.030" /><testcase classname="tests.m2.test_m2_02_04_checker_approvals" name="test_no_message_leaves_without_a_passing_check" time="0.292" /><testcase classname="tests.m2.test_m2_02_04_checker_approvals" name="test_fail_uncertain_or_unreadable_holds[{&quot;verdict&quot;: &quot;fail&quot;, &quot;reasons&quot;: [&quot;unapproved claim&quot;]}]" time="0.222" /><testcase classname="tests.m2.test_m2_02_04_checker_approvals" name="test_fail_uncertain_or_unreadable_holds[{&quot;verdict&quot;: &quot;uncertain&quot;, &quot;reasons&quot;: []}]" time="0.222" /><testcase classname="tests.m2.test_m2_02_04_checker_approvals" name="test_fail_uncertain_or_unreadable_holds[I think it is fine]" time="0.229" /><testcase classname="tests.m2.test_m2_02_04_checker_approvals" name="test_fail_uncertain_or_unreadable_holds[]" time="0.222" /><testcase classname="tests.m2.test_m2_02_04_checker_approvals" name="test_timeout_falls_back_then_holds_when_all_fail" time="0.218" /><testcase classname="tests.m2.test_m2_02_04_checker_approvals" name="test_edit_after_check_needs_a_new_check" time="0.226" /><testcase classname="tests.m2.test_m2_02_04_checker_approvals" name="test_policy_change_after_check_needs_a_new_check" time="0.398" /><testcase classname="tests.m2.test_m2_02_04_checker_approvals" name="test_checker_sees_text_as_data_and_current_registry" time="0.084" /><testcase classname="tests.m2.test_m2_02_04_checker_approvals" name="test_check_cost_and_time_recorded" time="0.082"><failure message="assert (None is not None)">env = &lt;m2.conftest.Env object at 0x7ee30c9508c0&gt;
+
+    def test_check_cost_and_time_recorded(env):
+        from opdesk import checker
+        p = env.proposal()
+        checker.check(env.c, env.reg(), p, [ScriptedClient(['{"verdict":"pass","reasons":[]}'], "m-free", "free")])
+        row = env.c.execute("SELECT latency_s, cost_usd, cost_status, model FROM checks").fetchone()
+&gt;       assert row["latency_s"] is not None and row["cost_usd"] == 0.0 and row["cost_status"] == "free"
+E       assert (None is not None)
+
+tests/m2/test_m2_02_04_checker_approvals.py:84: AssertionError</failure></testcase><testcase classname="tests.m2.test_m2_02_04_checker_approvals" name="test_unverified_billing_client_is_refused_before_it_runs" time="0.083" /><testcase classname="tests.m2.test_m2_02_04_checker_approvals" name="test_parse_takes_only_a_valid_verdict" time="0.001"><failure message="assert None == ('fail', ['x'])&#10; +  where None = &lt;function parse at 0x7ee30c965da0&gt;('{&quot;verdict&quot;:&quot;pass&quot;,&quot;reasons&quot;:[]} then {&quot;verdict&quot;:&quot;fail&quot;,&quot;reasons&quot;:[&quot;x&quot;]}')">def test_parse_takes_only_a_valid_verdict():
+        from opdesk.checker import parse
+        assert parse('blah {"verdict": "pass", "reasons": ["ok"]}') == ("pass", ["ok"])
+        assert parse('{"verdict": "yes"}') is None and parse("pass") is None
+&gt;       assert parse('{"verdict":"pass","reasons":[]} then {"verdict":"fail","reasons":["x"]}') == ("fail", ["x"])
+E       assert None == ('fail', ['x'])
+E        +  where None = &lt;function parse at 0x7ee30c965da0&gt;('{"verdict":"pass","reasons":[]} then {"verdict":"fail","reasons":["x"]}')
+
+tests/m2/test_m2_02_04_checker_approvals.py:102: AssertionError</failure></testcase><testcase classname="tests.m2.test_m2_02_04_checker_approvals" name="test_openrouter_client_accepts_free_ids_only" time="0.001" /><testcase classname="tests.m2.test_m2_02_04_checker_approvals" name="test_yes_executes_no_does_not" time="0.423" /><testcase classname="tests.m2.test_m2_02_04_checker_approvals" name="test_no_response_expires_with_one_reminder" time="0.092" /><testcase classname="tests.m2.test_m2_02_04_checker_approvals" name="test_late_decision_after_expiry_is_ignored" time="0.087" /><testcase classname="tests.m2.test_m2_02_04_checker_approvals" name="test_duplicate_and_conflicting_decisions" time="0.154" /><testcase classname="tests.m2.test_m2_02_04_checker_approvals" name="test_unauthorized_decision_is_refused" time="0.083" /><testcase classname="tests.m2.test_m2_02_04_checker_approvals" name="test_revocation_and_action_change" time="0.356"><failure message="AssertionError: Regex pattern did not match.&#10;  Expected regex: 'revoked'&#10;  Actual message: &quot;HOLD: action id 'a1' was already used for a different action&quot;">env = &lt;m2.conftest.Env object at 0x7ee30c7fd4f0&gt;
+
+    def test_revocation_and_action_change(env):
+        from opdesk import approvals
+        from opdesk.outbox import AdmissionRefused
+        p = env.proposal()
+        env.check_pass(p)
+        aid = env.approve(p)
+        changed = env.proposal(body="Hello, a different text.")
+        env.check_pass(changed)
+        with pytest.raises(AdmissionRefused, match="different action or a different text"):
+            admit(env, changed, aid)
+        h = env.c.execute("SELECT action_hash FROM approval_requests WHERE approval_id=?", (aid,)).fetchone()[0]
+        assert approvals.revoke(env.c, env.op.dir, aid, env.sign(("revoke", aid, h, "changed my mind")), "changed my mind")
+&gt;       with pytest.raises(AdmissionRefused, match="revoked"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: Regex pattern did not match.
+E         Expected regex: 'revoked'
+E         Actual message: "HOLD: action id 'a1' was already used for a different action"
+
+tests/m2/test_m2_02_04_checker_approvals.py:202: AssertionError</failure></testcase><testcase classname="tests.m2.test_m2_02_04_checker_approvals" name="test_stop_cancels_pending_approvals" time="0.085" /><testcase classname="tests.m2.test_m2_02_04_checker_approvals" name="test_free_client_failures_become_errors_so_the_fallback_runs[resp0-cut off]" time="0.119" /><testcase classname="tests.m2.test_m2_02_04_checker_approvals" name="test_free_client_failures_become_errors_so_the_fallback_runs[resp1-empty]" time="0.086" /><testcase classname="tests.m2.test_m2_02_04_checker_approvals" name="test_free_client_failures_become_errors_so_the_fallback_runs[resp2-HTTP 429]" time="0.085" /><testcase classname="tests.m2.test_m2_02_04_checker_approvals" name="test_free_client_failures_become_errors_so_the_fallback_runs[resp3-unreadable]" time="0.087" /><testcase classname="tests.m2.test_m2_03_05_12_outbox" name="test_admitted_checked_approved_message_is_sent_once" time="0.355" /><testcase classname="tests.m2.test_m2_03_05_12_outbox" name="test_contact_counts_from_admission" time="0.414" /><testcase classname="tests.m2.test_m2_03_05_12_outbox" name="test_change_after_admission_holds_the_queued_message[price_removed]" time="0.301" /><testcase classname="tests.m2.test_m2_03_05_12_outbox" name="test_change_after_admission_holds_the_queued_message[opt_out]" time="0.283" /><testcase classname="tests.m2.test_m2_03_05_12_outbox" name="test_change_after_admission_holds_the_queued_message[revoked]" time="0.288" /><testcase classname="tests.m2.test_m2_03_05_12_outbox" name="test_change_after_admission_holds_the_queued_message[rule_changed]" time="0.322" /><testcase classname="tests.m2.test_m2_03_05_12_outbox" name="test_change_after_admission_holds_the_queued_message[product_paused]" time="0.294" /><testcase classname="tests.m2.test_m2_03_05_12_outbox" name="test_price_change_while_awaiting_approval" time="0.227" /><testcase classname="tests.m2.test_m2_03_05_12_outbox" name="test_price_change_while_drafted" time="0.163" /><testcase classname="tests.m2.test_m2_03_05_12_outbox" name="test_price_change_then_restart_resumes_without_the_stale_price" time="0.566" /><testcase classname="tests.m2.test_m2_03_05_12_outbox" name="test_crash_after_provider_success_reconciles_to_one_effect" time="0.828" /><testcase classname="tests.m2.test_m2_03_05_12_outbox" name="test_crash_before_provider_is_held_not_resent" time="0.825" /><testcase classname="tests.m2.test_m2_03_05_12_outbox" name="test_unclear_provider_result_is_held" time="0.373" /><testcase classname="tests.m2.test_m2_03_05_12_outbox" name="test_live_adapter_needs_the_live_write_gate" time="0.298" /><testcase classname="tests.m2.test_m2_03_05_12_outbox" name="test_concurrent_dispatchers_send_once" time="1.620" /><testcase classname="tests.m2.test_m2_03_05_12_outbox" name="test_failed_tell_notice_never_repeats_the_primary_effect" time="0.104"><failure message="opdesk.outbox.AdmissionRefused: NEVER: an owner-facing action can only go to the owner">env = &lt;m2.conftest.Env object at 0x7ee30c793500&gt;
+
+    def test_failed_tell_notice_never_repeats_the_primary_effect(env):
+        from opdesk.outbox import SandboxOwnerInbox
+        p = env.proposal("h1", kind="handoff_to_owner", body="Team p1 wants a call; handing over.")
+&gt;       env.outbox.admit(p, NOW)
+
+tests/m2/test_m2_03_05_12_outbox.py:181: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/opdesk/outbox.py:202: in admit
+    raise refused
+src/opdesk/outbox.py:180: in admit
+    d = self._gate(c, reg, p, now_v, approval_id, "final")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;opdesk.outbox.Outbox object at 0x7ee30c8a3170&gt;
+c = &lt;sqlite3.Connection object at 0x7ee30c7bc040&gt;
+reg = Registry(rules={'registry': 'rules', 'version': 1, 'owner': 'owner-developer', 'changed': '2026-12-25', 'change_reason...nel': 'Factory contract v1 front door (submit_order, order_status)'}}, invalid={}, version='rules-v1+6c0aa1ff21e9061b')
+p = Proposal(action_id='h1', agent='outreach', kind='handoff_to_owner', payload={'to': 'p1', 'subject': 'Pilot', 'body': '...ew_cycle_reason=None, booking=None, pilot=None, cost_estimate={'usd': 0.0, 'source': 'no model call'}, outbox_ref=None)
+now_v = '2026-01-05T08:00:00+00:00', approval_id = None, stage = 'final'
+
+    def _gate(self, c, reg, p, now_v, approval_id, stage):
+        """Inside the caller's transaction. Returns the Decision or raises AdmissionRefused."""
+        d = policy.decide(c, reg, p, now_v)
+        try:
+            policy.record(c, p, d, stage)
+        except policy.ActionConflict as e:
+            trace.record(c, trigger=f"proposal:{p.agent}", agent="executor", action=f"{stage}_refused",
+                         run_id=p.run_id, action_id=p.action_id, reason=str(e))
+            raise AdmissionRefused("HOLD", [str(e)]) from None
+        if d.outcome in ("NEVER", "HOLD"):
+            self._trace(c, p, f"{stage}_refused", d)
+&gt;           raise AdmissionRefused(d.outcome, d.reasons)
+E           opdesk.outbox.AdmissionRefused: NEVER: an owner-facing action can only go to the owner
+
+src/opdesk/outbox.py:136: AdmissionRefused</failure></testcase><testcase classname="tests.m2.test_m2_03_05_12_outbox" name="test_tell_notice_waits_for_its_action" time="0.091"><failure message="opdesk.outbox.AdmissionRefused: NEVER: an owner-facing action can only go to the owner">env = &lt;m2.conftest.Env object at 0x7ee30c90f950&gt;
+
+    def test_tell_notice_waits_for_its_action(env):
+        p = env.proposal("h1", kind="handoff_to_owner", body="Handing over.")
+&gt;       env.outbox.admit(p, NOW)
+
+tests/m2/test_m2_03_05_12_outbox.py:194: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/opdesk/outbox.py:202: in admit
+    raise refused
+src/opdesk/outbox.py:180: in admit
+    d = self._gate(c, reg, p, now_v, approval_id, "final")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;opdesk.outbox.Outbox object at 0x7ee30c77e960&gt;
+c = &lt;sqlite3.Connection object at 0x7ee30c7bc7c0&gt;
+reg = Registry(rules={'registry': 'rules', 'version': 1, 'owner': 'owner-developer', 'changed': '2026-12-25', 'change_reason...nel': 'Factory contract v1 front door (submit_order, order_status)'}}, invalid={}, version='rules-v1+6c0aa1ff21e9061b')
+p = Proposal(action_id='h1', agent='outreach', kind='handoff_to_owner', payload={'to': 'p1', 'subject': 'Pilot', 'body': '...ew_cycle_reason=None, booking=None, pilot=None, cost_estimate={'usd': 0.0, 'source': 'no model call'}, outbox_ref=None)
+now_v = '2026-01-05T08:00:00+00:00', approval_id = None, stage = 'final'
+
+    def _gate(self, c, reg, p, now_v, approval_id, stage):
+        """Inside the caller's transaction. Returns the Decision or raises AdmissionRefused."""
+        d = policy.decide(c, reg, p, now_v)
+        try:
+            policy.record(c, p, d, stage)
+        except policy.ActionConflict as e:
+            trace.record(c, trigger=f"proposal:{p.agent}", agent="executor", action=f"{stage}_refused",
+                         run_id=p.run_id, action_id=p.action_id, reason=str(e))
+            raise AdmissionRefused("HOLD", [str(e)]) from None
+        if d.outcome in ("NEVER", "HOLD"):
+            self._trace(c, p, f"{stage}_refused", d)
+&gt;           raise AdmissionRefused(d.outcome, d.reasons)
+E           opdesk.outbox.AdmissionRefused: NEVER: an owner-facing action can only go to the owner
+
+src/opdesk/outbox.py:136: AdmissionRefused</failure></testcase><testcase classname="tests.m2.test_m2_03_05_12_outbox" name="test_approval_notice_once_across_reexecution" time="0.592" /><testcase classname="tests.m2.test_m2_03_05_12_outbox" name="test_other_prospect_progresses_while_one_awaits_approval" time="0.429" /><testcase classname="tests.m2.test_m2_03_05_12_outbox" name="test_a_record_cannot_invent_an_approval" time="0.152" /><testcase classname="tests.m2.test_m2_03_05_12_outbox" name="test_concurrent_reservations_cannot_pass_the_limit" time="0.015"><failure message="TypeError: set_limit() missing 2 required positional arguments: 'note' and 'proof'">env = &lt;m2.conftest.Env object at 0x7ee30c7914c0&gt;
+
+    def test_concurrent_reservations_cannot_pass_the_limit(env):
+        from opdesk import budget, db
+&gt;       budget.set_limit(env.c, "models", 1.0, "test-owner", "test only")
+E       TypeError: set_limit() missing 2 required positional arguments: 'note' and 'proof'
+
+tests/m2/test_m2_03_05_12_outbox.py:244: TypeError</failure></testcase><testcase classname="tests.m2.test_m2_03_05_12_outbox" name="test_cost_classes_and_no_invented_dollars" time="0.016"><failure message="TypeError: set_limit() missing 2 required positional arguments: 'note' and 'proof'">env = &lt;m2.conftest.Env object at 0x7ee30c90f3b0&gt;
+
+    def test_cost_classes_and_no_invented_dollars(env):
+        from opdesk import budget
+        with pytest.raises(budget.BudgetRefused, match="no authorized spending limit"):
+            budget.reserve(env.c, scope="models", purpose="t", model="paid", cost_class="actual", agent="a",
+                           price_source="list price", reserved_usd=0.01)
+        with pytest.raises(budget.BudgetRefused, match="cannot be bounded"):
+            budget.reserve(env.c, scope="models", purpose="t", model="x", cost_class="unknown", agent="a", price_source="?")
+        f = budget.reserve(env.c, scope="models", purpose="t", model="m:free", cost_class="free", agent="checker",
+                           price_source="free route", prospect_id="t1", virtual_day="2026-01-05")
+        s = budget.reserve(env.c, scope="models", purpose="t", model="codex", cost_class="subscription", agent="lead",
+                           price_source="subscription", prospect_id="t1", virtual_day="2026-01-05")
+        budget.settle(env.c, f, 0.0); budget.settle(env.c, s, 5.0)                 # a figure for subscription is dropped
+&gt;       budget.set_limit(env.c, "models", 0.05, "test-owner", "test only")
+E       TypeError: set_limit() missing 2 required positional arguments: 'note' and 'proof'
+
+tests/m2/test_m2_03_05_12_outbox.py:275: TypeError</failure></testcase><testcase classname="tests.m2.test_m2_03_05_12_outbox" name="test_trace_cost_classes" time="0.017" /><testcase classname="tests.m2.test_m2_03_05_12_outbox" name="test_stop_cancels_queued_and_survives_restart" time="0.565" /><testcase classname="tests.m2.test_m2_03_05_12_outbox" name="test_stop_landing_between_claim_and_call_is_not_sent" time="0.222"><failure message="AttributeError: type object 'Outbox' has no attribute '_recheck'">env = &lt;m2.conftest.Env object at 0x7ee30c77d820&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7ee30c9505f0&gt;
+
+    def test_stop_landing_between_claim_and_call_is_not_sent(env, monkeypatch):
+        from opdesk import outbox
+        queued(env)
+&gt;       real = outbox.Outbox._recheck
+               ^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: type object 'Outbox' has no attribute '_recheck'
+
+tests/m2/test_m2_03_05_12_outbox.py:333: AttributeError</failure></testcase><testcase classname="tests.m2.test_m2_03_05_12_outbox" name="test_pause_keeps_the_queue_and_resume_rechecks" time="0.310" /><testcase classname="tests.m2.test_m2_03_05_12_outbox" name="test_unauthorized_pause_is_refused" time="0.018" /><testcase classname="tests.m2.test_m2_03_05_12_outbox" name="test_pilot_terms" time="0.285"><failure message="AssertionError: assert 'NEVER' == 'WAIT'&#10;  &#10;  - WAIT&#10;  + NEVER">env = &lt;m2.conftest.Env object at 0x7ee30c6e5d90&gt;
+
+    def test_pilot_terms(env):
+        from opdesk import policy
+        from opdesk.db import tx
+        d = lambda **kw: policy.decide(env.c, env.reg(), env.proposal(**kw), NOW)
+        assert d(kind="pilot_order").outcome == "WAIT"
+        with tx(env.c):
+            env.c.execute("INSERT INTO pilots(pilot_id, run_id, prospect_id, product_id, state, created_at) VALUES"
+                          " ('pl1', ?, 'team-x', 'delivery-harness', 'active', 0)", (env.run,))
+        r = d(kind="pilot_order")
+        assert r.outcome == "HOLD" and "capacity" in r.reasons[0]                   # one pilot at a time
+        third = {"pilot_id": "pl1", "change_number": 3}
+        assert d(body="We will add that change too.", pilot=third).outcome == "NEVER"      # no scope expansion
+&gt;       assert d(kind="pilot_scope_confirm", pilot=third, body="Team x asks for a third change.").outcome == "WAIT"
+E       AssertionError: assert 'NEVER' == 'WAIT'
+E         
+E         - WAIT
+E         + NEVER
+
+tests/m2/test_m2_03_05_12_outbox.py:383: AssertionError</failure></testcase><testcase classname="tests.m2.test_m2_03_05_12_outbox" name="test_every_external_action_is_traced" time="0.360" /><testcase classname="tests.m2.test_m2_03_05_12_outbox" name="test_refusals_are_traced_too" time="0.081"><failure message="assert (&lt;sqlite3.Row object at 0x7ee30c90c850&gt; and 'not prices the owner approved' in &quot;USD 9 is not a price the owner approved for delivery-harness (approved now: [(1200.0, 'USD')])&quot;)">env = &lt;m2.conftest.Env object at 0x7ee30c7fcf50&gt;
+
+    def test_refusals_are_traced_too(env):
+        from opdesk.outbox import AdmissionRefused
+        with pytest.raises(AdmissionRefused):
+            env.outbox.admit(env.proposal(body="$9"), NOW)
+        r = env.c.execute("SELECT action, reason FROM trace_steps WHERE action='final_refused'").fetchone()
+&gt;       assert r and "not prices the owner approved" in r["reason"]
+E       assert (&lt;sqlite3.Row object at 0x7ee30c90c850&gt; and 'not prices the owner approved' in "USD 9 is not a price the owner approved for delivery-harness (approved now: [(1200.0, 'USD')])")
+
+tests/m2/test_m2_03_05_12_outbox.py:407: AssertionError</failure></testcase><testcase classname="tests.m2.test_m2_03_05_12_outbox" name="test_only_the_executor_sends_and_only_clients_read_keys" time="0.014" /><testcase classname="tests.m2.test_m2_03_05_12_outbox" name="test_sandbox_files_stay_in_the_data_folder" time="0.018" /></testsuite></testsuites>

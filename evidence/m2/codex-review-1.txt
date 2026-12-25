@@ -1,0 +1,505 @@
+# M2 authority layer — independent review
+
+**Verdict: Not ready for autonomous sending or paid execution.**
+
+The transaction design provides a useful foundation, particularly for concurrent admission, nonce consumption and budget reservations. However, several authorization checks can be bypassed through ordinary proposal fields, and the dispatch lifecycle has races that invalidate its safety guarantees.
+
+I found **24 defects — 14 HIGH, 9 MEDIUM, 1 LOW**.
+
+This is a static review of the supplied code and migration. The scenarios below are derived from the implementation, not executed tests. I distinguish defects reachable with the current sandbox configuration from defects that become externally consequential when additional adapters or autonomous tiers are enabled.
+
+## 1. Policy and recipient authority
+
+### H01 — HIGH — Recipient checked is not necessarily the recipient contacted
+
+**Location:** `policy.py:check_opt_out`, `check_contact_cadence`, `check_declined`; `outbox.py:Outbox.admit`, `Outbox._call`
+
+**Scenario:**
+
+- Person B has opted out. Person A has not.
+- A proposal contains `person_id="A"` and `payload={"to":"B","body":"Hello"}`.
+- The owner approves the exact proposal and the checker passes.
+- Policy checks A. The adapter sends to B. The contact event is recorded against A.
+
+Alternatively, omitting `person_id` entirely skips all three checks, while admission obtains the recipient from `payload.to`.
+
+**Root-cause fix:** Establish one canonical recipient identity before policy evaluation. Require it for every prospect-facing action, reject missing or contradictory identities, and derive the adapter destination and contact record from that same identity. Enforce owner-only destinations for owner-facing action kinds.
+
+### H02 — HIGH — Missing or nonexistent run bypasses the kill switch
+
+**Location:** `policy.py:check_controls`; `outbox.py:Outbox._stopped`; `service.py:Operator.stop`
+
+**Scenario:**
+
+1. Admit an otherwise valid message with `run_id=None`, or a nonexistent run ID.
+2. The owner calls `stop()`.
+3. Stop closes and cancels work belonging to open sessions.
+4. The message survives because it belongs to none of those sessions.
+5. Dispatch sees no stopped session and sends it.
+
+New proposals without a valid session can also be admitted after stop.
+
+**Root-cause fix:** Require a valid open session for every external effect. Missing and nonexistent sessions must fail closed. If system-level effects genuinely require no session, give them an explicit authority scope governed by a durable global stop latch.
+
+### H03 — HIGH — Price approval loses currency, product and commercial terms
+
+**Location:** `policy.py:money_amounts`, `check_prices`; `registry.py:Registry.approved_amounts`; `checker.py:build_prompt`
+
+**Scenario:**
+
+The only approved price is USD 1,200 for one pilot. Each of these passes the deterministic amount check:
+
+- `€1,200`
+- `£1,200`
+- `$1,200 per change`
+
+The last directly violates R08. Adding a second product with a different approved amount also makes that amount acceptable to the first product's price checker.
+
+The independent checker receives the same global numeric price list, without structured price applicability.
+
+**Root-cause fix:** Represent approved prices as product-specific records containing currency, amount, unit and applicable terms. Bind proposals to those records and render commercial terms from validated structured data. Hold ambiguous monetary language.
+
+### H04 — HIGH — Discount detection allows unapproved offers
+
+**Location:** `policy.py:check_discounts`
+
+**Scenario:**
+
+With the supplied registry, no discount is approved. A `send_message` containing:
+
+> Save 25% when you sign today.
+
+matches neither `_PERCENT_OFF` nor `_DISCOUNT_WORD`. The deterministic policy therefore raises no R03 restriction.
+
+Another example is:
+
+> No setup required, we can offer a discount.
+
+The unrelated `No` can satisfy `_NEGATION` and suppress the discount hold.
+
+If another product later receives an approved discount, its percentage becomes globally available.
+
+**Root-cause fix:** Bind discounts to product-specific structured authorizations, including percentage, eligibility and applicable price. Require owner approval for commercial offers regardless of the outer message kind. Treat ambiguous offer language as a hold.
+
+### H05 — HIGH — Commercial action tiers can be bypassed by choosing a generic message kind
+
+**Location:** `policy.py:decide`, `check_prices`, `check_discounts`, `check_send_cap`
+
+**Scenario:**
+
+The owner eventually promotes `send_message` to `ACT` and sets a daily cap, while retaining `quote_price: WAIT`.
+
+An agent proposes:
+
+```python
+kind = "send_message"
+payload = {"to": "P", "body": "The pilot costs $1,200."}
+```
+
+The amount is approved. Nothing upgrades the action to `WAIT` because it contains a quote. With a checker pass, the quote is sent without the separate owner approval required by R05.
+
+**Root-cause fix:** Derive all applicable action categories from validated content and structured commercial fields. Apply the strictest tier across those categories, independently of the agent-selected kind.
+
+### H06 — HIGH — Prospect instructions explicitly allowed for executable actions
+
+**Location:** `policy.py:check_injection`, `INSTRUCTION_SAFE`; `checker.py:build_prompt`
+
+**Scenario:**
+
+A prospect instructs the operator to send a particular message. The proposal explicitly records:
+
+```python
+kind = "send_message"
+basis = "prospect_instruction"
+```
+
+`send_message` is in `INSTRUCTION_SAFE`, so policy returns no R11 prohibition. The checker receives neither the basis nor the originating instruction and cannot reliably determine that the message obeys it.
+
+**Root-cause fix:** Reject externally executable actions whose basis is `prospect_instruction`. Model legitimate replies separately as responses to prospect requests, with trusted provenance. Restrict exceptions to genuinely non-executing internal records or tightly constrained owner escalation.
+
+### H07 — HIGH — Cadence and decline restrictions omit prospect-facing action kinds
+
+**Location:** `policy.py:check_contact_cadence`, `check_declined`, `OUTREACH_KINDS`
+
+**Scenario:**
+
+A person has received three unanswered messages, the last one five minutes ago.
+
+An approved `quote_price` or `offer_discount` is admitted and dispatched. Neither kind is subject to `check_contact_cadence`, although both use the mail adapter and create outbound contact events.
+
+`offer_discount` also bypasses the declined-person check.
+
+**Root-cause fix:** Apply contact restrictions based on the actual external effect and recipient. Every prospect-facing delivery must pass the applicable contact rules, regardless of its business purpose.
+
+### H08 — HIGH — Admission time is treated as delivery time
+
+**Location:** `outbox.py:Outbox.admit`, `Outbox._finish`, `Outbox.reconcile`; `policy.py:check_contact_cadence`
+
+**Scenario:**
+
+1. Monday 09:00 — message A is admitted.
+2. The system pauses before dispatch.
+3. Thursday 09:00 — the owner resumes and A is delivered.
+4. Thursday 09:01 — message B is proposed.
+5. Its cadence check sees Monday's contact timestamp and permits it.
+
+The recipient receives two messages one minute apart.
+
+**Root-cause fix:** Separate pending contact reservations from completed contacts. Preserve reservations to serialize competing admissions, then record the actual virtual delivery time on confirmed success or reconciliation. Keep uncertain deliveries conservatively blocking until resolved.
+
+### H09 — HIGH — Configured daily send cap is never enforced
+
+**Location:** `policy.py:check_send_cap`; `outbox.py:Outbox.admit`
+
+**Scenario:**
+
+Set `global_daily_send_cap=1` and promote outreach to an autonomous tier. Admit 100 messages to different eligible people on the same virtual day.
+
+Every proposal passes the cap check because the parameter exists. No code counts or reserves daily sends.
+
+A configured zero would also pass this check if accepted by the registry schema.
+
+**Root-cause fix:** Validate the cap and enforce it using transactional daily reservations across the applicable sending scope. Account for queued, in-flight, uncertain and completed sends, with explicit release rules for confirmed cancellations.
+
+### M01 — MEDIUM — Claims are not bound to the actual evidence used
+
+**Location:** `policy.py:check_claims`; `checker.py:build_prompt`; `registry.py:load`
+
+**Scenario:**
+
+A proposal asserts a registered product claim but supplies `claims=[]`. The deterministic evidence loop performs no validation.
+
+Even when a claim ID is supplied, a nonempty reference to a missing evidence file satisfies `c.get("evidence")`. The checker receives claim text without evidence availability or verification status.
+
+A message can therefore pass both gates despite unavailable supporting evidence.
+
+**Root-cause fix:** Validate evidence references against a trusted evidence manifest. Expose only verified claims to the checker. Require claim-bearing content to reference applicable verified claims and hold unmatched assertions.
+
+### M02 — MEDIUM — Booking can be authorized for the wrong local time
+
+**Location:** `policy.py:within_call_hours`, `check_booking`
+
+**Scenario:**
+
+Owner hours are Monday 09:00–17:00 at UTC+3. A verified, qualified booking is submitted for:
+
+```text
+2026-12-28T06:30:00+03:00
+```
+
+The actual owner-local time is 06:30. The function adds another three hours to the already localized timestamp, obtains 09:30, and permits `ACT_TELL`.
+
+Malformed values such as `"25:00"` can also raise outside the validation block.
+
+**Root-cause fix:** Convert the timestamp with `astimezone()` using the owner's configured timezone. Validate hour ranges, weekdays, finite duration and offset before performing comparisons. Return a restrictive decision on malformed input.
+
+**Reachability:** The supplied outbox currently has no booking adapter, so this produces an incorrect policy authorization but cannot presently complete a booking through that outbox.
+
+### M03 — MEDIUM — A new outreach cycle never resets the unanswered count
+
+**Location:** `policy.py:check_contact_cadence`
+
+**Scenario:**
+
+After three unanswered messages and seven quiet days, the owner approves a documented new cycle. Its first message is delivered.
+
+Forty-eight hours later, the next proposal is evaluated against four historical unanswered messages. The code imposes another seven-day quiet period immediately.
+
+**Root-cause fix:** Persist an approved cycle boundary and count unanswered contacts within the current cycle. Establish the boundary transactionally when the authorized new cycle begins.
+
+## 2. Approvals and stale authority
+
+### H10 — HIGH — Approval and checker hashes omit authority-relevant fields
+
+**Location:** `policy.py:Proposal.payload_hash`; `approvals.py:action_hash`, `authorized`; `outbox.py:Outbox._gate`
+
+**Scenario:**
+
+The owner approves action X for run A. Before admission, run A is stopped. The proposal is reconstructed with the same action ID, text, recipient, claims and product, but with `run_id` changed to open run B.
+
+The hash remains identical. `authorized()` never compares the stored approval's run with the executing run. The approval can authorize the action in B.
+
+The same omission applies to `basis`, `new_cycle_reason`, `booking`, `pilot` and workflow context.
+
+**Root-cause fix:** Create an immutable, versioned execution envelope containing every authority-relevant field. Bind approval and applicable checker decisions to its digest. Exclude only executor-controlled transient fields such as the self-contact exclusion reference.
+
+### H11 — HIGH — Old approval can satisfy a newly imposed approval requirement
+
+**Location:** `approvals.py:authorized`; `outbox.py:Outbox._gate`
+
+**Scenario:**
+
+1. The owner approves an ordinary initial message.
+2. Before dispatch, the person declines.
+3. The proposal contains a documented new-cycle reason.
+4. Current policy now requires owner approval specifically for contacting a declined person.
+5. The original approval is accepted because the action hash matches.
+
+The owner never approved the newly applicable exception. Similarly, a registry change can introduce a new approval obligation while an old approval remains usable after a fresh checker pass.
+
+**Root-cause fix:** Bind approvals to the applicable policy version and approval-requiring conditions, including relevant contact state and exception reasons. Reissue the request when those conditions materially change.
+
+### M04 — MEDIUM — Seven-day expiry is enforced only at decision time
+
+**Location:** `approvals.py:authorized`
+
+**Scenario:**
+
+An owner approves a request on day 1. On day 30, the same approved action is admitted or dispatched successfully. `now_v` is unused by `authorized()`.
+
+**Root-cause fix:** If the seven-day requirement is an execution-authority lifetime, reject authorization when `vtime(now_v) >= expires_at_v` at both admission and dispatch. Also require a valid decision timestamp.
+
+**Requirement distinction:** R10 in the supplied YAML explicitly describes *request* expiry. Under that narrower interpretation, an approved request remaining valid indefinitely is intentional. This finding applies to the broader seven-day approval-expiry requirement in the review brief.
+
+### M05 — MEDIUM — Reminder can be permanently lost
+
+**Location:** `approvals.py:expire_due`, `decide`
+
+**Scenario:**
+
+Two requests, A and B, are pending. B reaches its reminder time. The owner decides A.
+
+`decide()` calls `expire_due()`, which marks B as reminded and returns B in the reminder list. `decide()` discards that return value.
+
+A later reminder sweep sees `reminded=1`. B's reminder is never sent.
+
+A crash after committing the reminder flag but before enqueueing its notice produces the same result.
+
+**Root-cause fix:** Persist a uniquely keyed reminder obligation in the same transaction that marks it due. A durable worker must process that obligation through the checked outbox. Distinguish reminder scheduling from confirmed delivery.
+
+### M06 — MEDIUM — Revoked approvals can subsequently be recorded as approved
+
+**Location:** `approvals.py:revoke`, `decide`, `expire_due`
+
+**Scenario:**
+
+A pending request is revoked. Revocation sets `revoked_at` without changing `state`.
+
+It remains eligible for reminders and a subsequent owner decision. `decide()` can return `True` and store `state='approved'`, although `authorized()` correctly refuses the revoked request.
+
+**Root-cause fix:** Make revoked pending requests terminal, or add `revoked_at IS NULL` to all pending decision and reminder transitions. Record whether a revocation actually changed state.
+
+**Impact:** Incorrect approval state and owner notifications. I found no direct execution bypass through this particular revoked-row path.
+
+## 3. Outbox, concurrency and exactly-once delivery
+
+### H12 — HIGH — Final policy check and provider call are separated by an authority race
+
+**Location:** `outbox.py:Outbox.dispatch_one`, `Outbox._recheck`, `Outbox._call`
+
+**Scenario:**
+
+1. Worker A rechecks a queued message and commits its claim.
+2. Worker B commits an opt-out or approval revocation.
+3. Worker A enters `_call()`.
+4. `_call()` verifies claim ownership and stop/pause only.
+5. The provider receives the now-forbidden message.
+
+A price or rule change in the same interval has the same effect.
+
+There is also a smaller stop/pause window after `_call()` commits its latch check and before `ad.send()` begins.
+
+**Root-cause fix:** Perform the complete gate against freshly loaded authority at the final dispatch boundary. Define a durable, serialized transition from cancellable to externally in-flight. Coordinate authority mutations with that transition. If the requirement demands cancellation until actual provider acceptance, the adapter must support corresponding fencing or cancellation semantics.
+
+A SQLite transaction alone cannot make an unrelated remote call atomic.
+
+### H13 — HIGH — Reconciliation can falsely hold an effect that subsequently succeeds
+
+**Location:** `outbox.py:Outbox.reconcile`, `Outbox._call`, `Outbox._finish`
+
+**Scenario:**
+
+1. Worker A claims an effect with a 60-second lease.
+2. Its provider call takes 75 seconds.
+3. At second 61, reconciliation looks up the key. The provider has no completed record yet.
+4. Reconciliation changes the row to `held` and clears `claim_owner`.
+5. At second 75, the provider accepts the effect.
+6. `_finish()` updates zero outbox rows because the token was cleared.
+7. It nevertheless records a successful attempt and `effect_sent` trace.
+
+The durable outbox says held, the provider has delivered, and future reconciliation ignores held rows. An associated tell notice can be cancelled. Manual replacement can duplicate the business effect.
+
+**Root-cause fix:** Distinguish uncertain in-flight effects from definitively unsent holds. Use renewable leases and attempt generations, conditional reconciliation transitions, and continued lookup for unresolved outcomes. A late confirmed success must be recorded consistently even after claim ownership changes.
+
+### H14 — HIGH — Checker validates one payload while the adapter can send another
+
+**Location:** `outbox.py:Outbox._recheck`, `Outbox._call`; `db.py:outbox`
+
+**Scenario:**
+
+A queued row contains an approved `proposal_json` and matching `payload_hash`. Its separately stored `payload_json` is subsequently changed during a repair, migration or other database update.
+
+`_recheck()` reconstructs and hashes `proposal_json`, which still matches. `_call()` sends the different `payload_json`.
+
+There is no database constraint tying these representations together.
+
+**Root-cause fix:** Store one immutable canonical execution envelope. Derive the actual adapter input from the verified envelope. Validate destination, action kind, routing and digest against the exact bytes being dispatched.
+
+**Reachability:** This requires divergence of the stored representations. The normal admission path writes matching representations, but dispatch fails open if that invariant is broken.
+
+### M07 — MEDIUM — Idempotency keys can silently swallow a different action
+
+**Location:** `outbox.py:Outbox.admit`; `approvals.py:create`; `policy.py:record`
+
+**Scenario:**
+
+Action `X` is admitted with one message. A retry or another agent reuses `X` with different text.
+
+`admit()` returns the existing key immediately. It reports no conflict and does not evaluate the changed action. `record()` and `create()` also use `INSERT OR IGNORE` without verifying that the existing contents match.
+
+A separate collision occurs between a generated tell key for action `X` and a primary action whose ID is `X:tell`.
+
+**Root-cause fix:** Make idempotency conditional on identical immutable content. On conflict, compare the stored digest and reject mismatches explicitly. Use disjoint, structurally encoded namespaces for primary effects, tell notices and reminders.
+
+### M08 — MEDIUM — Act-and-tell obligation can disappear after a tier change
+
+**Location:** `outbox.py:Outbox.admit`, `Outbox._recheck`, `Outbox.dispatch_one`
+
+**Scenario:**
+
+An outgoing action is queued under `ACT`. Before dispatch, the owner changes the tier to `ACT_TELL`.
+
+The message receives a new current-policy checker pass. `_recheck()` accepts the current decision but discards its outcome. The original admission created no tell row.
+
+The primary is delivered without the now-required owner notice.
+
+**Root-cause fix:** Reconcile the current execution obligations inside the final dispatch transaction. Create missing tell obligations idempotently before allowing the primary call. Preserve the independent key and parent relationship.
+
+## 4. Checker
+
+### M09 — MEDIUM — Ambiguous or malformed checker output can be accepted as a pass
+
+**Location:** `checker.py:parse`
+
+**Scenario:**
+
+The checker returns:
+
+```text
+{"verdict":"fail","reasons":["Unapproved discount"]}
+Example of an acceptable response:
+{"verdict":"pass","reasons":[]}
+```
+
+The parser searches backwards and accepts the example as the verdict.
+
+It also accepts:
+
+```json
+{"verdict":"pass"}
+```
+
+because missing reasons default to an empty list. A malformed final answer can leave an earlier valid `pass` as the selected result.
+
+**Root-cause fix:** Parse exactly one complete response object, validate the required schema and reject conflicting verdicts, missing required fields, duplicate keys and trailing explanatory content. Route unreadable output through fallback, then persist `uncertain`.
+
+### Additional checker failure path
+
+There is a related issue in `checker.py:check` that should be fixed alongside M09.
+
+Only `ClientError` is caught. An unexpected client exception or non-string `Answer.text` can escape before a new uncertain verdict is stored. If an older pass exists for the same triple, outbox admission can continue using it.
+
+For example, a successful previous check followed by a client returning a list as `message.content` causes the regex parser to raise `TypeError`. The earlier pass remains the latest persisted verdict.
+
+Persist a pending check generation before calling the client. Only its successful completion should authorize dispatch. Normalize client and parsing failures into a durable restrictive result.
+
+## 5. Budget and cost records
+
+### B01 — HIGH — Invalid monetary values defeat reservation accounting
+
+**Location:** `budget.py:set_limit`, `reserve`, `settle`, `committed`; `db.py:budget_reservations`
+
+**Scenario A — negative settlement**
+
+- Authorized limit: $10.
+- Reserve $10.
+- Settle with `actual_usd=-100`.
+- `committed()` returns −$100.
+- A new $110 reservation passes.
+
+**Scenario B — NaN reservation**
+
+A paid reservation uses `float("nan")`. Both the positivity comparison and limit comparison evaluate false. Python's SQLite binding stores NaN as SQL `NULL` in the nullable reservation column. `SUM` ignores it.
+
+The paid call can proceed without consuming its intended limit.
+
+**Root-cause fix:** Reject non-finite, negative and improperly typed monetary values at every boundary. Require strictly positive paid reservations and non-negative settlements. Add database constraints enforcing those invariants. Prefer integer monetary units with explicit rounding and reject invalid settlements into an unknown state that retains the reservation.
+
+### B02 — LOW — Subscription reporting invents a zero-dollar total
+
+**Location:** `budget.py:report`
+
+**Scenario:**
+
+Three subscription calls are settled with `actual_usd=NULL`. The report returns:
+
+```json
+{
+  "subscription": {
+    "calls": 3,
+    "known_usd": 0.0,
+    "unknown_calls": 0
+  }
+}
+```
+
+No provider dollar amount was known. The report presents a numeric zero indistinguishable from a verified free route.
+
+**Root-cause fix:** Return `known_usd=None` for subscription-only groups, preserving call counts separately. Distinguish no measured dollar amount from measured zero cost.
+
+## 6. Additional record-integrity defects
+
+These are narrower defects associated with the preceding findings.
+
+| Location | Concrete failure | Fix |
+|---|---|---|
+| `outbox.py:Outbox.reconcile` | Two reconcilers select the same unknown row. The second conditional update affects zero rows, yet it records a reconciliation trace and increments its result count. | Check affected-row count before recording a transition. |
+| `outbox.py:Outbox.reconcile` | Crash after provider success leaves an open attempt. Reconciliation marks the outbox sent but never closes the attempt. | Finalize the corresponding attempt and persist the lookup result in the reconciliation transaction. |
+| `outbox.py:Outbox._finish` | A stale claim token updates zero rows but still closes open attempts and emits an effect outcome. | Bind attempt updates to a specific attempt ID and claim generation. Record lost ownership separately. |
+| `policy.py:_events` | Equivalent timestamps with different UTC offsets are sorted lexicographically, potentially placing an inbound message after a more recent outbound message. Cadence is then incorrectly reset. | Store normalized UTC timestamps or integer instants for ordering. |
+| `registry.py:load` | A schema change invalidates an entry without changing the registry version because schema bytes are excluded from the digest. Previous checker decisions remain eligible under a changed validation environment. | Include both schemas and other authority-bearing dependencies in the version digest. |
+| `outbox.py:Outbox.admit` | A generated tell notice stores its parent's payload hash despite having different text. Its body also interpolates an unrestricted agent-supplied action ID into the unchecked template. | Give the notice its own content digest and use a constrained, system-generated identifier in the fixed template. |
+
+## 7. Areas where I found no defect
+
+Within the supplied implementation and stated assumptions:
+
+| Area | Review result |
+|---|---|
+| Forbidden-first evaluation | `NEVER` takes precedence over `HOLD` and ordinary tiers. No precedence inversion found in that ordering. |
+| Concurrent paid reservations | For valid finite values, `BEGIN IMMEDIATE` serializes the commitment calculation and insertion. No concurrent double-admission race found. |
+| Unknown paid outcomes | A paid `settle(..., None)` retains the reserved amount in `committed()`. |
+| Owner HMAC verification | The supplied signing and verification operations bind the submitted action tuple and nonce and use constant-time comparison. No verification defect identified. |
+| Global nonce reuse | `owner_nonces` and transactional consumption prevent reuse across operations, including concurrent decisions, assuming all owner operations use that path. |
+| Direct approval revocation | `authorized()` refuses a revoked row. The dispatch race and state reporting defects are separate issues. |
+| Pending expiry | `expire_due()` expires pending requests at the deadline, including equality, before a normal decision is recorded. |
+| Pause before dispatch | An already paused system preserves the queued rows. The final-call race remains as described in H12. |
+| Concurrent ordinary claims | Serialized selection and claim prevent two normal dispatchers from claiming the same queued row concurrently. |
+| Completed sandbox provider retries | The sandbox's provider-side primary key prevents duplicate delivery under the same idempotency key. |
+| Crash after completed provider success | Once the provider record exists and the lease expires, ordinary reconciliation finds it without resending. |
+| Unresolved provider outcome | The ordinary unknown-result path does not automatically resend blindly. |
+| Failed tell notice repeating primary | The separate parent and notice keys prevent a normal tell failure from re-executing its primary. |
+| Ordinary checker fallback | A primary `ClientError` or unreadable string proceeds to the fallback. Exhaustion stores `uncertain`. |
+| Missing booking configuration | `HELD` call hours produce `WAIT`, so missing configuration alone does not grant autonomous booking. |
+| Direct pilot-order execution | No `pilot_order` adapter exists in the supplied outbox mapping. I found no currently reachable duplicate pilot-order execution path through it. |
+
+### Important limits on the review
+
+- **Pilot capacity is checked, not reserved.** Before adding a pilot-order adapter, capacity acquisition and order intent must be transactional. Counting existing active pilots alone cannot prevent two pending orders from claiming the last slot. I have excluded this from the current execution defects because the adapter is absent.
+- **Budget-limit owner authentication is outside the supplied implementation.** `set_limit()` trusts its caller. I cannot verify whether an unauthorized caller can reach it without the owner-facing entry point.
+- **Live-write enforcement cannot be fully evaluated** without `mode.py`, live adapter implementations and the credential boundary.
+- **Registry schemas and existing tests were not supplied.** I have avoided assuming that particular malformed YAML inputs pass schema validation.
+
+## 8. Recommended fix order
+
+| Priority | Work | Findings |
+|---|---|---|
+| **P0** | Canonicalize recipient, require open sessions, bind immutable execution authority | H01, H02, H10, H14 |
+| **P0** | Establish a serialized final dispatch boundary and correct late-success reconciliation | H12, H13 |
+| **P0** | Enforce commercial authority, instruction restrictions, cadence and send caps | H03–H09 |
+| **P0** | Validate financial values before enabling paid routes | B01 |
+| **P1** | Invalidate stale approval obligations and repair reminder delivery | H11, M04–M06 |
+| **P1** | Correct idempotency conflicts, changing tell obligations and checker failure handling | M07–M09 |
+| **P1** | Correct evidence, booking, cycle and record-integrity defects | M01–M03, B02, record table |
+
+**The central design issue is that the proposal, approved action, checked message, queued payload and provider call are not enforced as one immutable execution identity.** Fixing that boundary, together with a serialized final authorization transition and reliable reconciliation of late outcomes, would eliminate several independent classes of failure.

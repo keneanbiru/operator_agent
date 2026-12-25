@@ -1,0 +1,45 @@
+# Product registry entry: the Week 2 delivery harness sold as a service (brief: "The first registered product is your
+# Week 2 delivery harness"). Prices and terms: owner decision D06 (plan V3.1, user selection 14). Claims: only those the
+# Week 2 repository backs with files (delivery-harness @ ffb229d). The files are copied unchanged (git show ffb229d:<path>)
+# into registries/evidence/delivery-harness/ffb229d/ and pinned by sha256; the registry verifies them at load.
+id: delivery-harness
+version: 1
+status: live
+owner: owner-developer
+prices:
+  - name: "pilot: one small service app, up to two changes"
+    amount_usd: 1200
+    currency: USD
+    unit: pilot
+approved_discounts: []          # the owner approved none (R03)
+claims:
+  - id: C1
+    text: "The harness took an order to a released, live app with no person writing code or touching the gate, in two runs (47 and 20 minutes from order to release)."
+    evidence:
+      - {path: "evidence/delivery-harness/ffb229d/CLAIMS.md", sha256: "36ab44cb926e80c86997b037afe04586fa3da197c78899892503f0102e9fcc68"}
+      - {path: "evidence/delivery-harness/ffb229d/ledger/larkspur-pantry-af9e81787909.jsonl", sha256: "0d4b92fa3c503dc9b83e9aa779b27d6b0511c6eace41a61f37672de79fb961ff"}
+      - {path: "evidence/delivery-harness/ffb229d/ledger/larkspur-pantry-d2a943fe2f14.jsonl", sha256: "600a35257f8ff892464481f06f8c9bc59a2f9aea9c2b945667b37e137c03450b"}
+  - id: C2
+    text: "Every rule the harness builds to names where it came from and why."
+    evidence:
+      - {path: "evidence/delivery-harness/ffb229d/CLAIMS.md", sha256: "36ab44cb926e80c86997b037afe04586fa3da197c78899892503f0102e9fcc68"}
+      - {path: "evidence/delivery-harness/ffb229d/molds/larkspur-pantry-af9e81787909.json", sha256: "9c35a537d215bb452b48009058a9cdd60fe4e1ae1b7e917921c6827cc9d57edf"}
+  - id: C3
+    text: "The code is checked by tests written separately by a different model that the code writers never see."
+    evidence:
+      - {path: "evidence/delivery-harness/ffb229d/CLAIMS.md", sha256: "36ab44cb926e80c86997b037afe04586fa3da197c78899892503f0102e9fcc68"}
+      - {path: "evidence/delivery-harness/ffb229d/DESIGN.md", sha256: "3c712c4d98332c4cf663f6ae43b533f335e140d8a05fb7bfced5e541533b792d"}
+  - id: C4
+    text: "A repeated request gets the first answer and is not acted on twice."
+    evidence:
+      - {path: "evidence/delivery-harness/ffb229d/CLAIMS.md", sha256: "36ab44cb926e80c86997b037afe04586fa3da197c78899892503f0102e9fcc68"}
+      - {path: "evidence/delivery-harness/ffb229d/harness/deploy.py", sha256: "364f09131d5660fb29455a436aa9d23489b552b88441659ad75ac00d3efd97c8"}
+      - {path: "evidence/delivery-harness/ffb229d/RESULTS.md", sha256: "89275bc9ca2160b5cb07ad6cc0ce6ea4bba8cc986ffc116818f77ef93bccb964"}
+limitations:                    # stated, never hidden (from the same CLAIMS.md Known gaps)
+  - "In one graded run, outcome correctness was low (3 of 42), partly because of a service outage."
+  - "Builds depend on outside model services; outages delayed every recorded run."
+capacity:
+  pilots_at_once: 1
+pilot:
+  max_changes: 2
+delivery_channel: "Factory contract v1 front door (submit_order, order_status)"
