@@ -7,7 +7,7 @@ Live Sim Hours was NOT touched; nothing was pushed; no credential was renewed; n
 | Milestone | State | Evidence |
 |---|---|---|
 | M0 (with corrections) | **PASS (local gate L0)**, one explicit blocker: brief incomplete (OI-01) | docs/milestones.md "M0 corrections"; commit 10d806b; backup ~/backups/trp2-week3-operator/m0-final-20261225T022938 |
-| M1 | in progress (see below) | docs/milestones.md "M1" |
+| M1 | **PASS (local gate L1)**; 102 + 1 tests, M0 regression 90 + 69, 25 of 25 deliberate breaks caught; 4 independent Codex reviews, all findings fixed | docs/milestones.md "M1"; commit (M1 final, see git log); backup ~/backups/trp2-week3-operator/m1-final-* |
 | M2–M7 | not started | — |
 
 ## 2. Timeline
@@ -21,10 +21,14 @@ Live Sim Hours was NOT touched; nothing was pushed; no credential was renewed; n
 | 02:48–03:05 | Independent review by Codex. First attempt: Codex waited on stdin; second: Codex CLI cannot run tools here (OI-20); third: sources given in the prompt → 10 high, 9 medium findings (evidence/m1/codex-review-1.txt) |
 | 03:05–03:28 | All findings fixed at the root; 19 regression tests added; 13/16 fail on the pre-fix commit (proof they detect the bugs); 12 deliberate breaks re-checked, all caught after adding 2 missing tests |
 
+| 03:28–04:20 | Codex reviews 2, 3 and 4: new findings (relay replay, stop transaction, Unicode ids, lease expiry, checkpoint fencing, data-folder lock, saved input) fixed at the root; 33 more regression tests, each shown to fail on the code before its fix (except 3 behaviour checks) |
+| 04:20–08:10 | Idle: waiting on a background run; no work happened in this gap |
+| 08:10–08:20 | Final clean-tree run on commit 8ef1e14: all pass; 25 of 25 breaks caught; M1 record written |
+
 ## 3. Model use and cost
 | Provider | Use tonight | Cost |
 |---|---|---|
-| Codex CLI (subscription allowance, authorized) | 1 smoke prompt + 3 review attempts + 1 second review | included allowance; tokens reported by the CLI in the review files |
+| Codex CLI (subscription allowance, authorized) | 1 smoke prompt + 2 failed start attempts + 4 code reviews (128,260 tokens reported by the CLI) | included allowance |
 | OpenRouter / Gemini / NVIDIA | none yet | $0 |
 
 ## 4. Blockers and decisions waiting for the user
@@ -33,4 +37,9 @@ Live Sim Hours was NOT touched; nothing was pushed; no credential was renewed; n
   `python -m opdesk.cli close-session <run_id> "<reason>"` (second run is otherwise held).
 - OI-20 Codex cannot execute tools in this install; it is used as a text reviewer.
 
-## 5. Recommended next actions (filled in at the end of the night)
+- OI-21/OI-22 accepted limits (checkpoint check-then-write window; relay transport time measured only live).
+
+## 5. Recommended next actions
+1. M2 (authority, approvals, checker, outbox, budget, kill switch, RULES.md) is next. Its model benchmark needs a
+   decision: only free models and Codex are authorized; paid calls are HELD (C4).
+2. Paste the missing parts of the brief (OI-01).

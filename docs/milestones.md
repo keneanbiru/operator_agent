@@ -130,3 +130,83 @@ argument list ran no tests). Both were corrected and rerun: caught (1 failed) an
 ### M0 VERDICT: **PASS (local gate L0), with one explicit blocker**
 The local gate is met under plan L0, which says a missing brief "blocks claiming rubric coverage, but contract-only work
 may proceed with explicit scope". Full assignment-requirements coverage is **BLOCKED** by OI-01 and is not claimed.
+
+## M1 — MCP, persistence, recovery and transport (25 Dec 02:32 to 04:20 EAT building and reviewing; final record run 08:10 to 08:18 EAT)
+
+Plan: plan-v3.1 §4 (M1-01 … M1-12, gate L1). No model calls; no live Sim Hours; nothing pushed.
+
+### Built (src/opdesk)
+- Five contract tools over HTTP JSON-RPC MCP (server.py) and over the Sim Hours relay (transport/relay.py, adapted
+  from our Week 2 relay). describe/status never take the write lock.
+- Durable ledger in SQLite (db.py, migrations 001–003, applied migrations pinned by hash): request claims with
+  first answers, inbox, sessions (one open run, enforced in the transaction and by a unique index), jobs with leases,
+  workflow registry, drafts, approvals, notices, effects, own scoped memory, stops, trace.
+- Background workers with per-claim lease tokens, back-off for locked work, recovery of dead workers' jobs (jobs.py).
+- LangGraph skeleton workflow research → draft → policy → notify → wait (interrupt) → execute (local test effect
+  only), all invokes through one `durability="sync"` wrapper, every business write and every checkpoint write
+  fenced by the invocation's own lock token (workflow.py).
+- Owner authentication by HMAC proof with a key outside agent reach (owner.py, cli.py).
+- Redaction at every store and log boundary, including printed tracebacks (redact.py, trace.py).
+- tools/operator_jail.sh (live launcher: fixtures hidden, read-only system), tools/break_check.py.
+
+### Acceptance tests (plan M1-01 … M1-12) → test files
+| ID | Test file(s) | Result |
+|---|---|---|
+| M1-01 | test_m1_01_contract.py (official MCP client) | PASS |
+| M1-02 | test_m1_02_idempotency.py; test_m1_16 (H14 distinct ids) | PASS |
+| M1-03 | test_m1_03_05_11_recovery.py (strengthened 25 Dec: the saved input itself must be read once after the crash) | PASS |
+| M1-04 | test_m1_03_05_11_recovery.py | PASS |
+| M1-05 | test_m1_03_05_11_recovery.py | PASS |
+| M1-06 | test_m1_06_07_concurrency_memory.py; evidence/m1/sqlite-contention.json | PASS |
+| M1-07 | test_m1_06_07_concurrency_memory.py | PASS |
+| M1-08 | test_m1_08_transport.py (fake relay, credential isolation, Standard Webhooks vector); actual relay = W7 | PASS (local) |
+| M1-09 | test_m1_09_10_12_…py; evidence/m1/deadline-load.json; test_m1_15 N5, test_m1_17 H17 | PASS (local) |
+| M1-10 | test_m1_09_10_12_…py; test_m1_02 (second server refused) | PASS (local); live second-run semantics OI-19 |
+| M1-11 | test_m1_03_05_11_recovery.py; test_m1_15 N4; test_m1_17 H12/H17 | PASS |
+| M1-12 | test_m1_09_10_12_…py | PASS (local); live expiry semantics pending (W7) |
+| N81 | test_m1_09_10_12_…py (malformed / unsupported events recorded, never acted on) | PASS |
+
+### Independent review (writer Claude, checker Codex, decision I-24; sources given in the prompt, OI-20)
+| Round | Findings | Result | Evidence |
+|---|---|---|---|
+| 1 | 10 high, 9 medium | all fixed; 19 tests (test_m1_14), 13 of 16 targeted tests fail on c7e0ebf | codex-review-1.txt, decision I-26 |
+| 2 | 10 fixed, 9 partly; new N1–N10 (6 high) | fixed; 13 tests (test_m1_15) all fail on 6ed9c38 | codex-review-2.txt, I-27 |
+| 3 | new H11–H14, M8–M10 + partials | fixed; 12 tests (test_m1_16), 10 of 11 targeted fail on 31bf54b | codex-review-3.txt, I-28 |
+| 4 | 7 fixed, 6 partly; new H15–H17, M11–M13 | fixed; 8 tests (test_m1_17), 6 fail on 31bf54b, 2 behaviour checks | codex-review-4.txt, I-29 |
+Codex tokens (reported by the CLI): 30,322 + 34,159 + 31,622 + 32,157 = 128,260, within the subscription allowance.
+
+### Real problems found and fixed at the root (selection)
+- A per-process workflow lock let two threads of one process run one workflow twice (found by M1-03/04).
+- A stale invocation could borrow its successor's lock token (shared map) → token now travels in each invocation's config.
+- Saved workflow input was stored but never given to the workflow → M1-03 had passed without checking it; fixed and
+  the test strengthened.
+- Lossy Unicode cleaning let two different event ids share one answer → injective id storage.
+- The relay acked transient failures and could lose or re-execute answers → answers and replies stored in one
+  transaction, replayed on redelivery, re-sent until "accepted".
+
+### Accepted limits (recorded, not hidden)
+- OI-21: checkpoint fence is check-then-write across two SQLite files (milliseconds); business effects are fenced
+  inside their own transaction.
+- OI-22: relay transport time is outside our process; measurable only live (M7).
+- OI-19: live session lifecycle unknown; second run is held locally until the owner closes the first.
+- Stop interface is provisional until M2 full safety (plan L1 note).
+
+### Final results (commit 8ef1e14, clean tree before the runs, 25 Dec 05:10–05:18 UTC)
+| Suite | Result | Evidence |
+|---|---|---|
+| M1, evaluator netjail | 102 of 102 | evidence/m1/m1-20261225T051036Z.json |
+| M1 runtime jail (fixtures hidden) | 1 of 1 | evidence/m1/m1_runtime-20261225T051454Z.json |
+| M0 regression | 90 of 90 | evidence/m1-regress-m0/m0-20261225T051457Z.json |
+| M0 runtime-jail regression | 69 of 69 | evidence/m1-regress-m0/m0_runtime-20261225T051509Z.json |
+| Deliberate breaks (tools/break_check.py) | 25 of 25 applied, 25 caught | evidence/m1/break-check.json |
+| Deadlines under load (2 busy workers, 15 s jobs) | worst describe 0.017 s, status 0.066 s, deliver 0.101 s, stop 0.004 s | evidence/m1/deadline-load.json |
+| SQLite contention (320 calls) | p95 0.0016 s, max 0.035 s | evidence/m1/sqlite-contention.json |
+| Jailed live launcher | describe answered inside tools/operator_jail.sh | evidence/m1/operator-jail-check.txt |
+| Secret scan (evidence, docs, src, tests, tools) | clean (exit 0) | tools/secret_scan.py |
+
+Cost: $0 model spend (no model calls in M1; Codex reviews inside the subscription allowance). Live Sim Hours: not
+touched. Nothing pushed.
+
+### M1 VERDICT: **PASS (local gate L1)**
+All applicable local tests pass. Per plan L1, the actual relay connection, live second-run semantics, expiry and
+background behaviour are checked at W7/M7, and the stop interface stays provisional until M2 full safety.

@@ -1,8 +1,8 @@
 {
   "milestone": "m1",
-  "at": "2026-12-25T01:19:19Z",
-  "applied": 23,
-  "caught": 22,
+  "at": "2026-12-25T05:18:42Z",
+  "applied": 25,
+  "caught": 25,
   "results": [
     {
       "break": "replay disabled",
@@ -10,8 +10,8 @@
       "selector": "idempot",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 97 deselected in 2.94s",
-      "seconds": 5.0
+      "pytest": "1 failed, 97 deselected in 2.99s",
+      "seconds": 5.1
     },
     {
       "break": "stop leaves claimed jobs",
@@ -19,8 +19,8 @@
       "selector": "stop",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 7 passed, 86 deselected in 17.24s",
-      "seconds": 19.3
+      "pytest": "1 failed, 7 passed, 86 deselected in 17.32s",
+      "seconds": 19.4
     },
     {
       "break": "checkpoint durability not sync",
@@ -34,11 +34,11 @@
     {
       "break": "one-open-session index dropped",
       "file": "src/opdesk/db.py",
-      "selector": "unique or concurrent",
+      "selector": "h1_database",
       "applied": true,
-      "caught": false,
-      "pytest": "4 passed, 98 deselected in 7.15s",
-      "seconds": 9.2
+      "caught": true,
+      "pytest": "1 failed, 101 deselected in 1.60s",
+      "seconds": 3.6
     },
     {
       "break": "workflow guard ignores token",
@@ -46,8 +46,8 @@
       "selector": "n2_n3 or guard",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 1 passed, 100 deselected in 5.10s",
-      "seconds": 7.1
+      "pytest": "1 failed, 1 passed, 100 deselected in 4.98s",
+      "seconds": 7.0
     },
     {
       "break": "checkpoint writes not fenced",
@@ -55,7 +55,7 @@
       "selector": "m10_h6_h7",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 101 deselected in 3.23s",
+      "pytest": "1 failed, 101 deselected in 3.28s",
       "seconds": 5.3
     },
     {
@@ -64,8 +64,8 @@
       "selector": "m10_h6_h7",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 101 deselected in 3.50s",
-      "seconds": 5.5
+      "pytest": "1 failed, 101 deselected in 3.58s",
+      "seconds": 5.6
     },
     {
       "break": "health envelope runs any tool",
@@ -73,15 +73,17 @@
       "selector": "n10",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 101 deselected in 3.49s",
-      "seconds": 5.5
+      "pytest": "1 failed, 101 deselected in 3.53s",
+      "seconds": 5.6
     },
     {
       "break": "relay re-executes answered message",
       "file": "src/opdesk/transport/relay.py",
-      "applied": false,
-      "caught": null,
-      "why": "pattern found 0 times"
+      "selector": "h12",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 100 deselected in 3.55s",
+      "seconds": 5.6
     },
     {
       "break": "relay marks any reply as sent",
@@ -89,8 +91,8 @@
       "selector": "m8",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 101 deselected in 3.54s",
-      "seconds": 5.6
+      "pytest": "1 failed, 101 deselected in 3.50s",
+      "seconds": 5.5
     },
     {
       "break": "relay acks transient failures",
@@ -98,7 +100,7 @@
       "selector": "transient",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 101 deselected in 14.94s",
+      "pytest": "1 failed, 101 deselected in 14.96s",
       "seconds": 17.0
     },
     {
@@ -107,7 +109,7 @@
       "selector": "h14",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 100 deselected in 3.06s",
+      "pytest": "1 failed, 100 deselected in 3.02s",
       "seconds": 5.1
     },
     {
@@ -116,7 +118,7 @@
       "selector": "h11 or h5",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 1 passed, 98 deselected in 3.09s",
+      "pytest": "1 failed, 1 passed, 98 deselected in 3.06s",
       "seconds": 5.1
     },
     {
@@ -125,8 +127,8 @@
       "selector": "n7",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 1 passed, 100 deselected in 3.08s",
-      "seconds": 5.1
+      "pytest": "1 failed, 1 passed, 100 deselected in 3.14s",
+      "seconds": 5.2
     },
     {
       "break": "no back-off for a locked job",
@@ -134,15 +136,17 @@
       "selector": "n9",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 101 deselected in 33.11s",
-      "seconds": 35.1
+      "pytest": "1 failed, 101 deselected in 33.36s",
+      "seconds": 35.4
     },
     {
-      "break": "saved input dropped",
+      "break": "saved input not read",
       "file": "src/opdesk/workflow.py",
-      "applied": false,
-      "caught": null,
-      "why": "pattern found 0 times"
+      "selector": "m1_03 or m9",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 92 deselected in 4.67s",
+      "seconds": 6.7
     },
     {
       "break": "owner close leaves work",
@@ -150,7 +154,7 @@
       "selector": "n8",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 7 passed, 94 deselected in 12.92s",
+      "pytest": "1 failed, 7 passed, 94 deselected in 12.90s",
       "seconds": 15.0
     },
     {
@@ -159,8 +163,8 @@
       "selector": "h10",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 1 passed, 99 deselected in 5.80s",
-      "seconds": 7.8
+      "pytest": "1 failed, 1 passed, 99 deselected in 5.91s",
+      "seconds": 7.9
     },
     {
       "break": "signed stop waits on webhook record",
@@ -168,8 +172,8 @@
       "selector": "h13",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 101 deselected in 2.98s",
-      "seconds": 5.0
+      "pytest": "1 failed, 101 deselected in 3.09s",
+      "seconds": 5.1
     },
     {
       "break": "lone surrogate breaks hashing",
@@ -177,7 +181,7 @@
       "selector": "n6 or h14",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 99 deselected in 3.16s",
+      "pytest": "1 failed, 99 deselected in 3.02s",
       "seconds": 5.2
     },
     {
@@ -186,8 +190,8 @@
       "selector": "malformed or n81",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 3 passed, 92 deselected in 6.98s",
-      "seconds": 9.0
+      "pytest": "1 failed, 3 passed, 92 deselected in 7.20s",
+      "seconds": 9.3
     },
     {
       "break": "held rejection not stored with the hold",
@@ -195,8 +199,8 @@
       "selector": "held_rejection",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 101 deselected in 7.36s",
-      "seconds": 9.4
+      "pytest": "1 failed, 101 deselected in 7.40s",
+      "seconds": 9.5
     },
     {
       "break": "second server may share the data folder",
@@ -204,8 +208,8 @@
       "selector": "h16 or second_server",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 100 deselected in 4.21s",
-      "seconds": 6.2
+      "pytest": "1 failed, 100 deselected in 4.34s",
+      "seconds": 6.4
     },
     {
       "break": "relay message locks never released",
@@ -213,7 +217,7 @@
       "selector": "m12",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 101 deselected in 1.74s",
+      "pytest": "1 failed, 101 deselected in 1.72s",
       "seconds": 3.8
     },
     {
@@ -222,8 +226,8 @@
       "selector": "m9",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 101 deselected in 4.75s",
-      "seconds": 6.8
+      "pytest": "1 failed, 101 deselected in 5.02s",
+      "seconds": 7.1
     }
   ]
 }

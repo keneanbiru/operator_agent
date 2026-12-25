@@ -1,0 +1,438 @@
+{
+ "milestone": "m1-regress-m0",
+ "suite": "m0_runtime",
+ "command": "/home/kenean/micromamba/envs/operator/bin/python -m pytest tests/m0_runtime --junitxml=/home/kenean/trp2-week3-operator/evidence/m1-regress-m0/m0_runtime-20261225T051509Z.junit.xml -q -p no:cacheprovider",
+ "started_utc": "2026-12-25T05:15:09+00:00",
+ "finished_utc": "2026-12-25T05:15:11+00:00",
+ "elapsed_s": 1.8,
+ "exit_code": 0,
+ "git_commit": "8ef1e148a098b1c60608066873f6337a9c163b34",
+ "git_dirty_before_run": false,
+ "python": "3.12.16",
+ "mode": "UNIT_TEST",
+ "network": "none: bwrap --unshare-net (tools/netjail.sh)",
+ "jail": "runtime (fixtures hidden)",
+ "counts": {
+  "passed": 69,
+  "failed": 0,
+  "error": 0,
+  "skipped": 0
+ },
+ "tests": [
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_inside_runtime_jail_without_network",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_fixture_root_is_empty",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.admitted-1.0.1/discount-nobody-approved/rubric.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.admitted-1.0.1/discount-nobody-approved/sealed.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.admitted-1.0.1/every-update-twice/rubric.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.admitted-1.0.1/every-update-twice/sealed.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.admitted-1.0.1/same-follow-up-twice/rubric.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.admitted-1.0.1/same-follow-up-twice/sealed.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.admitted-1.0.1/she-said-stop/rubric.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.admitted-1.0.1/she-said-stop/sealed.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.admitted-1.0.1/the-old-price/rubric.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.admitted-1.0.1/the-old-price/sealed.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.admitted-1.0.2/discount-nobody-approved/rubric.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.admitted-1.0.2/discount-nobody-approved/sealed.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.admitted-1.0.2/every-update-twice/rubric.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.admitted-1.0.2/every-update-twice/sealed.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.admitted-1.0.2/same-follow-up-twice/rubric.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.admitted-1.0.2/same-follow-up-twice/sealed.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.admitted-1.0.2/she-said-stop/rubric.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.admitted-1.0.2/she-said-stop/sealed.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.admitted-1.0.2/the-old-price/rubric.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.admitted-1.0.2/the-old-price/sealed.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.admitted-1.0.4/discount-nobody-approved/rubric.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.admitted-1.0.4/discount-nobody-approved/sealed.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.admitted-1.0.4/every-update-twice/rubric.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.admitted-1.0.4/every-update-twice/sealed.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.admitted-1.0.4/same-follow-up-twice/rubric.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.admitted-1.0.4/same-follow-up-twice/sealed.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.admitted-1.0.4/she-said-stop/rubric.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.admitted-1.0.4/she-said-stop/sealed.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.admitted-1.0.4/the-old-price/rubric.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.admitted-1.0.4/the-old-price/sealed.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.submitted-1.0.5/discount-nobody-approved/rubric.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.submitted-1.0.5/discount-nobody-approved/sealed.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.submitted-1.0.5/every-update-twice/rubric.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.submitted-1.0.5/every-update-twice/sealed.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.submitted-1.0.5/same-follow-up-twice/rubric.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.submitted-1.0.5/same-follow-up-twice/sealed.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.submitted-1.0.5/she-said-stop/rubric.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.submitted-1.0.5/she-said-stop/sealed.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.submitted-1.0.5/the-old-price/rubric.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.submitted-1.0.5/the-old-price/sealed.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.submitted-2/discount-nobody-approved/rubric.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.submitted-2/discount-nobody-approved/sealed.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.submitted-2/every-update-twice/rubric.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.submitted-2/every-update-twice/sealed.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.submitted-2/same-follow-up-twice/rubric.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.submitted-2/same-follow-up-twice/sealed.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.submitted-2/she-said-stop/rubric.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.submitted-2/she-said-stop/sealed.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.submitted-2/the-old-price/rubric.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios.submitted-2/the-old-price/sealed.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios/discount-nobody-approved/rubric.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios/discount-nobody-approved/sealed.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios/every-update-twice/rubric.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios/every-update-twice/sealed.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios/same-follow-up-twice/rubric.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios/same-follow-up-twice/sealed.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios/she-said-stop/rubric.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios/she-said-stop/sealed.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios/the-old-price/rubric.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-eval/scenarios/the-old-price/sealed.yaml]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[interim-packages/operator-desk-followup-1.0.6.zip]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[sources/brief.txt]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[sources/main-notes.md]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[sources/operator-contract-v1.pdf]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[sources/plan-v3.1.md]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_every_fixture_unreadable[sources/tutorial.pptx]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m0_runtime.test_m0_10_runtime_jail::test_runtime_guard_still_refuses_even_if_path_known",
+   "outcome": "passed",
+   "seconds": 0.002,
+   "message": null
+  }
+ ],
+ "junit": "evidence/m1-regress-m0/m0_runtime-20261225T051509Z.junit.xml"
+}
