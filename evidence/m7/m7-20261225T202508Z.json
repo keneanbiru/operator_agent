@@ -1,0 +1,42 @@
+{
+ "milestone": "m7",
+ "suite": "m7",
+ "command": "/home/kenean/micromamba/envs/operator/bin/python -m pytest tests/m7 --junitxml=/home/kenean/trp2-week3-operator/evidence/m7/m7-20261225T202508Z.junit.xml -q -p no:cacheprovider",
+ "started_utc": "2026-12-25T20:25:08+00:00",
+ "finished_utc": "2026-12-25T20:25:14+00:00",
+ "elapsed_s": 5.63,
+ "exit_code": 0,
+ "git_commit": "cd33e53000063b65efcc7314079eed95cd6f124b",
+ "git_dirty_before_run": true,
+ "python": "3.12.16",
+ "mode": "UNIT_TEST",
+ "network": "none: bwrap --unshare-net (tools/netjail.sh)",
+ "jail": "runtime (fixtures hidden)",
+ "counts": {
+  "passed": 3,
+  "failed": 0,
+  "error": 0,
+  "skipped": 0
+ },
+ "tests": [
+  {
+   "id": "tests.m7.test_discovery::test_discovery_reads_only_and_never_writes",
+   "outcome": "passed",
+   "seconds": 0.663,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_discovery::test_a_write_tool_cannot_be_called_by_discovery",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_discovery::test_server_in_discovery_mode_discovers_and_records_events_without_writes",
+   "outcome": "passed",
+   "seconds": 3.118,
+   "message": null
+  }
+ ],
+ "junit": "evidence/m7/m7-20261225T202508Z.junit.xml"
+}

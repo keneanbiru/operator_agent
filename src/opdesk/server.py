@@ -393,12 +393,22 @@ def main():
     secret = take_env("OPDESK_SIGNING_SECRET")
     server = Server(("127.0.0.1", port), make_handler(app, Signing(secret, app.op.dbs) if secret else None))
     signal.signal(signal.SIGTERM, lambda *a: sys.exit(0))
+    if os.environ.get("OPDESK_DISCOVERY") == "1":
+        # M7 discovery mode: no agents are wired (App above has no executor), so world events are only recorded;
+        # the watcher lists the world's tools and makes read-only calls once per run (src/opdesk/discovery.py).
+        import threading
+        from . import discovery
+        from .service import Operator
+        assert app.runner.executor is None, "discovery mode must not wire agents"
+        stop_discovery = threading.Event()
+        threading.Thread(target=discovery.watch, args=(lambda: Operator(app.op.dir), stop_discovery),
+                         daemon=True, name="discovery").start()
     key = take_env("SIMHOURS_RELAY_KEY")
     if key:
         from .transport.relay import Relay
         Relay(app.op, key, os.environ.get("OPDESK_RELAY_URL") or None).start()
     print(f"operator front door on http://127.0.0.1:{port}/mcp (signing {'on' if secret else 'off'};"
-          f" relay {'on' if key else 'off'}; recovered {app.recovered} workflows)", flush=True)
+          f" relay {'on' if key else 'off'}; discovery {os.environ.get('OPDESK_DISCOVERY') == '1'}; recovered {app.recovered} workflows)", flush=True)
     try:
         server.serve_forever()
     finally:
