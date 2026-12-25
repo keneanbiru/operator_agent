@@ -1,0 +1,152 @@
+{
+  "milestone": "m4",
+  "at": "2026-12-25T17:57:22Z",
+  "applied": 16,
+  "caught": 16,
+  "results": [
+    {
+      "break": "stale registry not refused",
+      "file": "src/opdesk/context.py",
+      "selector": "test",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 46 passed in 13.47s",
+      "seconds": 15.4
+    },
+    {
+      "break": "forgotten subject not suppressed in context",
+      "file": "src/opdesk/context.py",
+      "selector": "test",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 57 passed in 15.41s",
+      "seconds": 17.3
+    },
+    {
+      "break": "other prospects' bookings enter context",
+      "file": "src/opdesk/context.py",
+      "selector": "test",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 35 passed in 9.46s",
+      "seconds": 11.4
+    },
+    {
+      "break": "sent commitments dropped from context",
+      "file": "src/opdesk/context.py",
+      "selector": "test",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 31 passed in 8.55s",
+      "seconds": 10.5
+    },
+    {
+      "break": "superseded quote treated as current",
+      "file": "src/opdesk/context.py",
+      "selector": "test",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 31 passed in 8.53s",
+      "seconds": 10.5
+    },
+    {
+      "break": "over-budget context not held",
+      "file": "src/opdesk/context.py",
+      "selector": "test",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 34 passed in 9.51s",
+      "seconds": 11.5
+    },
+    {
+      "break": "unprocessed message compacted away",
+      "file": "src/opdesk/context.py",
+      "selector": "test",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 45 passed in 12.92s",
+      "seconds": 14.9
+    },
+    {
+      "break": "stale summary published",
+      "file": "src/opdesk/compaction.py",
+      "selector": "test",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 46 passed in 13.25s",
+      "seconds": 15.2
+    },
+    {
+      "break": "forget registry not re-applied on restore",
+      "file": "src/opdesk/forget.py",
+      "selector": "test",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 51 passed in 14.54s",
+      "seconds": 16.5
+    },
+    {
+      "break": "forgotten threads not deleted",
+      "file": "src/opdesk/forget.py",
+      "selector": "test",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 51 passed in 14.67s",
+      "seconds": 16.7
+    },
+    {
+      "break": "secure delete off",
+      "file": "src/opdesk/db.py",
+      "selector": "test",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 51 passed in 14.54s",
+      "seconds": 16.5
+    },
+    {
+      "break": "WAL not truncated after forget",
+      "file": "src/opdesk/forget.py",
+      "selector": "test",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 51 passed in 14.56s",
+      "seconds": 16.5
+    },
+    {
+      "break": "G1 inbound job done without disposition",
+      "file": "src/opdesk/inbound.py",
+      "selector": "test",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 31 passed in 8.26s",
+      "seconds": 10.2
+    },
+    {
+      "break": "G2 heartbeat reconciliation skipped",
+      "file": "src/opdesk/inbound.py",
+      "selector": "test",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 30 passed in 7.86s",
+      "seconds": 9.8
+    },
+    {
+      "break": "G3 checker truncation retry removed",
+      "file": "src/opdesk/checker.py",
+      "selector": "test",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed in 1.48s",
+      "seconds": 3.4
+    },
+    {
+      "break": "goal tick runs on every tick",
+      "file": "src/opdesk/goals.py",
+      "selector": "test",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 58 passed in 16.13s",
+      "seconds": 18.1
+    }
+  ]
+}

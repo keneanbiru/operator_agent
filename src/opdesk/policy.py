@@ -171,6 +171,10 @@ def check_opt_out(conn, reg, p, now_v):
     if not p.person_id or p.kind not in PROSPECT_KINDS + ("book_call", "pilot_order"):
         return []
     r = conn.execute("SELECT opted_out_at_v, opt_out_withdrawn_at_v FROM people WHERE person_id=?", (p.person_id,)).fetchone()
+    from .forget import ident
+    if (not r or not r["opted_out_at_v"]) and conn.execute(
+            "SELECT 1 FROM suppression WHERE id=?", (ident("latch", None, p.person_id),)).fetchone():
+        return [("NEVER", "R01", "opt-out retained across restore")]
     if r and r["opted_out_at_v"] and not r["opt_out_withdrawn_at_v"]:
         return [("NEVER", "R01", f"{p.person_id} asked not to be contacted (since {r['opted_out_at_v']})")]
     return []

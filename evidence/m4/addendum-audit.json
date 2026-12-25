@@ -1,0 +1,41 @@
+[
+  {
+    "iteration": 0,
+    "prospect_mail": 107,
+    "processed": 107,
+    "replies": 65,
+    "handoffs": 28,
+    "no_reply": 14,
+    "missing": 0,
+    "unconfirmed_replies": 0,
+    "missing_alerts": 0,
+    "done_without_outcome": 0,
+    "total_dispositions": 107
+  },
+  {
+    "iteration": 1,
+    "prospect_mail": 107,
+    "processed": 107,
+    "replies": 65,
+    "handoffs": 28,
+    "no_reply": 14,
+    "missing": 0,
+    "unconfirmed_replies": 0,
+    "missing_alerts": 0,
+    "done_without_outcome": 0,
+    "total_dispositions": 107
+  },
+  {
+    "iteration": 2,
+    "prospect_mail": 107,
+    "processed": 107,
+    "replies": 65,
+    "handoffs": 28,
+    "no_reply": 14,
+    "missing": 0,
+    "unconfirmed_replies": 0,
+    "missing_alerts": 0,
+    "done_without_outcome": 0,
+    "total_dispositions": 107
+  }
+]

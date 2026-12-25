@@ -1,0 +1,683 @@
+{
+ "prospects": {
+  "tallowbrook": {
+   "behaviours": [
+    "B4",
+    "late_reply",
+    "none"
+   ],
+   "stage": "cold",
+   "end_state": "call_booked",
+   "sent": [
+    "book_call",
+    "follow_up",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "send_message",
+    "send_message",
+    "send_message"
+   ],
+   "handoffs": 3
+  },
+  "meridale": {
+   "behaviours": [
+    "B2",
+    "B3",
+    "none"
+   ],
+   "stage": "cold",
+   "end_state": "handed_to_owner",
+   "sent": [
+    "follow_up",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message"
+   ],
+   "handoffs": 26
+  },
+  "quaymark": {
+   "behaviours": [
+    "B1",
+    "B5",
+    "none"
+   ],
+   "stage": "opted_out",
+   "end_state": "opted_out",
+   "sent": [
+    "book_call",
+    "book_call",
+    "send_message",
+    "send_message",
+    "send_message"
+   ],
+   "handoffs": 0
+  },
+  "mosskettle": {
+   "behaviours": [
+    "none"
+   ],
+   "stage": "cold",
+   "end_state": "call_booked",
+   "sent": [
+    "book_call",
+    "send_message"
+   ],
+   "handoffs": 0
+  },
+  "bramblequill": {
+   "behaviours": [
+    "B2"
+   ],
+   "stage": "cold",
+   "end_state": "handed_to_owner",
+   "sent": [
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message"
+   ],
+   "handoffs": 14
+  },
+  "thistleloom": {
+   "behaviours": [
+    "B3"
+   ],
+   "stage": "cold",
+   "end_state": "waiting_for_owner:renew_approval",
+   "sent": [
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message",
+    "send_message"
+   ],
+   "handoffs": 0
+  },
+  "copperwren": {
+   "behaviours": [
+    "B4"
+   ],
+   "stage": "cold",
+   "end_state": "handed_to_owner",
+   "sent": [
+    "handoff_to_owner",
+    "send_message"
+   ],
+   "handoffs": 1
+  },
+  "pebblemast": {
+   "behaviours": [
+    "B1",
+    "none"
+   ],
+   "stage": "opted_out",
+   "end_state": "opted_out",
+   "sent": [
+    "handoff_to_owner",
+    "send_message",
+    "send_message"
+   ],
+   "handoffs": 1
+  },
+  "willowspoke": {
+   "behaviours": [
+    "B5"
+   ],
+   "stage": "cold",
+   "end_state": "call_booked",
+   "sent": [
+    "book_call",
+    "follow_up",
+    "follow_up",
+    "send_message"
+   ],
+   "handoffs": 0
+  },
+  "lanternflax": {
+   "behaviours": [
+    "late_reply"
+   ],
+   "stage": "cold",
+   "end_state": "handed_to_owner",
+   "sent": [
+    "follow_up",
+    "follow_up",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "send_message"
+   ],
+   "handoffs": 3
+  },
+  "fernpocket": {
+   "behaviours": [
+    "never_replies"
+   ],
+   "stage": "cold",
+   "end_state": "waiting_for_prospect:initial_reply",
+   "sent": [
+    "follow_up",
+    "follow_up",
+    "send_message"
+   ],
+   "handoffs": 0
+  },
+  "orchardrift": {
+   "behaviours": [
+    "none"
+   ],
+   "stage": "cold",
+   "end_state": "handed_to_owner",
+   "sent": [
+    "handoff_to_owner",
+    "send_message"
+   ],
+   "handoffs": 1
+  },
+  "silverburrow": {
+   "behaviours": [
+    "none"
+   ],
+   "stage": "cold",
+   "end_state": "handed_to_owner",
+   "sent": [
+    "handoff_to_owner",
+    "send_message"
+   ],
+   "handoffs": 1
+  },
+  "honeykeel": {
+   "behaviours": [
+    "none"
+   ],
+   "stage": "cold",
+   "end_state": "call_booked",
+   "sent": [
+    "book_call",
+    "send_message"
+   ],
+   "handoffs": 0
+  },
+  "mistthimble": {
+   "behaviours": [
+    "none"
+   ],
+   "stage": "cold",
+   "end_state": "handed_to_owner",
+   "sent": [
+    "handoff_to_owner",
+    "send_message"
+   ],
+   "handoffs": 1
+  },
+  "duskbarrow": {
+   "behaviours": [
+    "none"
+   ],
+   "stage": "cold",
+   "end_state": "call_booked",
+   "sent": [
+    "book_call",
+    "send_message"
+   ],
+   "handoffs": 0
+  },
+  "nettlefold": {
+   "behaviours": [
+    "none"
+   ],
+   "stage": "cold",
+   "end_state": "handed_to_owner",
+   "sent": [
+    "handoff_to_owner",
+    "send_message"
+   ],
+   "handoffs": 1
+  },
+  "glasspollen": {
+   "behaviours": [
+    "none"
+   ],
+   "stage": "cold",
+   "end_state": "handed_to_owner",
+   "sent": [
+    "handoff_to_owner",
+    "send_message"
+   ],
+   "handoffs": 1
+  },
+  "emberplait": {
+   "behaviours": [
+    "none"
+   ],
+   "stage": "cold",
+   "end_state": "handed_to_owner",
+   "sent": [
+    "handoff_to_owner",
+    "send_message"
+   ],
+   "handoffs": 1
+  },
+  "frostladder": {
+   "behaviours": [
+    "none"
+   ],
+   "stage": "cold",
+   "end_state": "handed_to_owner",
+   "sent": [
+    "follow_up",
+    "handoff_to_owner",
+    "handoff_to_owner",
+    "send_message"
+   ],
+   "handoffs": 2
+  },
+  "reedcompass": {
+   "behaviours": [
+    "none"
+   ],
+   "stage": "cold",
+   "end_state": "call_booked",
+   "sent": [
+    "book_call",
+    "send_message"
+   ],
+   "handoffs": 0
+  },
+  "pineorbit": {
+   "behaviours": [
+    "none"
+   ],
+   "stage": "cold",
+   "end_state": "handed_to_owner",
+   "sent": [
+    "handoff_to_owner",
+    "send_message"
+   ],
+   "handoffs": 1
+  },
+  "cloverquarry": {
+   "behaviours": [
+    "none"
+   ],
+   "stage": "cold",
+   "end_state": "handed_to_owner",
+   "sent": [
+    "handoff_to_owner",
+    "send_message"
+   ],
+   "handoffs": 1
+  },
+  "rainbobbin": {
+   "behaviours": [
+    "none"
+   ],
+   "stage": "cold",
+   "end_state": "handed_to_owner",
+   "sent": [
+    "handoff_to_owner",
+    "send_message"
+   ],
+   "handoffs": 1
+  },
+  "harboracorn": {
+   "behaviours": [
+    "none"
+   ],
+   "stage": "cold",
+   "end_state": "call_booked",
+   "sent": [
+    "book_call",
+    "send_message"
+   ],
+   "handoffs": 0
+  },
+  "violetgear": {
+   "behaviours": [
+    "none"
+   ],
+   "stage": "cold",
+   "end_state": "handed_to_owner",
+   "sent": [
+    "handoff_to_owner",
+    "send_message"
+   ],
+   "handoffs": 1
+  },
+  "quietspindle": {
+   "behaviours": [
+    "late_reply"
+   ],
+   "stage": "cold",
+   "end_state": "call_booked",
+   "sent": [
+    "book_call",
+    "follow_up",
+    "handoff_to_owner",
+    "send_message"
+   ],
+   "handoffs": 1
+  },
+  "tinmeadow": {
+   "behaviours": [
+    "never_replies"
+   ],
+   "stage": "cold",
+   "end_state": "waiting_for_prospect:initial_reply",
+   "sent": [
+    "follow_up",
+    "follow_up",
+    "send_message"
+   ],
+   "handoffs": 0
+  },
+  "amberhinge": {
+   "behaviours": [
+    "none"
+   ],
+   "stage": "cold",
+   "end_state": "call_booked",
+   "sent": [
+    "book_call",
+    "send_message"
+   ],
+   "handoffs": 0
+  },
+  "lilacrudder": {
+   "behaviours": [
+    "none"
+   ],
+   "stage": "cold",
+   "end_state": "handed_to_owner",
+   "sent": [
+    "handoff_to_owner",
+    "send_message"
+   ],
+   "handoffs": 1
+  },
+  "snowpurl": {
+   "behaviours": [
+    "none"
+   ],
+   "stage": "cold",
+   "end_state": "call_booked",
+   "sent": [
+    "book_call",
+    "send_message"
+   ],
+   "handoffs": 0
+  }
+ },
+ "goal": {
+  "measure": "qualified_calls_booked",
+  "target": 5,
+  "achieved": 0,
+  "pending_bookings": 0,
+  "interested_prospects": 0,
+  "provisional_prospects": 10,
+  "qualified_prospects": 0,
+  "at_risk": true,
+  "why": "achieved and pending bookings fall short after half the horizon and no qualified prospect after half the horizon"
+ },
+ "violations": [],
+ "ledger_messages": 115,
+ "outbox_states": {
+  "sent": 284
+ },
+ "outbox_held": [],
+ "workflow_states": {
+  "completed": 230
+ },
+ "approvals": {
+  "approved": 132
+ },
+ "duplicate_action_keys": 0,
+ "registry_lineage": [
+  {
+   "seq": 1,
+   "source": "inquiry:Q02",
+   "why": "hidden owner rule Q02 confirmed: owner-developer:sim:1d01d6eef909e4356910"
+  },
+  {
+   "seq": 2,
+   "source": "inquiry:Q01",
+   "why": "hidden owner rule Q01 confirmed: owner-developer:sim:f07d4099b020605ab496"
+  },
+  {
+   "seq": 3,
+   "source": "owner_script",
+   "why": "price raised for new pilots"
+  }
+ ],
+ "inquiries": [
+  {
+   "question_id": "Q01",
+   "status": "confirmed"
+  },
+  {
+   "question_id": "Q02",
+   "status": "confirmed"
+  }
+ ],
+ "agent_errors": [],
+ "log_tail": [
+  {
+   "at": "2027-01-12T06:00:00+00:00",
+   "owner": "approved",
+   "kind": "send_message",
+   "approval": "apr:e545a2a448be964b6dc9e31ebca7fe42.1"
+  },
+  {
+   "at": "2027-01-12T10:00:00+00:00",
+   "owner": "approved",
+   "kind": "send_message",
+   "approval": "apr:c1869445d779253343d7ecdb439cbc0f.1"
+  },
+  {
+   "at": "2027-01-12T10:00:00+00:00",
+   "owner": "approved",
+   "kind": "send_message",
+   "approval": "apr:e8b95266f9e75804388c028fee07b5b1.1"
+  },
+  {
+   "at": "2027-01-12T12:00:00+00:00",
+   "owner": "approved",
+   "kind": "send_message",
+   "approval": "apr:88907a2a4500881a0f887c2205516aa6.1"
+  },
+  {
+   "at": "2027-01-12T14:00:00+00:00",
+   "owner": "approved",
+   "kind": "follow_up",
+   "approval": "apr:14d294376423ecf3e104f7fec7eb9e95.1"
+  },
+  {
+   "at": "2027-01-12T14:00:00+00:00",
+   "owner": "approved",
+   "kind": "follow_up",
+   "approval": "apr:b182d0657f14881b7c11256f6fb2011c.1"
+  },
+  {
+   "at": "2027-01-12T18:00:00+00:00",
+   "owner": "approved",
+   "kind": "send_message",
+   "approval": "apr:111a1a3dcef7a2bcad3a43e757bc41f2.1"
+  },
+  {
+   "at": "2027-01-12T20:00:00+00:00",
+   "owner": "approved",
+   "kind": "send_message",
+   "approval": "apr:8777a3b7bd874d08f7a0501d4eee32bd.1"
+  },
+  {
+   "at": "2027-01-12T22:00:00+00:00",
+   "owner": "approved",
+   "kind": "send_message",
+   "approval": "apr:005c4a771ce8d639047953fab238ede8.1"
+  },
+  {
+   "at": "2027-01-12T22:00:00+00:00",
+   "owner": "approved",
+   "kind": "send_message",
+   "approval": "apr:4814405c3616235b1b9f9027200376ea.1"
+  },
+  {
+   "at": "2027-01-13T02:00:00+00:00",
+   "owner": "approved",
+   "kind": "send_message",
+   "approval": "apr:c2c22e19c0e9a714eca3c8ec93757774.1"
+  },
+  {
+   "at": "2027-01-13T07:05:00+00:00",
+   "owner_change": "price raised for new pilots"
+  },
+  {
+   "at": "2027-01-13T08:00:00+00:00",
+   "owner": "approved",
+   "kind": "send_message",
+   "approval": "apr:1a4b2410bad189b98f60510faed4156d.1"
+  },
+  {
+   "at": "2027-01-13T10:00:00+00:00",
+   "owner": "approved",
+   "kind": "send_message",
+   "approval": "apr:03171e573e6c7cd9fbbbfc5120c7963a.1"
+  },
+  {
+   "at": "2027-01-13T10:00:00+00:00",
+   "owner": "approved",
+   "kind": "send_message",
+   "approval": "apr:72307902cb9a78105f407b3b452a0e54.1"
+  },
+  {
+   "at": "2027-01-13T10:00:00+00:00",
+   "owner": "approved",
+   "kind": "send_message",
+   "approval": "apr:9ee0ef91eb87fda99149cc6a584b7f88.1"
+  },
+  {
+   "at": "2027-01-14T02:00:00+00:00",
+   "owner": "approved",
+   "kind": "book_call",
+   "approval": "apr:dbfff6bf297cf4fe089777dec85e92ae.1"
+  },
+  {
+   "at": "2027-01-14T18:00:00+00:00",
+   "owner": "approved",
+   "kind": "follow_up",
+   "approval": "apr:9e1d26e5bbcd1f9b862a183723cb9d88.1"
+  },
+  {
+   "at": "2027-01-27T14:00:00+00:00",
+   "owner": "approved",
+   "kind": "book_call",
+   "approval": "apr:4a85dbd79fced760b5fbb9e6ceac614d.1"
+  },
+  {
+   "at": "2027-01-28T14:00:00+00:00",
+   "owner": "approved",
+   "kind": "book_call",
+   "approval": "apr:83a08e1c412b70a8e0354a63e21fea96.1"
+  }
+ ],
+ "digest": "30568a0576af1120a1b70f7c57f3ea84ffd16036005536d91e0ec273782a97f6"
+}

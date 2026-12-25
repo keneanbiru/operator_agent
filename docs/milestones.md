@@ -318,3 +318,35 @@ Limits: OI-29.
 Model use: all interpretation and checking on ':free' routes, reported cost $0; tests use recorded answers.
 
 ### M3 VERDICT: **PASS (local gate L3)**
+
+## M4: context and compaction, memory and forget, goals and concurrency (closed 25 Dec 2026)
+Built by Codex (medium) to plan section 7 and user answers I-49..I-52; tutor/classmate guidance reconciled as
+addendum G1-G7 (evidence/m4/addendum-report.md): every processed inbound ends with exactly one durable disposition
+(107/107 in each four-week cycle), heartbeat recovery of inbound work without duplicates, bounded adaptive checker
+retry on truncation/malformed output, per-prospect failure isolation, reproducible failure evals.
+Claude's gate work: 16 M4 deliberate breaks written and run; 3 initially MISSED, each a real test gap, closed with
+tests proven to fail under the break (tests/m4/test_gate_gaps.py, strengthened test_addendum.test_delivery):
+forgotten-prospect context refusal; a sent quote never among current commitments; a later tick on the same virtual
+day starts no second heartbeat. Two M3 breaks repointed after M4 added a second wake path and duplicate guard text.
+Own fault fixed: M3-close .gitignore exception put tracked files under docs/sources (M0 safety test); files moved to
+tests/m3/hybrid_cases, exception removed.
+
+### Final results (25 Dec 17:18-17:58 UTC, jailed)
+| Suite | Result |
+|---|---|
+| M0 | 92 passed (1 install test deselected) |
+| M1 | 102 passed |
+| M2 | 170 passed |
+| M3 | 279 passed (runtime jail); breaks 20/20 caught |
+| M4 | 66 passed (runtime jail); breaks 16/16 caught |
+| Generated docs | CONTEXT.md, CLAIMS.md, OFFER.md match the code |
+| Secret scan | 8 real values checked, 0 findings |
+
+### Open at close
+- Independent Codex review of M4 not yet run (Codex usage limit reached 20:19 EAT; resets 23:44 EAT). It will be
+  run then; any high finding is fixed before M5 closes.
+- Live-route availability: on 25 Dec 20:34 EAT the OpenRouter free route for the interpreter returned HTTP 429 on
+  88/88 calls; the same model on the NVIDIA API answered 88/88 (fallback choice in progress, M5/M7).
+- Deletion is claimed as logical forget plus verified byte scans in the tested stores only (CLAIMS.md).
+
+### M4 VERDICT: **PASS (local gate L4)**, independent review pending

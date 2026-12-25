@@ -84,6 +84,11 @@ class App:
         if row["kind"] in ("tick", "approval.decided"):
             self.runner.wake_settled()
         if row["kind"] == "tick":
+            from . import inbound, registry
+            owners = {p["id"] for p in registry.load().owner.get("people", [])}
+            with tx(c):
+                if self._owns_event(c, job):
+                    inbound.reconcile(c, job["run_id"], owners)
             self._followups(job["run_id"])
         return "done"
 
@@ -147,7 +152,9 @@ class App:
         base = {"run_id": run_id, "now_v": vnow}
         ev = {"event_id": event_id, "kind": kind, "virtual_now": vnow, "payload": payload}
         if kind == "tick":
-            return [("lead-agent", {**base, "kind": "heartbeat"}, None)], None
+            from . import goals
+            goals.tick(self.runner, job, vnow, self._owns_event)
+            return [], None
         if not isinstance(payload, dict):
             return None, "payload is not an object"
         c = self.op.conn

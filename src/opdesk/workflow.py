@@ -91,6 +91,8 @@ class FencedSaver(SqliteSaver):
 
     def put_writes(self, config, writes, task_id, task_path=""):
         self._check(config)
+        writes = [(channel, "node failed" if channel == "__error__" else value)
+                  for channel, value in writes]
         return super().put_writes(config, writes, task_id, task_path)
 
 
@@ -103,6 +105,7 @@ class WorkflowRunner:
         self.op = op
         self.executor, self.outbox = executor, outbox          # M3: agent_task workflows (None in the M1 tests)
         self.ck_conn = sqlite3.connect(op.dir / "checkpoints.db", check_same_thread=False)
+        self.ck_conn.execute("PRAGMA secure_delete=ON")
         self.saver = FencedSaver(self.ck_conn, self)
         self.saver.setup()
         self.graph = self._build().compile(checkpointer=self.saver)
@@ -363,18 +366,25 @@ class WorkflowRunner:
         return n
 
     # ---- registry and jobs ----------------------------------------------------------------------------------------------
-    def start(self, run_id, prospect_id, workflow_id, saved_input, kind="skeleton"):
+    def start(self, run_id, prospect_id, workflow_id, saved_input, kind="skeleton", *, atomic=False):
         tid = thread_id_for(prospect_id, workflow_id)
         c = self.op.conn
-        with tx(c):
+        from contextlib import nullcontext
+        if atomic and not c.in_transaction:
+            raise RuntimeError("missing scheduling transaction")
+        with nullcontext() if atomic else tx(c):
             if not c.execute("SELECT 1 FROM sessions WHERE run_id=? AND state='open'", (run_id,)).fetchone():
                 raise ValueError(f"run {run_id} is not open; no workflow is registered")      # second review N8
+            from .forget import blocked
+            if blocked(c, run_id, prospect_id):
+                raise PermissionError("suppressed workflow")
             now = time.time()
             c.execute("INSERT OR IGNORE INTO workflows(workflow_id, run_id, prospect_id, thread_id, kind, saved_input_json,"
                       " state, created_at, updated_at) VALUES (?,?,?,?,?,?,'new',?,?)",
                       (workflow_id, run_id, prospect_id, tid, kind, canonical(redact.value(saved_input)), now, now))
             jobs.enqueue(c, f"wf:{workflow_id}:start", "workflow", workflow_id, run_id)
-        faults.point("workflow:after_registry_commit")
+        if not atomic:
+            faults.point("workflow:after_registry_commit")
         return tid
 
     def saved_input(self, wid):
@@ -407,10 +417,16 @@ class WorkflowRunner:
         token = f"{jobs.owner_id()}:t{threading.get_ident()}:g{secrets.token_hex(6)}"
         c = self.op.conn
         with tx(c):
-            row = c.execute("SELECT lock_owner, lock_until FROM workflows WHERE workflow_id=?", (wid,)).fetchone()
+            row = c.execute("SELECT lock_owner, lock_until, run_id, prospect_id FROM workflows WHERE workflow_id=?", (wid,)).fetchone()
             if row is None:
                 raise KeyError(wid)
             free = row["lock_owner"] is None or row["lock_until"] < now or not jobs._pid_alive(row["lock_owner"])
+            if row["prospect_id"] != "-":
+                peers = c.execute("SELECT lock_owner FROM workflows WHERE run_id=? AND prospect_id=? "
+                                  "AND workflow_id<>? AND lock_owner IS NOT NULL AND lock_until>=?",
+                                  (row["run_id"], row["prospect_id"], wid, now))
+                if any(jobs._pid_alive(peer[0]) for peer in peers):
+                    raise LockBusy(wid)
             if not free:
                 raise LockBusy(wid)
             c.execute("UPDATE workflows SET lock_owner=?, lock_until=? WHERE workflow_id=?", (token, now + LOCK_S, wid))

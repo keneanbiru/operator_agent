@@ -92,7 +92,9 @@ class Operator:
         self.dir = paths.data_dir()
         self.db_path = self.dir / "operator.db"
         boot = db.connect(self.db_path)
-        db.migrate(boot)
+        from . import forget
+        applied = db.migrate(boot)
+        forget.initialize(boot, self.dir, "006_m4" in applied)
         boot.close()
         self.dbs = db.ThreadLocalDB(self.db_path)
         self._tl = threading.local()             # per-thread on_answer hook (relay, fourth review H17)
@@ -288,6 +290,10 @@ class Operator:
                 return first
             status, note, job_state, run_id = self._classify_event(args)
             kind, vnow, payload = args.get("kind"), args.get("virtual_now"), args.get("payload")
+            from .forget import blocked
+            if isinstance(payload, dict) and (blocked(self.conn, run_id, payload.get("company"), event_id)
+                                              or blocked(self.conn, run_id, payload.get("from"))):
+                status, note, job_state, payload = "ignored", "suppressed", None, {}
             self.conn.execute(
                 "INSERT INTO inbox(source, event_id, run_id, kind, virtual_now, payload_json, received_at, disposition,"
                 " note) VALUES ('deliver',?,?,?,?,?,?,?,?)",

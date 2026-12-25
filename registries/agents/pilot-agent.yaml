@@ -10,7 +10,7 @@ writes: [memory:system]
 model: null                     # deterministic handler (decision: deterministic code first; M4 measures model roles)
 context_recipe:
   sources: ['signed pilot', 'order status', 'change requests']
-  input_cap_tokens: 0             # not measured yet: a model call is refused until M4 sets it (context.build)
+  input_cap_tokens: 0             # deterministic handler, no model input
   output_reserve_tokens: 0
   kept_out: ['credentials', 'hidden market data']
 playbook: pilot@v1

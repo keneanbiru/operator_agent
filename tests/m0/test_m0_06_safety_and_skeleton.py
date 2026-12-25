@@ -126,6 +126,7 @@ def test_required_artifacts_exist_and_are_committed():
 # regenerated from its source and compared byte for byte, so it cannot pretend either.
 GENERATED = {"RULES.md": ["tools/gen_rules.py", "--check"]}       # M2: generated from registries/rules.yaml
 GENERATED["OFFER.md"] = ["tools/gen_offer.py", "--check"]
+GENERATED["CONTEXT.md"] = GENERATED["CLAIMS.md"] = ["tools/gen_m4.py", "--check"]
 
 
 def test_skeletons_do_not_pretend_to_be_results():

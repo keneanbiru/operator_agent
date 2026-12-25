@@ -22,6 +22,10 @@ def put(conn, *, run_id, scope, subject, key, value, evidence, kind="observation
     rid = f"mem_{secrets.token_hex(8)}"
     now = time.time()
     with tx(conn):
+        from .forget import blocked, control, retire
+        control(conn)
+        if blocked(conn, run_id, subject, evidence, scope, key):
+            raise PermissionError("suppressed memory")
         old = conn.execute("SELECT record_id, version FROM memory_records WHERE run_id=? AND scope=? AND subject=? AND"
                            " key=? AND status='current'", (run_id, scope, subject, key)).fetchone()
         if old:
@@ -30,17 +34,30 @@ def put(conn, *, run_id, scope, subject, key, value, evidence, kind="observation
                      " status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,'current',?,?)",
                      (rid, scope, subject, run_id, key, value, evidence, kind, (old["version"] + 1) if old else 1, now, now))
         if old:
+            retire(conn, old["record_id"], old["version"])
             conn.execute("UPDATE memory_records SET replaced_by=? WHERE record_id=?", (rid, old["record_id"]))
         conn.execute("UPDATE runtime_state SET value=CAST(value AS INTEGER)+1 WHERE key='memory_version'")
     return rid
 
 
 def get(conn, *, run_id, scope, subject, key):
-    r = conn.execute("SELECT * FROM memory_records WHERE run_id=? AND scope=? AND subject=? AND key=? AND status='current'",
+    from .forget import control
+    control(conn)
+    r = conn.execute("SELECT * FROM active_memory WHERE run_id=? AND scope=? AND subject=? AND key=? AND status='current'",
                      (run_id, scope, subject, key)).fetchone()
     return dict(r) if r else None
 
 
 def history(conn, *, run_id, scope, subject, key):
+    from .forget import control
+    control(conn)
     return [dict(r) for r in conn.execute("SELECT * FROM memory_records WHERE run_id=? AND scope=? AND subject=? AND key=?"
                                           " ORDER BY version", (run_id, scope, subject, key))]
+
+
+def current(c, run, scope, subject):
+    from .forget import control
+    control(c)
+    return [dict(row) for row in c.execute(
+        "SELECT * FROM active_memory WHERE run_id=? AND scope=? AND subject=? ORDER BY key,record_id",
+        (run, scope, subject))]

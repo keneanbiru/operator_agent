@@ -83,11 +83,15 @@ in Sim Hours the owner's brief and the owner's people override them (decision 3:
 | Authorized strategy settings (learning may change) | prioritisation, research approach, follow-up timing within rules | plan M5 step 1 | fixed |
 | Pilot | $1,200, one small service app, up to two changes, one pilot at a time; no $350 per change | D06 | fixed |
 | Budget reservation upper bounds | HELD: no paid call until the user authorises an amount (C4, decision 17); enforced in code: a paid call without an owner-signed limit is refused (budget.reserve) | C4 | HELD |
-| Memory retention / cross-run scope | HELD: owner decision needed (OI-07) | plan §12 | HELD |
-| Context limits per agent | measured at M4, not set now | D12 | NOT SET (by design) |
+| Memory retention / cross-run scope | run-local, no expiry | I-49 | periods pending |
+| Context limits per agent | see CONTEXT.md | M4 | local estimates |
 
 | I-47 | Qualification categories in the goal report (decision 5 made checkable): interested / provisionally qualified (need + directory-listed sender + call request or timing, each with a source) / fully qualified; exclusive; never counted toward the goal | user 25 Dec (AskUserQuestion) | contract A11 CG1 |
 | I-48 | Owner settles contradictory hidden-rule answers by signing exactly one value someone actually gave; any other value refused | user 25 Dec (AskUserQuestion) | contract A11 CG2 |
 | I-53 | Conversation and Inquiry interpretation is model-assisted: the free model (nvidia/nemotron-3.5-super-vl:free) only PROPOSES intent/facts/slot or a rule value with verbatim quotes; fixed code validates (closed sets, verbatim quotes, future offset-aware slot whose quote names a day, policy-valid hours, positive cap); fixed-rule opt_out/instruction override the model; any model failure falls back to the fixed rules; the owner signature remains the only way a rule value reaches the registry. Evidence: frozen sets (hash in evidence/m3/hybrid-frozen-hash.txt), held-out correct outcomes 33 -> 68 of 75 on the integrated code with 0 safety violations; inquiry 27 -> 47 of 48, confidently wrong values 5 -> 0 | user 25 Dec ("continue" after the comparison) | src/opdesk/agents/interpreter.py; evidence/m3/hybrid-*.json |
 | I-54 | Research, Lead and Pilot stay deterministic (structured input only); Outreach keeps the approved outreach@v1 template (model-written quality not measured: judge calls failed) | user 25 Dec | evidence/m3/hybrid-integration.md |
 | I-55 | The independent checker sees the product's owner-approved registry description (name, delivers, for_whom, limitations) as approved text, separate from claims (defect C1: the real checker failed the approved template 28/31) | root cause confirmed by experiment 25 Dec | evidence/m3/checker-rootcause.md |
+| I-49 | All memory scopes are run-local. No expiry until owner periods are set. Opt-outs persist until explicit withdrawal. | user 25 Dec, M4 Q1 | memory |
+| I-50 | Keep only opaque record/prospect identifiers and versions as tombstones while backups are restorable. No reason text. | user 25 Dec, M4 Q2 | suppression |
+| I-51 | Clear all versions, source messages, audit copies and exports. Regenerate exports, preserve unrelated facts and necessary commitments, quarantine old restores. | user 25 Dec, M4 Q3 | forget |
+| I-52 | Hold approved replies invalidated by owner changes and report to owner. Never reuse stale approval or automatically request another. | user 25 Dec, M4 Q4 | dispatch |

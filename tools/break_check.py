@@ -258,13 +258,14 @@ BREAKS_M3 = [
     ("owner replies never routed", "src/opdesk/server.py",
      "if frm in owners:", "if False:", "owner_answer_goes"),
     ("settled workflow never resumed", "src/opdesk/workflow.py",
-     "if snap.interrupts and self.approvals_settled(", "if False and self.approvals_settled(", "event_becomes"),
+     # M4: the inbound recovery (inbound.py:115) is a second wake path; both pass this single resume gate
+     "if not self.approvals_settled(ids, self._virtual_now(row[\"run_id\"])):", "if True:", "event_becomes"),
     ("waiting envelope not saved", "src/opdesk/agents/executor.py",
      "                        if workflow_id is not None:\n                            c.execute(",
      "                        if False:\n                            c.execute(", "event_becomes"),
     ("approval write ignores guard", "src/opdesk/agents/executor.py",
-     "                        if guard is not None:\n                            check_guard(c)",
-     "                        if False:\n                            check_guard(c)", "executor_guard"),
+     "                        if guard is not None:\n                            check_guard(c)\n                        current = registry.current(",
+     "                        if False:\n                            check_guard(c)\n                        current = registry.current(", "executor_guard"),
     ("full also provisional", "src/opdesk/agents/pipeline.py",
      "full += 1\n            continue", "full += 1\n            provisional += 1\n            continue", "cg1_fully"),
     ("unqualified bookings counted", "src/opdesk/agents/pipeline.py",
@@ -298,7 +299,49 @@ BREAKS_M3 = [
     ("stale offer accepted", "tools/gen_offer.py",
      "        ok = target.exists() and target.read_text() == text", "        ok = True", "stale"),
 ]
-BREAKS = {"m1": BREAKS_M1, "m2": BREAKS_M2, "m3": BREAKS_M3}
+BREAKS_M4 = [
+    # (name, file, exact old text, broken text, -k selector). Written by Claude 25 Dec; each removes one M4 protection.
+    ("stale registry not refused", "src/opdesk/context.py",
+     'if current and current[0] != reg.version:\n            raise ContextOverBudget("stale registry")',
+     'if False:\n            raise ContextOverBudget("stale registry")', "test"),
+    ("forgotten subject not suppressed in context", "src/opdesk/context.py",
+     "if blocked(c, run, subject, ref) or blocked(c, run, person):", "if False:", "test"),
+    ("other prospects' bookings enter context", "src/opdesk/context.py",
+     'facts[table] = rows(f"SELECT * FROM {table} WHERE run_id=? AND prospect_id=?", run, subject)',
+     'facts[table] = rows(f"SELECT * FROM {table} WHERE run_id=? AND prospect_id IS NOT ?", run, subject)', "test"),
+    ("sent commitments dropped from context", "src/opdesk/context.py",
+     "OR (o.state='sent' AND p.kind IN ('book_call','quote_price','pilot_order')))\"", ")\"", "test"),
+    ("superseded quote treated as current", "src/opdesk/context.py",
+     'current["actions"] = [a for a in current["actions"] if a not in historical]', "pass", "test"),
+    ("over-budget context not held", "src/opdesk/context.py",
+     "if count > cap or output > ceiling:", "if False:", "test"),
+    ("unprocessed message compacted away", "src/opdesk/context.py",
+     'recent = [r for r in history if r["seq"] > old[-1]["seq"] or not r["processed"]]',
+     'recent = [r for r in history if r["seq"] > old[-1]["seq"]]', "test"),
+    ("stale summary published", "src/opdesk/compaction.py",
+     "valid = snapshot == reload() and summary == extract(old, snapshot[0])", "valid = True", "test"),
+    ("forget registry not re-applied on restore", "src/opdesk/forget.py",
+     "            apply(c, folder, data)\n        threads", "            pass\n        threads", "test"),
+    ("forgotten threads not deleted", "src/opdesk/forget.py",
+     "                saver.delete_thread(tid)", "                pass", "test"),
+    ("secure delete off", "src/opdesk/db.py",
+     'conn.execute("PRAGMA secure_delete=ON")', 'conn.execute("PRAGMA secure_delete=OFF")', "test"),
+    ("WAL not truncated after forget", "src/opdesk/forget.py",
+     '\n    c.execute("PRAGMA wal_checkpoint(TRUNCATE)")', "\n    pass", "test"),
+    ("G1 inbound job done without disposition", "src/opdesk/inbound.py",
+     'return ("done", None) if recorded(c, run, event) else ("held", PARKED)', 'return ("done", None)', "test"),
+    ("G2 heartbeat reconciliation skipped", "src/opdesk/inbound.py",
+     "for event, raw in rows:\n        p = json.loads(raw)", "for event, raw in []:\n        p = json.loads(raw)", "test"),
+    ("G3 checker truncation retry removed", "src/opdesk/checker.py",
+     "if client.max_tokens >= 8000:\n            return None\n        larger",
+     "if True:\n            return None\n        larger", "test"),
+    # the daily goal tick is exactly-once by TWO protections (due time and the per-day workflow id); either alone
+    # holds, so the break removes both in one replacement
+    ("goal tick runs on every tick", "src/opdesk/goals.py",
+     'if row and (row["state"] != "active" or now < policy.vtime(row["due_v"])):\n            return\n        goal = registry.current(c, run, runner.executor.reg_loader()).owner["goal"]\n        start = c.execute("SELECT virtual_start FROM sessions WHERE run_id=?", (run,)).fetchone()[0]\n        end = policy.vtime(start) + timedelta(days=goal["horizon_days"])\n        report = goal_report(c, run, {**goal, "now_v": stamp})\n        state = "met" if report["achieved"] >= goal["target"] else "expired" if now >= end else "active"\n        due = now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)\n        c.execute("INSERT OR REPLACE INTO goals VALUES(?,\'campaign\',NULL,?,?,?,?,?,?,?,?,?)",\n                  (run, goal["text"], canonical(goal), "heartbeat", min(due,end).isoformat(),\n                   end.isoformat(), canonical(report), "target, deadline or session stop", stamp, state))\n        task = dict(kind="heartbeat", run_id=run, now_v=stamp)\n        runner.start(run, "-", f"goal:{run}:{now.date()}"',
+     'if row and row["state"] != "active":\n            return\n        goal = registry.current(c, run, runner.executor.reg_loader()).owner["goal"]\n        start = c.execute("SELECT virtual_start FROM sessions WHERE run_id=?", (run,)).fetchone()[0]\n        end = policy.vtime(start) + timedelta(days=goal["horizon_days"])\n        report = goal_report(c, run, {**goal, "now_v": stamp})\n        state = "met" if report["achieved"] >= goal["target"] else "expired" if now >= end else "active"\n        due = now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)\n        c.execute("INSERT OR REPLACE INTO goals VALUES(?,\'campaign\',NULL,?,?,?,?,?,?,?,?,?)",\n                  (run, goal["text"], canonical(goal), "heartbeat", min(due,end).isoformat(),\n                   end.isoformat(), canonical(report), "target, deadline or session stop", stamp, state))\n        task = dict(kind="heartbeat", run_id=run, now_v=stamp)\n        runner.start(run, "-", f"goal:{run}:{stamp}"', "test"),
+]
+BREAKS = {"m1": BREAKS_M1, "m2": BREAKS_M2, "m3": BREAKS_M3, "m4": BREAKS_M4}
 
 
 def main():

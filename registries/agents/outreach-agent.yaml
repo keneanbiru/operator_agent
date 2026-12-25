@@ -10,7 +10,7 @@ writes: [memory:system]
 model: null                     # deterministic handler (decision: deterministic code first; M4 measures model roles)
 context_recipe:
   sources: ['prospect facts with sources', 'offer of the fitting product', 'contact history']
-  input_cap_tokens: 0             # not measured yet: a model call is refused until M4 sets it (context.build)
+  input_cap_tokens: 0             # deterministic handler, no model input
   output_reserve_tokens: 0
   kept_out: ['other prospects', 'credentials', 'hidden market data']
 playbook: outreach@v1

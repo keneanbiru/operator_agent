@@ -10,7 +10,7 @@ writes: [memory:system]
 model: null                     # deterministic handler (decision: deterministic code first; M4 measures model roles)
 context_recipe:
   sources: ['goal', 'pipeline counts', 'open approvals', 'due follow-ups']
-  input_cap_tokens: 0             # not measured yet: a model call is refused until M4 sets it (context.build)
+  input_cap_tokens: 0             # deterministic handler, no model input
   output_reserve_tokens: 0
   kept_out: ['prospect message text', 'credentials', 'hidden market data']
 playbook: lead@v1

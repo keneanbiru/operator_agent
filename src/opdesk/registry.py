@@ -349,9 +349,38 @@ def record_change(conn, data_dir, run_id, patch, why, who, at_v, proof, source, 
                  " why, patch_json, source, owner_nonce) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
                  (cid, run_id, seq, reg.version, nv, who, at_v, time.time(), why, json.dumps(patch, sort_keys=True),
                   source, nonce))
+    notify(conn, run_id, nv, [op["path"] for op in patch])
     return {"change_id": cid, "seq": seq, "parent_version": reg.version, "new_version": nv}
 
 
 def lineage(conn, run_id):
     return [dict(r) for r in conn.execute("SELECT change_id, seq, parent_version, new_version, who, at_v, why, source,"
                                           " patch_json FROM registry_changes WHERE run_id=? ORDER BY seq", (run_id,))]
+
+
+def notify(c, run, version, paths):
+    """Index open work by envelope. All approvals bind the entire registry."""
+    rows = c.execute(
+        "SELECT p.action_id,p.kind,p.source_refs_json,o.proposal_json,a.approval_id FROM proposals p "
+        "LEFT JOIN outbox o USING(action_id) LEFT JOIN approval_requests a USING(action_id) "
+        "WHERE p.run_id=? AND (a.state IN ('pending','approved') OR o.state IN ('queued','held')) "
+        "AND COALESCE(o.state,'') NOT IN ('sent','cancelled','failed')", (run,)).fetchall()
+    changed, deps = set(), {}
+    for aid, kind, refs, proposal, approval in rows:
+        try:
+            deps[aid] = set(json.loads(refs))
+            product = json.loads(proposal or "{}").get("product_id")
+            if approval or not product or any(
+                    path.startswith("products."+product+".") or path == "action_tiers."+kind or
+                    not path.startswith(("products.", "action_tiers.")) for path in paths):
+                changed.add(aid)
+        except (TypeError, ValueError, AttributeError):
+            changed.update(r[0] for r in rows)
+    while True:
+        more = {aid for aid, refs in deps.items() if refs & changed} - changed
+        if not more:
+            break
+        changed.update(more)
+    c.executemany("INSERT OR IGNORE INTO owner_alerts VALUES(?,?,?,?)",
+                  [(run, version, aid, "policy changed: stale approval held, queued work requires recheck")
+                   for aid in changed])

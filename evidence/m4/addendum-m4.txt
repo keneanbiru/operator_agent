@@ -1,0 +1,38 @@
+checker length False [4000, 8000] uncertain
+.conversation length False [8000] price_question
+.inquiry length False [8000] None
+.checker empty False [4000, 4000] uncertain
+.conversation empty False [8000, 8000] price_question
+.inquiry empty False [8000, 8000] None
+.checker malformed False [4000, 4000] uncertain
+.conversation malformed False [8000, 8000] price_question
+.inquiry malformed False [8000, 8000] None
+.checker missing False [4000, 4000] uncertain
+.conversation missing False [8000, 8000] price_question
+.inquiry missing False [8000, 8000] None
+.checker schema False [4000, 4000] uncertain
+.conversation schema False [8000, 8000] price_question
+.inquiry schema False [8000, 8000] None
+.checker length True [4000, 8000] pass
+.conversation length True [8000] price_question
+.inquiry length True [8000] None
+.checker empty True [4000, 4000] pass
+.conversation empty True [8000, 8000] interest
+.inquiry empty True [8000, 8000] (20, [])
+.checker malformed True [4000, 4000] pass
+.conversation malformed True [8000, 8000] interest
+.inquiry malformed True [8000, 8000] (20, [])
+.checker missing True [4000, 4000] pass
+.conversation missing True [8000, 8000] interest
+.inquiry missing True [8000, 8000] (20, [])
+.checker schema True [4000, 4000] pass
+.conversation schema True [8000, 8000] interest
+.inquiry schema True [8000, 8000] (20, [])
+.......What's our warehouse code? 3295 True
+How much? 3105 False
+.........PAIR [[False, 5958, 0.02555439500429202], [True, 3097, 0.02566833299351856]]
+...ROLES {'inquiry-agent': 800, 'research-agent': 362, 'outreach-agent': 2071, 'pilot-agent': 1666, 'lead-agent': 2593}
+.REPLAY False 6187 0.0042867539887083694 free 0.0
+REPLAY True 3307 0.005513323994819075 free 0.0
+...............
+64 passed in 18.14s

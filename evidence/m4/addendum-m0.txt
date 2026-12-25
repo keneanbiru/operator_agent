@@ -1,0 +1,134 @@
+FFFFFFF.....FE..EE..E.EE.........F..FF.........F..FFF.....FFFFF....FFF.. [ 78%]
+........FFF.F.F.....                                                     [100%]
+==================================== ERRORS ====================================
+______________ ERROR at setup of test_every_brief_phrase_is_real _______________
+E   fixtures.FixtureError: fixture missing: /home/kenean/trp2-week3-fixtures/sources/brief-full.txt (see docs/fixtures.md)
+__________ ERROR at setup of test_all_referenced_tests_exist_in_plan ___________
+E   fixtures.FixtureError: fixture missing: /home/kenean/trp2-week3-fixtures/sources/plan-v3.1.md (see docs/fixtures.md)
+______________ ERROR at setup of test_all_decisions_exist_in_plan ______________
+E   fixtures.FixtureError: fixture missing: /home/kenean/trp2-week3-fixtures/sources/plan-v3.1.md (see docs/fixtures.md)
+________________ ERROR at setup of test_rubric_rows_all_traced _________________
+E   fixtures.FixtureError: fixture missing: /home/kenean/trp2-week3-fixtures/sources/brief-full.txt (see docs/fixtures.md)
+__________ ERROR at setup of test_twelve_persistent_properties_traced __________
+E   fixtures.FixtureError: fixture missing: /home/kenean/trp2-week3-fixtures/sources/plan-v3.1.md (see docs/fixtures.md)
+____ ERROR at setup of test_every_amendment_cites_text_that_is_in_the_brief ____
+E   fixtures.FixtureError: fixture missing: /home/kenean/trp2-week3-fixtures/sources/brief-full.txt (see docs/fixtures.md)
+=================================== FAILURES ===================================
+E   subprocess.CalledProcessError: Command '['/home/kenean/micromamba/envs/operator/bin/python', '-I', '/home/kenean/work/tools/inventory.py', '/tmp/pytest-of-kenean/pytest-15/test_week2_reference_is_ffb2290/inv.json']' returned non-zero exit status 1.
+/home/kenean/micromamba/envs/operator/lib/python3.12/subprocess.py:571: subprocess.CalledProcessError: Command '['/home/kenean/micromamba/envs/operator/bin/python', '-I', '/home/kenean/work/tools/inventory.py', '/tmp/pytest-of-kenean/pytest-15/test_week2_reference_is_ffb2290/inv.json']' returned non-zero exit status 1.
+E   subprocess.CalledProcessError: Command '['/home/kenean/micromamba/envs/operator/bin/python', '-I', '/home/kenean/work/tools/inventory.py', '/tmp/pytest-of-kenean/pytest-15/test_other_week2_copy_has_no_c0/inv.json']' returned non-zero exit status 1.
+/home/kenean/micromamba/envs/operator/lib/python3.12/subprocess.py:571: subprocess.CalledProcessError: Command '['/home/kenean/micromamba/envs/operator/bin/python', '-I', '/home/kenean/work/tools/inventory.py', '/tmp/pytest-of-kenean/pytest-15/test_other_week2_copy_has_no_c0/inv.json']' returned non-zero exit status 1.
+E   subprocess.CalledProcessError: Command '['/home/kenean/micromamba/envs/operator/bin/python', '-I', '/home/kenean/work/tools/inventory.py', '/tmp/pytest-of-kenean/pytest-15/test_router_head0/inv.json']' returned non-zero exit status 1.
+/home/kenean/micromamba/envs/operator/lib/python3.12/subprocess.py:571: subprocess.CalledProcessError: Command '['/home/kenean/micromamba/envs/operator/bin/python', '-I', '/home/kenean/work/tools/inventory.py', '/tmp/pytest-of-kenean/pytest-15/test_router_head0/inv.json']' returned non-zero exit status 1.
+E   subprocess.CalledProcessError: Command '['/home/kenean/micromamba/envs/operator/bin/python', '-I', '/home/kenean/work/tools/inventory.py', '/tmp/pytest-of-kenean/pytest-15/test_environment_is_isolated_p0/inv.json']' returned non-zero exit status 1.
+/home/kenean/micromamba/envs/operator/lib/python3.12/subprocess.py:571: subprocess.CalledProcessError: Command '['/home/kenean/micromamba/envs/operator/bin/python', '-I', '/home/kenean/work/tools/inventory.py', '/tmp/pytest-of-kenean/pytest-15/test_environment_is_isolated_p0/inv.json']' returned non-zero exit status 1.
+E   subprocess.CalledProcessError: Command '['/home/kenean/micromamba/envs/operator/bin/python', '-I', '/home/kenean/work/tools/inventory.py', '/tmp/pytest-of-kenean/pytest-15/test_submitted_scenarios_match0/inv.json']' returned non-zero exit status 1.
+/home/kenean/micromamba/envs/operator/lib/python3.12/subprocess.py:571: subprocess.CalledProcessError: Command '['/home/kenean/micromamba/envs/operator/bin/python', '-I', '/home/kenean/work/tools/inventory.py', '/tmp/pytest-of-kenean/pytest-15/test_submitted_scenarios_match0/inv.json']' returned non-zero exit status 1.
+E   subprocess.CalledProcessError: Command '['/home/kenean/micromamba/envs/operator/bin/python', '-I', '/home/kenean/work/tools/inventory.py', '/tmp/pytest-of-kenean/pytest-15/test_interim_world_component_c0/inv.json']' returned non-zero exit status 1.
+/home/kenean/micromamba/envs/operator/lib/python3.12/subprocess.py:571: subprocess.CalledProcessError: Command '['/home/kenean/micromamba/envs/operator/bin/python', '-I', '/home/kenean/work/tools/inventory.py', '/tmp/pytest-of-kenean/pytest-15/test_interim_world_component_c0/inv.json']' returned non-zero exit status 1.
+E   subprocess.CalledProcessError: Command '['/home/kenean/micromamba/envs/operator/bin/python', '-I', '/home/kenean/work/tools/inventory.py', '/tmp/pytest-of-kenean/pytest-15/test_inventory_contains_no_sec0/inv.json']' returned non-zero exit status 1.
+/home/kenean/micromamba/envs/operator/lib/python3.12/subprocess.py:571: subprocess.CalledProcessError: Command '['/home/kenean/micromamba/envs/operator/bin/python', '-I', '/home/kenean/work/tools/inventory.py', '/tmp/pytest-of-kenean/pytest-15/test_inventory_contains_no_sec0/inv.json']' returned non-zero exit status 1.
+E   KeyError: 'head'
+/home/kenean/work/tests/m0/test_m0_02_backup.py:78: KeyError: 'head'
+E   FileNotFoundError: [Errno 2] No such file or directory: PosixPath('/home/kenean/trp2-week2-lab/delivery-harness')
+/home/kenean/micromamba/envs/operator/lib/python3.12/subprocess.py:1955: FileNotFoundError: [Errno 2] No such file or directory: PosixPath('/home/kenean/trp2-week2-lab/delivery-harness')
+E   FileNotFoundError: [Errno 2] No such file or directory: PosixPath('/home/kenean/trp2-week2-lab/delivery-harness')
+/home/kenean/micromamba/envs/operator/lib/python3.12/subprocess.py:1955: FileNotFoundError: [Errno 2] No such file or directory: PosixPath('/home/kenean/trp2-week2-lab/delivery-harness')
+E   AssertionError: assert (None is not None) == ('present' in '~/.local/bin/codex present (VERIFIED 24 Dec); login under ~/trp2-week2-lab/codex-home (never copied)')
+     +  where None = <function which at 0x71ae6c0bda80>('codex')
+     +    where <function which at 0x71ae6c0bda80> = shutil.which
+/home/kenean/work/tests/m0/test_m0_05_product_claims.py:58: AssertionError: assert (None is not None) == ('present' in '~/.local/bin/codex present (VERIFIED 24 Dec); login under ~/trp2-week2-lab/codex-home (never copied)')
+E   PermissionError: [Errno 1] Operation not permitted
+/home/kenean/micromamba/envs/operator/lib/python3.12/socket.py:233: PermissionError: [Errno 1] Operation not permitted
+E   PermissionError: [Errno 1] Operation not permitted
+/home/kenean/micromamba/envs/operator/lib/python3.12/socket.py:233: PermissionError: [Errno 1] Operation not permitted
+E   AssertionError: assert {'GITHUB_BOT_...RS_RELAY_KEY'} <= set()
+      
+      Extra items in the left set:
+      'GITHUB_BOT_TOKEN'
+      'SIMHOURS_RELAY_KEY'
+      'OPENROUTER_API_KEY'
+/home/kenean/work/tests/m0/test_m0_06_safety_and_skeleton.py:81: AssertionError: assert {'GITHUB_BOT_...RS_RELAY_KEY'} <= set()
+E   AssertionError: []
+    assert (0 > 0)
+/home/kenean/work/tests/m0/test_m0_06_safety_and_skeleton.py:86: AssertionError: []
+E   AssertionError: assert not ['docs/sources/hybrid/inquiry_prototype.py', 'docs/sources/hybrid/conversation_dev_cases.jsonl', 'docs/sources/hybrid/conversation_prototype.py']
+/home/kenean/work/tests/m0/test_m0_06_safety_and_skeleton.py:154: AssertionError: assert not ['docs/sources/hybrid/inquiry_prototype.py', 'docs/sources/hybrid/conversation_dev_cases.jsonl', 'docs/sources/hybrid/conversation_prototype.py']
+E   AssertionError: assert ['docs/source...N_PLAN_V3.md'] == []
+      
+      Left contains 3 more items, first extra item: 'docs/sources/M4_ANSWERS.md'
+      Use -v to get more diff
+/home/kenean/work/tests/m0/test_m0_06_safety_and_skeleton.py:162: AssertionError: assert ['docs/source...N_PLAN_V3.md'] == []
+E   AssertionError: assert None == '1'
+     +  where None = get('OPDESK_NETJAIL')
+     +    where get = environ({'SHELL': '/bin/bash', 'COREPACK_ENABLE_AUTO_PIN': '0', 'QT_ACCESSIBILITY': '1', 'COLORTERM': 'truecolor', 'XD..., 'PYTEST_CURRENT_TEST': 'tests/m0/test_m0_07_network_isolation.py::test_running_inside_own_network_namespace (call)'}).get
+     +      where environ({'SHELL': '/bin/bash', 'COREPACK_ENABLE_AUTO_PIN': '0', 'QT_ACCESSIBILITY': '1', 'COLORTERM': 'truecolor', 'XD..., 'PYTEST_CURRENT_TEST': 'tests/m0/test_m0_07_network_isolation.py::test_running_inside_own_network_namespace (call)'}) = os.environ
+/home/kenean/work/tests/m0/test_m0_07_network_isolation.py:17: AssertionError: assert None == '1'
+E   AssertionError: assert ['lo', 'enp0s...2', 'docker0'] == ['lo']
+      
+      Left contains 4 more items, first extra item: 'enp0s31f6'
+      Use -v to get more diff
+/home/kenean/work/tests/m0/test_m0_07_network_isolation.py:24: AssertionError: assert ['lo', 'enp0s...2', 'docker0'] == ['lo']
+E   AssertionError: Traceback (most recent call last):
+        File "<string>", line 2, in <module>
+        File "/home/kenean/micromamba/envs/operator/lib/python3.12/socket.py", line 233, in __init__
+          _socket.socket.__init__(self, family, type, proto, fileno)
+      PermissionError: [Errno 1] Operation not permitted
+      
+    assert '' == 'ENETUNREACH'
+      
+      - ENETUNREACH
+/home/kenean/work/tests/m0/test_m0_07_network_isolation.py:32: AssertionError: Traceback (most recent call last):
+E   AssertionError: {'interim-eval/scenarios.admitted-1.0.1/discount-nobody-approved/rubric.yaml': 'fixture missing: /home/kenean/trp2-wee.../trp2-week3-fixtures/interim-eval/scenarios.admitted-1.0.1/every-update-twice/sealed.yaml (see docs/fixtures.md)', ...}
+    assert False
+/home/kenean/work/tests/m0/test_m0_08_evaluator_isolation.py:31: AssertionError: {'interim-eval/scenarios.admitted-1.0.1/discount-nobody-approved/rubric.yaml': 'fixture missing: /home/kenean/trp2-wee.../trp2-week3-fixtures/interim-eval/scenarios.admitted-1.0.1/every-update-twice/sealed.yaml (see docs/fixtures.md)', ...}
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/kenean/trp2-week3-fixtures'
+/home/kenean/micromamba/envs/operator/lib/python3.12/shutil.py:598: FileNotFoundError: [Errno 2] No such file or directory: '/home/kenean/trp2-week3-fixtures'
+E   fixtures.FixtureError: fixture missing: /home/kenean/trp2-week3-fixtures/interim-eval/scenarios.admitted-1.0.1/discount-nobody-approved/rubric.yaml (see docs/fixtures.md)
+/home/kenean/work/tools/fixtures.py:36: fixtures.FixtureError: fixture missing: /home/kenean/trp2-week3-fixtures/interim-eval/scenarios.admitted-1.0.1/discount-nobody-approved/rubric.yaml (see docs/fixtures.md)
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/kenean/trp2-week3-fixtures/sources/brief.txt'
+/home/kenean/micromamba/envs/operator/lib/python3.12/pathlib.py:1013: FileNotFoundError: [Errno 2] No such file or directory: '/home/kenean/trp2-week3-fixtures/sources/brief.txt'
+E   fixtures.FixtureError: fixture missing: /home/kenean/trp2-week3-fixtures/sources/brief.txt (see docs/fixtures.md)
+/home/kenean/work/tools/fixtures.py:36: fixtures.FixtureError: fixture missing: /home/kenean/trp2-week3-fixtures/sources/brief.txt (see docs/fixtures.md)
+E   fixtures.FixtureError: fixture missing: /home/kenean/trp2-week3-fixtures/sources/brief-full.txt (see docs/fixtures.md)
+/home/kenean/work/tools/fixtures.py:36: fixtures.FixtureError: fixture missing: /home/kenean/trp2-week3-fixtures/sources/brief-full.txt (see docs/fixtures.md)
+E   fixtures.FixtureError: fixture missing: /home/kenean/trp2-week3-fixtures/sources/main-notes.md (see docs/fixtures.md)
+/home/kenean/work/tools/fixtures.py:36: fixtures.FixtureError: fixture missing: /home/kenean/trp2-week3-fixtures/sources/main-notes.md (see docs/fixtures.md)
+E   fixtures.FixtureError: fixture missing: /home/kenean/trp2-week3-fixtures/sources/plan-v3.1.md (see docs/fixtures.md)
+/home/kenean/work/tools/fixtures.py:36: fixtures.FixtureError: fixture missing: /home/kenean/trp2-week3-fixtures/sources/plan-v3.1.md (see docs/fixtures.md)
+=========================== short test summary info ============================
+FAILED tests/m0/test_m0_01_inventory.py::test_week2_reference_is_ffb229d_and_clean
+FAILED tests/m0/test_m0_01_inventory.py::test_other_week2_copy_has_no_commits
+FAILED tests/m0/test_m0_01_inventory.py::test_router_head - subprocess.Called...
+FAILED tests/m0/test_m0_01_inventory.py::test_environment_is_isolated_py312
+FAILED tests/m0/test_m0_01_inventory.py::test_submitted_scenarios_match_frozen_baseline
+FAILED tests/m0/test_m0_01_inventory.py::test_interim_world_component_count_recorded_as_observed
+FAILED tests/m0/test_m0_01_inventory.py::test_inventory_contains_no_secret_values
+FAILED tests/m0/test_m0_02_backup.py::test_original_repositories_unchanged_since_m0_baseline
+FAILED tests/m0/test_m0_05_product_claims.py::test_every_evidence_path_exists_at_pinned_commit
+FAILED tests/m0/test_m0_05_product_claims.py::test_claims_match_week2_claims_file_numbering
+FAILED tests/m0/test_m0_05_product_claims.py::test_prerequisites_recorded_match_this_machine
+FAILED tests/m0/test_m0_06_safety_and_skeleton.py::test_outbound_connect_blocked
+FAILED tests/m0/test_m0_06_safety_and_skeleton.py::test_loopback_still_works
+FAILED tests/m0/test_m0_06_safety_and_skeleton.py::test_secret_scan_loads_real_values
+FAILED tests/m0/test_m0_06_safety_and_skeleton.py::test_repository_and_evidence_free_of_secrets
+FAILED tests/m0/test_m0_06_safety_and_skeleton.py::test_no_secrets_or_sealed_halves_tracked
+FAILED tests/m0/test_m0_06_safety_and_skeleton.py::test_no_evaluation_or_course_files_anywhere_in_working_tree
+FAILED tests/m0/test_m0_07_network_isolation.py::test_running_inside_own_network_namespace
+FAILED tests/m0/test_m0_07_network_isolation.py::test_only_loopback_interface_and_no_routes
+FAILED tests/m0/test_m0_07_network_isolation.py::test_subprocess_without_inprocess_patch_cannot_connect
+FAILED tests/m0/test_m0_08_evaluator_isolation.py::test_all_fixtures_present_with_pinned_hashes
+FAILED tests/m0/test_m0_08_evaluator_isolation.py::test_tampered_or_missing_fixture_is_refused
+FAILED tests/m0/test_m0_08_evaluator_isolation.py::test_no_repository_file_equals_or_quotes_a_sealed_file
+FAILED tests/m0/test_m0_08_evaluator_isolation.py::test_evaluator_jail_can_read_fixtures_positive_control
+FAILED tests/m0/test_m0_09_notes_and_brief.py::test_old_copy_was_incomplete_and_full_brief_has_every_section
+FAILED tests/m0/test_m0_09_notes_and_brief.py::test_full_brief_contains_every_line_of_the_old_copy
+FAILED tests/m0/test_m0_09_notes_and_brief.py::test_every_quote_is_exact_text_of_the_notes
+FAILED tests/m0/test_m0_09_notes_and_brief.py::test_statuses_valid_and_tests_exist_in_plan
+ERROR tests/m0/test_m0_03_traceability.py::test_every_brief_phrase_is_real - ...
+ERROR tests/m0/test_m0_03_traceability.py::test_all_referenced_tests_exist_in_plan
+ERROR tests/m0/test_m0_03_traceability.py::test_all_decisions_exist_in_plan
+ERROR tests/m0/test_m0_03_traceability.py::test_rubric_rows_all_traced - fixt...
+ERROR tests/m0/test_m0_03_traceability.py::test_twelve_persistent_properties_traced
+ERROR tests/m0/test_m0_03_traceability.py::test_every_amendment_cites_text_that_is_in_the_brief
+28 failed, 58 passed, 1 deselected, 6 errors in 3.99s

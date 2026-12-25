@@ -51,6 +51,9 @@ def qualified(c, run_id, prospect_id, criteria):
 
 
 def add_evidence(c, run_id, prospect_id, criterion, fact: Fact, at_v):
+    from ..forget import blocked
+    if blocked(c, run_id, prospect_id, getattr(fact, "source", None)):
+        raise PermissionError("suppressed evidence")
     if criterion not in _criteria(c, run_id):
         raise ValueError("unknown qualification criterion")
     if not isinstance(fact, Fact) or fact.subject != prospect_id:
@@ -230,13 +233,13 @@ def goal_report(c, run_id, owner_goal):
             )
         }
         if "need" in observed and ("timing" in observed or c.execute(
-            "SELECT 1 FROM memory_records WHERE run_id=? AND scope='prospect' "
+            "SELECT 1 FROM active_memory WHERE run_id=? AND scope='prospect' "
             "AND subject=? AND key='meeting_request' AND status='current' "
             "AND kind='observation' AND length(trim(value))>0 "
             "AND length(trim(evidence))>0",
             (run_id, pid),
         ).fetchone()) and c.execute(
-            "SELECT 1 FROM memory_records m "
+            "SELECT 1 FROM active_memory m "
             "JOIN json_each(m.value) person "
             # contact_events has no prospect column: the person being listed in THIS prospect's directory entry
             # ties them to it (Claude's prompt misdescribed the table; corrected in review).

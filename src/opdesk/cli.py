@@ -1,5 +1,7 @@
 """Owner command line (local, authenticated with the owner key; agents never run it).
 
+  python -m opdesk.cli forget RUN entry|prospect ID
+  python -m opdesk.cli alerts
   python -m opdesk.cli init-owner
   python -m opdesk.cli decide <approval_id> approved|refused
   python -m opdesk.cli close-session <run_id> "<reason>"
@@ -15,7 +17,18 @@ def main(argv=None):
     if not a:
         print(__doc__)
         return 2
+    if a[0] == "forget":
+        from . import paths
+        lock = paths.lock_data_dir()
     op = Operator()
+    if a[0] == "forget" and len(a) == 4:
+        from .forget import forget
+        forget(op, *a[1:], owner.sign(op.dir, tuple(a)))
+        return 0
+    if a == ["alerts"]:
+        for row in op.conn.execute("SELECT * FROM owner_alerts ORDER BY rowid"):
+            print(dict(row))
+        return 0
     if a[0] == "init-owner":
         owner.init_key(op.dir)
         print("owner key ready (mode 600) in", op.dir / "owner")

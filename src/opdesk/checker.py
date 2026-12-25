@@ -6,7 +6,7 @@ stored with (action_id, payload_hash, policy_version); the outbox admits a messa
 triple, so an edit or a policy change needs a new check. A timeout, an error or an unreadable answer is 'uncertain',
 which holds the message (fail closed). Clients are tried in order (primary, then fallback); each call is reserved in
 the budget first and traced with its cost class."""
-import json, os, re, subprocess, time
+import copy, json, os, re, subprocess, time
 from dataclasses import dataclass
 
 from . import budget, redact, trace
@@ -49,6 +49,32 @@ class ClientError(RuntimeError):
     pass
 
 
+class Malformed(ClientError):
+    pass
+
+
+class Truncated(ClientError):
+    pass
+
+
+VALIDATION = "\nValidation failed. Return only a complete JSON object matching the requested schema."
+
+
+def retry_request(client, error):
+    """Only the free provider supports adaptive retries. Never mutate a shared client."""
+    if not isinstance(client, OpenRouterFree):
+        return None
+    if isinstance(error, Truncated):
+        if client.max_tokens >= 8000:
+            return None
+        larger = copy.copy(client)
+        larger.max_tokens = 8000
+        return larger, ""
+    if isinstance(error, Malformed):
+        return client, VALIDATION
+    return None
+
+
 class UnexpectedCharge(ClientError):
     def __init__(self, usage):
         super().__init__("unexpected cost on free route")
@@ -85,11 +111,13 @@ class OpenRouterFree:
             if usage.get("cost") not in (None, 0):
                 raise UnexpectedCharge(usage)
             ch = data["choices"][0]
+            if ch.get("finish_reason") == "length":
+                raise Truncated("answer cut off (finish_reason=length)")
             text = ch["message"]["content"] or ""
         except (KeyError, IndexError, ValueError, TypeError):
             raise ClientError("unreadable provider answer") from None
-        if ch.get("finish_reason") == "length" or not text.strip():
-            raise ClientError(f"answer cut off or empty (finish_reason={ch.get('finish_reason')})")
+        if not isinstance(text, str) or not text.strip():
+            raise Malformed("empty answer")
         return Answer(text, self.name, "free", 0.0, usage)
 
 
@@ -174,39 +202,54 @@ def build_prompt(reg, p):
 
 def check(c, reg, p, clients, *, agent="checker", virtual_day=None):
     """Run the chain; store and return (verdict, reasons, model). Never raises for a model failure."""
-    prompt = build_prompt(reg, p)
+    from . import context
+    base = build_prompt(reg, p)
     # Recorded FIRST: until a final verdict is stored, the latest verdict for this envelope is 'uncertain', so a
     # crash or an unexpected error part-way can never leave an older 'pass' in force (review M09).
     gen = _start(c, p, reg)
     tried = []
-    for cl in clients:
+    pending = [(client, "", False) for client in clients]
+    while pending:
+        cl, note, repeated = pending.pop(0)
+
+        def retry(error):
+            request = retry_request(cl, error) if not repeated else None
+            if request:
+                pending.insert(0, (*request, True))
+
         try:
+            prompt, metrics = context.assemble(c, reg, "checker", p.run_id, p.prospect_id, base + note,
+                                                person=p.person_id, ref=p.action_id,
+                                                reserve=getattr(cl, "max_tokens", 0))
             res = budget.reserve(c, scope="models", purpose=f"check {p.action_id}", model=cl.name,
                                  cost_class=cl.cost_class, agent=agent, price_source=_price_source(cl),
                                  run_id=p.run_id, prospect_id=p.prospect_id, virtual_day=virtual_day)
-        except budget.BudgetRefused as e:
+        except (budget.BudgetRefused, context.ContextOverBudget) as e:
             tried.append(f"{cl.name}: budget refused ({e})")
             continue
         t0 = time.monotonic()
         try:
             ans = cl.ask(prompt)
+            context.usage_info(metrics, getattr(ans, "usage", None))
             if not isinstance(getattr(ans, "text", None), str):
                 raise ClientError("non-text answer")
         except Exception as e:      # noqa: BLE001 - every failure becomes a recorded error; the chain goes on
             budget.settle(c, res, None, evidence=f"error: {e}")
+            retry(e)
             tried.append(f"{cl.name}: {e}")
-            _trace(c, p, cl, "check_error", str(e), time.monotonic() - t0)
+            _trace(c, p, cl, metrics, "check_error", str(e), time.monotonic() - t0)
             continue
         lat = time.monotonic() - t0
         budget.settle(c, res, ans.actual_usd, evidence=f"latency {lat:.2f}s")
         got = parse(ans.text)
         if got is None:
+            retry(Malformed())
             tried.append(f"{cl.name}: unreadable verdict")
-            _trace(c, p, cl, "check_unreadable", ans.text[-300:], lat)
+            _trace(c, p, cl, metrics, "check_unreadable", "invalid verdict schema", lat)
             continue
         verdict, reasons = got
         _store(c, p, reg, gen, verdict, reasons, ans.model, lat, cl.cost_class)
-        _trace(c, p, cl, f"check_{verdict}", "; ".join(reasons) or verdict, lat)
+        _trace(c, p, cl, metrics, f"check_{verdict}", "; ".join(reasons) or verdict, lat)
         return verdict, reasons, ans.model
     reasons = ["no checker answered: " + " | ".join(tried)] if tried else ["no checker configured"]
     _store(c, p, reg, gen, "uncertain", reasons, "none", None, "none")
@@ -241,8 +284,8 @@ def _store(c, p, reg, gen, verdict, reasons, model, lat, cost_class):
                   (verdict, canonical(reasons), model, lat, 0.0 if cost_class == "free" else None, cost_class,
                    time.time(), p.action_id, p.payload_hash, reg.version, gen))
 
-def _trace(c, p, cl, action, reason, lat):
+def _trace(c, p, cl, metrics, action, reason, lat):
     with tx(c):
         trace.record(c, trigger=f"check:{p.action_id}", agent="checker", action=action, reason=reason[:1000] or action,
                      model=cl.name, cost_class=cl.cost_class, run_id=p.run_id, action_id=p.action_id,
-                     prospect_id=p.prospect_id, context={"latency_s": round(lat, 3), "payload_hash": p.payload_hash})
+                     prospect_id=p.prospect_id, policy_version=metrics["policy"], context={**metrics, "latency_s": round(lat, 3), "payload_hash": p.payload_hash})

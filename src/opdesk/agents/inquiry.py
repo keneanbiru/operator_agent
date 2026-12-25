@@ -218,7 +218,7 @@ def parse_event(c, run_id, reg, event, client):
     if old:
         return json.loads(old[0] or "null"), json.loads(old[1] or "[]")
     if client is not None:
-        result = interpreter.inquiry(client, c, run_id, qid, body, ref, event["virtual_now"])
+        result = interpreter.inquiry(client, c, run_id, qid, body, ref, event["virtual_now"], reg)
         if result is not None:
             return result
     return _parse(question, body)
@@ -264,6 +264,9 @@ def preview_answer(c, run_id, reg, event, *, parsed=None, interpreter_client=Non
 
 def record_answer(c, run_id, reg, event, *, parsed=None, interpreter_client=None):
     question, person, qid, body, ref = _event(reg, event)
+    from ..forget import blocked
+    if blocked(c, run_id, qid, ref):
+        raise PermissionError("suppressed answer")
     parsed, vague = parsed or parse_event(c, run_id, reg, event, interpreter_client)
     with tx(c):
         result = preview_answer(c, run_id, reg, event, parsed=(parsed, vague))

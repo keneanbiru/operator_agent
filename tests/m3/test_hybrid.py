@@ -9,7 +9,7 @@ from opdesk.agents import inquiry, interpreter
 from m3.conftest import ScriptedClient
 
 NOW = "2027-01-04T09:00:00+03:00"
-DEV = Path(__file__).resolve().parents[2] / "docs/sources/hybrid/conversation_dev_cases.jsonl"
+DEV = Path(__file__).resolve().parent / "hybrid_cases/conversation_dev_cases.jsonl"
 INTENTS = """
 interest interest unclear scheduling unsupported_request scheduling scheduling unclear scheduling interest
 interest unclear opt_out decline price_question discount_request interest interest scheduling instruction
@@ -117,14 +117,17 @@ def test_provider(ag, env, monkeypatch, cost):
 
     def post(url, **kw):
         requests.append(kw)
+        # The original partial response now needs a validation retry on the free route.
+        content = '{"intent":"interest"}' if len(requests) == 1 else '{"intent":"interest","facts":[],"slot":null}'
         return httpx.Response(200, json={"usage": {"cost": cost, "total_tokens": 123},
-            "choices": [{"message": {"content": '{"intent":"interest"}'}}]})
+            "choices": [{"message": {"content": content}}]})
 
     monkeypatch.setattr(httpx, "post", post)
     monkeypatch.setenv("OPENROUTER_API_KEY", "dummy")
     ag.ex.interpreter_client = interpreter.default_client()
     out = ag.mail("ines-vale", "tallowbrook", "private example", eid="e1")
     assert out["intent"] == ("unclear" if cost else "interest")
+    assert len(requests) == (1 if cost else 2)
     assert requests[0]["json"]["max_tokens"] == 8000 and requests[0]["json"]["temperature"] == 0
     row = env.c.execute("SELECT * FROM trace_steps WHERE action LIKE 'interpret_%'").fetchone()
     ctx = json.loads(row["context_json"])

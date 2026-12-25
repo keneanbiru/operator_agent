@@ -1,0 +1,58 @@
+[
+  {
+    "agent": "checker",
+    "model": "scripted",
+    "records": 214,
+    "min": 1125,
+    "max": 1964
+  },
+  {
+    "agent": "conversation-agent",
+    "model": "local-script:free",
+    "records": 107,
+    "min": 3256,
+    "max": 4495
+  },
+  {
+    "agent": "conversation-agent",
+    "model": "n/a",
+    "records": 113,
+    "min": 518,
+    "max": 3302
+  },
+  {
+    "agent": "inquiry-agent",
+    "model": "local-script:free",
+    "records": 4,
+    "min": 2359,
+    "max": 2533
+  },
+  {
+    "agent": "inquiry-agent",
+    "model": "n/a",
+    "records": 6,
+    "min": 890,
+    "max": 2604
+  },
+  {
+    "agent": "lead-agent",
+    "model": "n/a",
+    "records": 29,
+    "min": 2595,
+    "max": 2630
+  },
+  {
+    "agent": "outreach-agent",
+    "model": "n/a",
+    "records": 51,
+    "min": 245,
+    "max": 2416
+  },
+  {
+    "agent": "research-agent",
+    "model": "n/a",
+    "records": 31,
+    "min": 314,
+    "max": 378
+  }
+]

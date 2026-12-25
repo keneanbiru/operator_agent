@@ -1,0 +1,9 @@
+[
+  {
+    "role": "conversation-agent",
+    "events": 42,
+    "before_estimate": 224433,
+    "after_estimate": 176340,
+    "model_usd": 0.0
+  }
+]

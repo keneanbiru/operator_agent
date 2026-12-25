@@ -8,7 +8,7 @@ import json
 import time
 from dataclasses import replace
 
-from .. import approvals, checker, memory, outbox as outbox_module, policy, registry, trace
+from .. import context as contexts, approvals, checker, memory, outbox as outbox_module, policy, registry, trace
 from ..db import canonical, tx
 from .. import mode
 from . import inquiry, interpreter, pipeline, records
@@ -33,12 +33,14 @@ class View:
         self.answer_parse = None
         self._reads = frozenset(entry["reads"])
         self.manifest = []
+        self.size = contexts.estimate_tokens(canonical([entry, dataclasses.asdict(task)]))
 
     def require(self, ref):
         if ref not in self._reads:
             raise RoleViolation(f"read outside role permissions: {ref}")
 
     def track(self, ref, value):
+        self.size += contexts.estimate_tokens(canonical([ref, value]))
         self.manifest.append({"ref": ref, "sha256": _digest(value)})
         return copy.deepcopy(value)
 
@@ -73,11 +75,7 @@ class View:
             self._task.prospect_id, self._task.person_id
         ):
             raise RoleViolation("memory read outside assigned prospect")
-        rows = self._c.execute(
-            "SELECT * FROM memory_records WHERE run_id=? AND scope=? AND subject=? "
-            "AND status='current' ORDER BY key,record_id",
-            (self._task.run_id, scope, subject),
-        )
+        rows = memory.current(self._c, self._task.run_id, scope, subject)
         return [self.track(r["record_id"], dict(r)) for r in rows]
 
     def contact(self):
@@ -148,7 +146,7 @@ class View:
 
     def interpret_mail(self, body, ref, fixed):
         self.require("inbox:event")
-        return interpreter.conversation(self._client, self._c, self._task, body, ref, fixed)
+        return interpreter.conversation(self._client, self._c, self._task, body, ref, fixed, self._reg)
 
     def answer_preview(self):
         self.require("registry:owner")
@@ -217,7 +215,8 @@ class Executor:
             "entry_version": entry.get("version"),
             "playbook": entry.get("playbook"),
             "manifest_hash": _digest(manifest),
-            "reads": refs,
+            "reads": refs, "manifest": manifest, "input_estimate": view.size if view else 0,
+            "method": "estimate:chars/4", "reserve": 0, "model_context": False,
         }
         with tx(self.op.conn):
             trace.record(
@@ -472,7 +471,13 @@ class Executor:
                 raise
 
         try:
+            from ..forget import blocked
+            if blocked(c, task.run_id, task.prospect_id, (task.event or {}).get("event_id")):
+                raise RoleViolation("suppressed assignment")
             if workflow_id is not None:
+                saved = c.execute("SELECT state,run_id FROM workflows WHERE workflow_id=?", (workflow_id,)).fetchone()
+                if saved and (saved["state"] == "cancelled" or saved["run_id"] != task.run_id):
+                    raise RoleViolation("cancelled or foreign workflow")
                 run_key = f"{workflow_id}:{agent_id}"
                 row = c.execute(
                     "SELECT result_json FROM agent_runs WHERE run_key=?",
@@ -493,8 +498,14 @@ class Executor:
             ):
                 raise AgentUnavailable(f"agent {agent_id!r} is unavailable")
             task = self._normalize(task)
+            if blocked(c, task.run_id, task.prospect_id) or blocked(c, task.run_id, task.person_id):
+                raise RoleViolation("suppressed assignment")
             view = View(c, entry, task, reg, self.directory, self.interpreter_client)
             if entry["handler"] == "conversation.v1" and task.kind == "mail_received":
+                if c.execute("SELECT 1 FROM people WHERE run_id=? AND person_id=? "
+                             "AND company IS NOT NULL AND company<>?",
+                             (task.run_id,task.person_id,task.prospect_id)).fetchone():
+                    raise RoleViolation("inbound contact assigned to another prospect")
                 view.require("inbox:event")
                 if "memory:prospect" not in entry["writes"]:
                     raise RoleViolation("inbound observation outside role permissions")
@@ -502,7 +513,27 @@ class Executor:
                     c, task.run_id, task.person_id, task.prospect_id,
                     task.event["virtual_now"], task.event["event_id"],
                 )
-            out = HANDLERS[entry["handler"]](Ctx(copy.deepcopy(entry), task, reg, view))
+            from .. import inbound
+            message = None
+            if task.kind in ("mail_received", "owner_answer"):
+                payload = task.event["payload"]
+                subject = task.prospect_id if task.kind == "mail_received" else payload["question_id"]
+                message = (task.run_id, agent_id, task.event["event_id"])
+                c.execute("INSERT OR IGNORE INTO messages(run_id,role,event_id,subject,body) VALUES(?,?,?,?,?)",
+                          (*message, subject, payload["body"]))
+            try:
+                out = HANDLERS[entry["handler"]](Ctx(copy.deepcopy(entry), task, reg, view))
+            except contexts.ContextOverBudget as exc:
+                if task.kind == "mail_received":
+                    from . import intents
+                    if any(intents.classify(payload.get(k) or "").name == "opt_out" for k in ("body", "subject")):
+                        records.record_opt_out(c, task.run_id, task.person_id, task.now_v, message[-1])
+                    with tx(c):
+                        if guard is not None:
+                            check_guard(c)
+                        inbound.interpreted(c, task.run_id, message[-1], "held", [])
+                self._trace(agent_id, task, reg, entry, view, "context_hold", str(exc), [])
+                return dict(agent=agent_id, intent="held", results=[], facts=0, stage=None)
             self._validate(out, entry, task, reg)
             count = self._persist(task, out, reg, view)
             refs = list(dict.fromkeys(
@@ -520,6 +551,13 @@ class Executor:
                 results.append(result)
                 if p.kind == "pilot_order" and result["result"] == "admitted":
                     stage_after = pipeline.stage(c, task.run_id, task.prospect_id)
+            if message and task.kind == "mail_received" and workflow_id is None:
+                with tx(c):
+                    if guard is not None:
+                        check_guard(c)
+                    inbound.interpreted(c, task.run_id, message[-1], out.intent, results)
+            elif message and task.kind == "owner_answer":
+                c.execute("UPDATE messages SET processed=1 WHERE run_id=? AND role=? AND event_id=?", message)
             response = {
                 "agent": agent_id, "intent": out.intent, "stage": stage_after,
                 "results": results, "facts": count,
@@ -532,6 +570,8 @@ class Executor:
                 with tx(c):
                     if guard is not None:
                         check_guard(c)
+                    if task.kind == "mail_received":
+                        inbound.interpreted(c, task.run_id, message[-1], out.intent, results)
                     c.execute(
                         "INSERT OR IGNORE INTO agent_runs(run_key,agent,run_id,result_json,at) "
                         "VALUES(?,?,?,?,?)",

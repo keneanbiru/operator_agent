@@ -252,6 +252,27 @@ CREATE TABLE rule_regressions(
   PRIMARY KEY(run_id,question_id,change_id)
 );
 """),
+    ("006_m4", """
+CREATE TABLE messages(seq INTEGER PRIMARY KEY, run_id TEXT, role TEXT, subject TEXT, event_id TEXT,
+ body TEXT NOT NULL, processed INTEGER DEFAULT 0, UNIQUE(run_id,role,event_id));
+CREATE TABLE summaries(id INTEGER PRIMARY KEY, run_id TEXT, role TEXT, subject TEXT, cursor INTEGER,
+ input_hash TEXT, versions TEXT, summary TEXT, before_tokens INTEGER, after_tokens INTEGER,
+ validation TEXT, cost_class TEXT, cost_usd REAL);
+CREATE TABLE goals(run_id TEXT, goal_id TEXT, prospect_id TEXT, outcome TEXT, criteria TEXT,
+ next_action TEXT, due_v TEXT, deadline TEXT, evidence TEXT, stops TEXT, last_tick TEXT, state TEXT,
+ PRIMARY KEY(run_id,goal_id));
+CREATE TABLE owner_alerts(run_id TEXT, version TEXT, action_id TEXT, reason TEXT,
+ PRIMARY KEY(run_id,version,action_id));
+CREATE TABLE suppression(id TEXT PRIMARY KEY, version INTEGER);
+CREATE VIEW active_memory AS SELECT * FROM memory_records WHERE status='current'
+ AND NOT EXISTS (SELECT 1 FROM suppression WHERE id=record_id);
+CREATE INDEX prospect_lock ON workflows(run_id,prospect_id,lock_owner);
+"""),
+    ("007_inbound", """
+CREATE TABLE inbound_dispositions(run_id TEXT NOT NULL, event_id TEXT NOT NULL,
+ outcome TEXT NOT NULL CHECK(outcome IN ('reply_sent','owner_handoff','no_reply_needed')),
+ reason TEXT NOT NULL CHECK(length(reason)>0), at REAL NOT NULL, PRIMARY KEY(run_id,event_id));
+"""),
 ]
 # Applied migrations are immutable: tests/m1 pins the sha256 of each one. Schema changes go into a NEW entry.
 
@@ -259,6 +280,7 @@ CREATE TABLE rule_regressions(
 def connect(path=None, busy_ms=10000) -> sqlite3.Connection:
     p = Path(path) if path else paths.data_dir() / "operator.db"
     conn = sqlite3.connect(p, timeout=busy_ms / 1000, isolation_level=None, check_same_thread=False)
+    conn.execute("PRAGMA secure_delete=ON")
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA foreign_keys=ON")

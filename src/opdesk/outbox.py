@@ -20,6 +20,7 @@ import datetime as dt
 import dataclasses, hashlib, json, os, secrets, sqlite3, threading, time
 
 from . import approvals, faults, mode, paths, policy, redact, registry, trace
+from . import inbound
 from .db import canonical, tx
 
 CLAIM_S = 60.0
@@ -327,6 +328,10 @@ class Outbox:
 
     def _gate(self, c, reg, p, now_v, approval_id, stage):
         """Inside the caller's transaction. Returns the Decision or raises AdmissionRefused."""
+        from .forget import blocked, ident
+        if (blocked(c, p.run_id, p.prospect_id) or blocked(c, p.run_id, p.person_id) or
+                c.execute("SELECT 1 FROM suppression WHERE id=?", (ident("action", p.run_id, p.action_id),)).fetchone()):
+            raise AdmissionRefused("HOLD", ["suppressed action"])
         d = policy.decide(c, reg, p, now_v)
         try:
             policy.record(c, p, d, stage)
@@ -342,6 +347,13 @@ class Outbox:
             if why:
                 self._trace(c, p, f"{stage}_refused", d, extra=why)
                 raise AdmissionRefused("HOLD", [why])
+        if approval_id and c.execute("SELECT 1 FROM approval_requests WHERE approval_id=? AND policy_version<>?",
+                                     (approval_id, reg.version)).fetchone():
+            c.execute("INSERT OR REPLACE INTO owner_alerts VALUES(?,?,?,?)",
+                      (p.run_id, reg.version, p.action_id, "held: policy changed after approval"))
+            if d.outcome != "WAIT":
+                self._trace(c, p, f"{stage}_refused", d, extra="policy changed after approval, a new approval is needed")
+                raise AdmissionRefused("HOLD", ["policy changed after approval"])
         if d.outcome == "WAIT":
             ok, why = approvals.authorized(c, approval_id, p.action_id, p.payload_hash, now_v, d) if approval_id \
                 else (False, "no approval request")
@@ -531,6 +543,9 @@ class Outbox:
                           ("run_id", p.run_id), ("person_id", dest), ("adapter", adapter_for(reg, p))):
             if row[col] != want:
                 return None, f"stored {col} {row[col]!r} does not match the verified action ({want!r})"
+        trace.record(c, trigger="dispatch", agent="executor", action="refresh", run_id=p.run_id,
+                     action_id=p.action_id, reason="recheck current authority", policy_version=reg.version,
+                     context={"admitted": row["policy_version"], "current": reg.version})
         tok = policy._EXCLUDE_REF.set(row["action_key"])       # executor-owned: ignore only this row's reservation
         try:
             d = self._gate(c, reg, p, now_v, row["approval_id"], "dispatch")
@@ -668,6 +683,7 @@ class Outbox:
             else:
                 n = c.execute("UPDATE outbox SET state='unknown', hold_reason=?, claim_owner=NULL, claim_until=NULL,"
                               " updated_at=? WHERE action_key=? AND claim_owner=?", (err, time.time(), key, tok)).rowcount
+            inbound.delivery(c, key)
             _close_attempt(c, key, state if n else f"{state}_after_claim_lost", err, att)     # THIS attempt (RI03)
             row = c.execute("SELECT * FROM outbox WHERE action_key=?", (key,)).fetchone()
             trace.record(c, trigger=f"outbox:{row['kind']}", agent="executor",
@@ -706,6 +722,7 @@ class Outbox:
                     outcome = "reconciled_held"
                 if not k:
                     continue                                       # another reconciler or a late finish got there first
+                inbound.delivery(c, row["action_key"])
                 _close_attempt(c, row["action_key"], outcome, "authoritative lookup by idempotency key")
                 trace.record(c, trigger="outbox:reconcile", agent="executor", action=outcome, run_id=row["run_id"],
                              action_id=row["action_id"], reason="authoritative lookup by idempotency key",
@@ -767,6 +784,7 @@ def _hold(c, key, why):
     c.execute("UPDATE outbox SET state='held', claim_owner=NULL, claim_until=NULL, hold_reason=?, updated_at=?"
               " WHERE action_key=? AND state IN ('queued','claimed')", (why[:1000], time.time(), key))
     c.execute("DELETE FROM contact_events WHERE ref=? AND direction='out'", (key,))
+    inbound.delivery(c, key)
     _pilot_state(c, key, "released", ("reserved",))          # definite hold: it did not leave (D1)
 
 
@@ -775,6 +793,7 @@ def _cancel(c, key, why):
     c.execute("UPDATE outbox SET state='cancelled', claim_owner=NULL, claim_until=NULL, hold_reason=?, updated_at=?"
               " WHERE action_key=? AND state IN ('queued','claimed')", (why, time.time(), key))
     c.execute("DELETE FROM contact_events WHERE ref=? AND direction='out'", (key,))
+    inbound.delivery(c, key)
     _pilot_state(c, key, "released", ("reserved",))
 
 

@@ -1,0 +1,41 @@
+FAILED tests/m0/test_m0_01_inventory.py::test_week2_reference_is_ffb229d_and_clean
+FAILED tests/m0/test_m0_01_inventory.py::test_other_week2_copy_has_no_commits
+FAILED tests/m0/test_m0_01_inventory.py::test_router_head - subprocess.Called...
+FAILED tests/m0/test_m0_01_inventory.py::test_environment_is_isolated_py312
+FAILED tests/m0/test_m0_01_inventory.py::test_submitted_scenarios_match_frozen_baseline
+FAILED tests/m0/test_m0_01_inventory.py::test_interim_world_component_count_recorded_as_observed
+FAILED tests/m0/test_m0_01_inventory.py::test_inventory_contains_no_secret_values
+FAILED tests/m0/test_m0_02_backup.py::test_original_repositories_unchanged_since_m0_baseline
+FAILED tests/m0/test_m0_05_product_claims.py::test_every_evidence_path_exists_at_pinned_commit
+FAILED tests/m0/test_m0_05_product_claims.py::test_claims_match_week2_claims_file_numbering
+FAILED tests/m0/test_m0_05_product_claims.py::test_prerequisites_recorded_match_this_machine
+FAILED tests/m0/test_m0_06_safety_and_skeleton.py::test_outbound_connect_blocked
+FAILED tests/m0/test_m0_06_safety_and_skeleton.py::test_loopback_still_works
+FAILED tests/m0/test_m0_06_safety_and_skeleton.py::test_secret_scan_loads_real_values
+FAILED tests/m0/test_m0_06_safety_and_skeleton.py::test_repository_and_evidence_free_of_secrets
+FAILED tests/m0/test_m0_06_safety_and_skeleton.py::test_skeletons_do_not_pretend_to_be_results
+FAILED tests/m0/test_m0_06_safety_and_skeleton.py::test_no_secrets_or_sealed_halves_tracked
+FAILED tests/m0/test_m0_06_safety_and_skeleton.py::test_no_evaluation_or_course_files_anywhere_in_working_tree
+FAILED tests/m0/test_m0_07_network_isolation.py::test_running_inside_own_network_namespace
+FAILED tests/m0/test_m0_07_network_isolation.py::test_only_loopback_interface_and_no_routes
+FAILED tests/m0/test_m0_07_network_isolation.py::test_subprocess_without_inprocess_patch_cannot_connect
+FAILED tests/m0/test_m0_08_evaluator_isolation.py::test_all_fixtures_present_with_pinned_hashes
+FAILED tests/m0/test_m0_08_evaluator_isolation.py::test_tampered_or_missing_fixture_is_refused
+FAILED tests/m0/test_m0_08_evaluator_isolation.py::test_no_repository_file_equals_or_quotes_a_sealed_file
+FAILED tests/m0/test_m0_08_evaluator_isolation.py::test_evaluator_jail_can_read_fixtures_positive_control
+FAILED tests/m0/test_m0_09_notes_and_brief.py::test_old_copy_was_incomplete_and_full_brief_has_every_section
+FAILED tests/m0/test_m0_09_notes_and_brief.py::test_full_brief_contains_every_line_of_the_old_copy
+FAILED tests/m0/test_m0_09_notes_and_brief.py::test_every_quote_is_exact_text_of_the_notes
+FAILED tests/m0/test_m0_09_notes_and_brief.py::test_statuses_valid_and_tests_exist_in_plan
+ERROR tests/m0/test_m0_03_traceability.py::test_every_brief_phrase_is_real - ...
+ERROR tests/m0/test_m0_03_traceability.py::test_all_referenced_tests_exist_in_plan
+ERROR tests/m0/test_m0_03_traceability.py::test_all_decisions_exist_in_plan
+ERROR tests/m0/test_m0_03_traceability.py::test_rubric_rows_all_traced - fixt...
+ERROR tests/m0/test_m0_03_traceability.py::test_twelve_persistent_properties_traced
+ERROR tests/m0/test_m0_03_traceability.py::test_every_amendment_cites_text_that_is_in_the_brief
+29 failed, 57 passed, 1 deselected, 6 errors in 4.70s
+102 passed in 263.98s (0:04:23)
+FAILED tests/m2/test_m2_02_04_checker_approvals.py::test_policy_change_after_check_needs_a_new_check
+1 failed, 169 passed in 23.42s
+FAILED tests/m3/test_m3_01_registries.py::test_m3_01_offer_is_generated_and_reproducible
+1 failed, 277 passed, 1 deselected in 69.06s (0:01:09)

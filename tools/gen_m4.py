@@ -1,0 +1,195 @@
+"""Generate CONTEXT and the M4 portion of CLAIMS from local evidence and limits."""
+import json
+from pathlib import Path
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from opdesk.context import LIMITS
+
+EVIDENCE = ROOT / "evidence" / "m4"
+
+
+def render():
+    results = (EVIDENCE / "m4-diagnostic.txt").read_text()
+    pairs = re.findall(r"REPLAY (True|False) (\d+) ([\d.]+) free 0.0", results)
+    assert len(pairs) == 2 and "20 passed" in results
+    compact, = json.loads((EVIDENCE / "compactions.json").read_text())
+    rows = []
+    for x in json.loads((EVIDENCE / "context-measurements.json").read_text()):
+        agent = x["agent"]
+        model = x["model"]
+        budget = "structured / 0 / —" if model == "n/a" else " / ".join(map(str, LIMITS[agent]))
+        rows.append(f'| {agent} | {model} | {x["records"]} | {x["min"]}–{x["max"]} | {budget} |')
+    replay = "\n".join(f'| {enabled} | {tokens} | {float(duration)*1000:.2f} | price_question | yes | free, $0 |'
+                       for enabled,tokens,duration in pairs)
+    context = f"""# Context and memory
+
+## What reached the model
+
+The four-week seed 0 replay used scripted responses. These are **estimates** from
+`evidence/m4/context-measurements.json`. Each model input is one user message.
+The count is the canonical serialized message array length in characters divided by
+four, rounded up. Instructions, output schema, current input and reference data are
+included. The application supplies no separate system message or callable tools.
+Hidden provider framing and CLI-internal context are unknown. Traces link sources,
+protected group hashes, policy version, memory IDs and versions, prompt hash and
+budget. When available, provider input counts are exact for that request. Delta
+means provider count minus estimate. The cycle reported no provider counts.
+
+| Agent | Route | Steps | Estimated input | Input cap / output reserve / trigger |
+|---|---|---:|---:|---|
+{chr(10).join(rows)}
+| pilot-agent | n/a | 1 targeted fixture | 1666 | structured / 0 / — |
+
+Structured rows measure the task, agent definition and tracked reads. They make no
+model call. Pilot had no cycle traffic. Its value comes from test_01_roles_and_usage.
+The limits in src/opdesk/context.py are provisional local ceilings. Conversation
+and Inquiry allow headroom above observed peaks, with compression starting at half
+the cap. Checker has the larger ceiling to allow exact rules and proposal text.
+Agent YAML can narrow the input cap. The existing free clients set max_tokens to
+8000 for interpretation and initially 4000 for checking. A length stop allows
+one checker retry at 8000. The interpreter already reserves 8000 and falls back
+on length. A malformed free response permits one retry with a validation note
+within the same one-retry limit. Each attempt gets its own measured context,
+reservation and trace. The CLI reserve is planning space
+only. [OpenRouter](https://openrouter.ai/nvidia/nemotron-3.5-super-vl%3Afree/)
+advertises a 1M context for Nemotron. The subscription CLI window and hidden
+tokenizer overhead remain unverified. No paid capacity is assumed.
+
+## Recipes
+
+* Research reads one public directory entry and writes sourced prospect facts.
+* Outreach reads the assigned contact history, offer and rules. It uses outreach@v1
+  and submits the exact draft for checking.
+* Conversation gets one untrusted email, time, extraction schema, current rules,
+  prices, prospect and contact memory, scoped history and operational records.
+  Only validated evidence reaches memory and qualification. Fixed overrides and
+  model failure fallback remain in the interpreter.
+* Inquiry gets the assigned question, answer, setting schema, current rules and
+  business records for that question. Answers and unresolved differences are
+  evidence. Only a signed owner decision can change a rule.
+* Lead reads aggregate goal evidence, approvals and follow-ups. Pilot reads the
+  assigned status or order, product and scope limits. Both propose through policy.
+* Checker independently gets the exact subject and body, product description,
+  limitations, product prices and discounts, declared verified claims, rules and
+  relevant operational records. No interpreter reasoning or unrelated history.
+
+## Conversation history decision
+
+The final email block contains the complete current body. Time and weekday,
+intent definitions, constraints on evidence, and the JSON schema accompany it.
+The subject also participates in fixed safety checks. The reference prefix
+includes earlier inbound bodies for this run, role and prospect. It can span
+contacts within that prospect. It does not reconstruct a provider mail thread.
+Only quotes in the current body support new model-extracted facts or slots.
+
+In the two recorded test_recall cases, the current warehouse question omitted
+the code and the first 96 characters of the early email omitted it too. Keeping
+the matching original restored the code. The self-contained price question
+needed no such record. During compaction we therefore retain up to two older
+originals sharing at least two distinct words of four or more characters with
+the current body, ranked by overlap then recency. This tests information
+availability. It cannot establish live model accuracy or resolve every reference.
+Sent quotes are protected as historical_quotes. Only current registry prices
+authorize a new quote.
+
+## Pressure and authority
+
+The builder excludes other runs and subjects, filters redundant receipt metadata
+and keeps each pending message plus the latest two processed messages. Under
+pressure it deduplicates older text and emits sourced excerpts, possible question
+IDs, fact and commitment references, conflicting parsed answers and processed IDs.
+It uses a smaller candidate only. Each publication checks the original rows and
+current protected snapshot inside a write transaction. The summary and cursor
+commit together. A stale result leaves a rejection trace. Raw rows remain the
+source on every rebuild. Overflow or staleness holds the task. Checker failure
+cannot supply a pass.
+
+Current approvals, action hashes and payloads, prices, pending workflows, bookings,
+pilots and opt-out latches stay separate from summaries. Resume loads the pending
+envelope by ID. Admission and dispatch recheck live policy, authority, contact
+reservations and the latest checker generation. Owner alerts are available with
+`python -m opdesk.cli alerts`.
+
+## Paired replay
+
+Same recorded Conversation reply, task, history, model settings and booking.
+Elapsed milliseconds include assembly and the recorded proposal path.
+
+| Compact | Input estimate | ms | Validated intent | Booking kept | Model cost |
+|---|---:|---:|---|---|---|
+{replay}
+
+Compaction reduced estimated input and increased elapsed time in this single pair.
+Recorded answers test validation and preservation, not model quality. In the cycle,
+{compact['events']} compactions reduced summed estimates from {compact['before_estimate']} to {compact['after_estimate']}.
+Extraction itself made no model calls. Subscription costs remain unknown.
+
+## Memory and recovery
+
+Prospect, business and system records are run-local with no time expiry. Replacing
+a key links versions transactionally. The active view excludes retired and forgotten
+records. Use only current filtered records for future dreaming. Opt-outs persist
+until explicit withdrawal. See CLAIMS.md for maintenance and restore boundaries.
+"""
+    claims = """# M4 claims and limits
+
+The local diagnostic evidence supports **logical forget**. In test_13_14_15 the
+planted string also disappeared from both database and WAL pairs after secure
+delete, saver thread deletion and WAL truncation. That byte scan does not prove
+general physical erasure. See tests/m4/test_forget.py and evidence/m4/m4-diagnostic.txt.
+
+With workers drained and the server stopped, use the authenticated owner CLI
+`python -m opdesk.cli forget RUN entry RECORD_ID` or
+`python -m opdesk.cli forget RUN prospect PROSPECT_ID`. Entry removal covers the
+key lineage. Related work may be cancelled conservatively. Prospect removal also
+deletes closed or cancelled graph threads. Approval IDs and interrupt references
+carry no message bodies. The active memory export is rebuilt.
+
+Retained data and reasons
+
+* Opaque record, field, source and subject identifiers and versions prevent replay
+  while affected snapshots remain restorable. No free-text forget reason is kept.
+* Operational identities, opt-outs, reservations, bookings and pilot obligations
+  preserve safety and existing commitments. Policy signatures, hashes, action
+  identities and outcome metadata support audit and duplicate prevention.
+* Old snapshots remain sensitive. Restore the application and checkpoint databases
+  offline, retaining the current control/suppression.json outside those snapshots.
+  Start via Operator before allowing access. Missing control data on an M4 restore
+  or stale replacement history can require a newer snapshot. Never restore the
+  control file from the same backup. Repository backups are separate.
+* The scan covers controlled local copies. External recipients, third-party logs,
+  filesystem remnants, arbitrary transformed text and unmanaged exports are
+  unverified. No live service or paid model was exercised. This is not a release gate.
+"""
+    claims += """
+## M4 addendum
+
+The evidence covers normalized prospect mail in the local agent event loop.
+A handoff is a durable local owner alert. The alerts CLI exposes it. Pending
+approval or outbound delivery can leave work parked until a decision or provider
+outcome arrives. Owner answers follow the separate Inquiry route. M7 owns live
+event mapping, external delivery confirmation and end-to-end tests on live
+channels. No external notice delivery or live provider improvement is claimed.
+
+M4 tests simulate free-route failures and a two-worker overlap. They establish
+neither latency under worker saturation nor model quality. M4 still owns
+validation of retry rates and retrieval quality beyond these fixtures, including
+paraphrases that share no search terms. The context cases measure prompt
+contents and estimated size. They do not establish exact provider token usage.
+M0 and M1 own rerunning isolation checks on a host that supports network and
+runtime namespaces. See evidence/m4/addendum-report.md for diagnostic limits.
+"""
+    return {"CONTEXT.md":context, "CLAIMS.md":claims}
+
+
+if __name__ == "__main__":
+    for name, body in render().items():
+        path = ROOT / name
+        if "--check" in sys.argv:
+            if path.read_text() != body:
+                raise SystemExit(f"{name} is stale")
+        else:
+            path.write_text(body)

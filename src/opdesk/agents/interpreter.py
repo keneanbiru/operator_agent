@@ -1,10 +1,10 @@
-"""One free proposal per inbound event. Only validated observations reach the handlers."""
+"""One proposal with at most one free validation retry. Only validated observations reach the handlers."""
 import hashlib
 import json
 import re
 import time
 
-from .. import budget, checker, policy, trace
+from .. import context as contexts, budget, checker, policy, trace
 from ..db import tx
 from . import intents
 from .types import Fact
@@ -61,11 +61,42 @@ def default_client():
     return checker.OpenRouterFree(MODEL, max_tokens=8000)
 
 
-def propose(c, client, prompt, *, agent, run_id, ref, now, prospect_id=None):
+def _valid(data, agent, subject):
+    if not isinstance(data, dict):
+        return False
+    if agent == "conversation-agent":
+        slot = data.get("slot")
+        return (set(data) == {"intent", "facts", "slot"} and data["intent"] in INTENTS
+                and isinstance(data["facts"], list)
+                and all(isinstance(f, dict) and f.get("criterion") in tuple(CRIT)
+                        and isinstance(f.get("quote"), str) for f in data["facts"])
+                and (slot is None or isinstance(slot, dict)
+                     and all(isinstance(slot.get(k), str) for k in ("quote", "start"))))
+    value = data.get("value")
+    if data.get("status") == "precise":
+        if subject == "Q02":
+            if type(value) is not int:
+                return False
+        elif not (isinstance(value, dict) and set(value) == {"weekdays","start","end","utc_offset_hours"}
+                  and isinstance(value["weekdays"], list) and all(type(x) is int for x in value["weekdays"])
+                  and isinstance(value["start"], str) and isinstance(value["end"], str)
+                  and type(value["utc_offset_hours"]) in (int, float)):
+            return False
+    elif value is not None:
+        return False
+    return (set(data) == {"status", "quote", "vague", "value"}
+            and data["status"] in ("precise", "vague") and isinstance(data["quote"], str)
+            and isinstance(data["vague"], list) and all(isinstance(v, str) for v in data["vague"]))
+
+
+def propose(c, client, prompt, *, agent, run_id, ref, now, reg, subject, person=None, prospect_id=None, repeated=False):
     if client is None:
         return None
     if client.cost_class != "free" or not client.name.endswith(":free"):
         raise ValueError("interpreter requires a :free client")
+    original, retry = prompt, None
+    prompt, metrics = contexts.assemble(c, reg, agent, run_id, subject, prompt,
+                                        ref=ref if agent == "conversation-agent" else ref.partition(":")[2], person=person, reserve=getattr(client, "max_tokens", 0))
     try:
         reservation = budget.reserve(
             c, scope="models", purpose=f"interpret {ref}", model=client.name,
@@ -84,10 +115,21 @@ def propose(c, client, prompt, *, agent, run_id, ref, now, prospect_id=None):
             outcome = "unexpected_charge"
         else:
             outcome = "unreadable"
-            match = re.search(r"\{.*\}", answer.text, re.S)
-            if match:
-                result = json.loads(match.group(), object_pairs_hook=checker._no_dupes)
+            if isinstance(client, checker.OpenRouterFree):
+                result = json.loads(answer.text, object_pairs_hook=checker._no_dupes)
+                if not _valid(result, agent, subject):
+                    raise ValueError("schema")
                 outcome = "proposal"
+            else:
+                match = re.search(r"\{.*\}", answer.text, re.S)
+                if match:
+                    result = json.loads(match.group(), object_pairs_hook=checker._no_dupes)
+                    outcome = "proposal"
+    except (ValueError, checker.Malformed, checker.Truncated) as exc:
+        result = None
+        outcome = "length" if isinstance(exc, checker.Truncated) else "unreadable"
+        if not repeated:
+            retry = checker.retry_request(client, checker.Malformed() if isinstance(exc, ValueError) else exc)
     except checker.UnexpectedCharge as exc:
         usage, outcome = exc.usage, "unexpected_charge"
         cost = usage["cost"]
@@ -95,7 +137,7 @@ def propose(c, client, prompt, *, agent, run_id, ref, now, prospect_id=None):
         # Neither provider diagnostics nor malformed output may enter the trace.
         result = None
     latency = time.monotonic() - begin
-    context = {"prompt_hash": hashlib.sha256(prompt.encode()).hexdigest(),
+    context = {**contexts.usage_info(metrics, usage), "prompt_hash": hashlib.sha256(prompt.encode()).hexdigest(),
                "message_ref": ref, "latency_s": round(latency, 3)}
     for key in ("prompt_tokens", "completion_tokens", "total_tokens"):
         count = usage.get(key) if isinstance(usage, dict) else None
@@ -107,6 +149,10 @@ def propose(c, client, prompt, *, agent, run_id, ref, now, prospect_id=None):
                      reason=outcome, context=context, model=client.name, run_id=run_id,
                      prospect_id=prospect_id, cost_class="actual" if charged else "free",
                      cost_usd=cost if charged else 0)
+    if retry:
+        other, note = retry
+        return propose(c, other, original + note, agent=agent, run_id=run_id, ref=ref, now=now,
+                       reg=reg, subject=subject, person=person, prospect_id=prospect_id, repeated=True)
     return result if isinstance(result, dict) else None
 
 
@@ -123,13 +169,13 @@ def _quoted(text, quote, minimum=3):
     return isinstance(quote, str) and len(quote.strip()) >= minimum and quote in text
 
 
-def conversation(client, c, task, body, ref, fixed):
+def conversation(client, c, task, body, ref, fixed, reg):
     if client is None:
         return None
     now = task.now_v
     prompt = CONVERSATION_PROMPT.format(msg=body, now=now, weekday=policy.vtime(now).strftime("%A"))
     data = propose(c, client, prompt, agent="conversation-agent", run_id=task.run_id,
-                   ref=ref, now=now, prospect_id=task.prospect_id)
+                   ref=ref, now=now, reg=reg, subject=task.prospect_id, person=task.person_id, prospect_id=task.prospect_id)
     if not data or data.get("intent") not in INTENTS:
         return None
     name = fixed.name if fixed.name in ("opt_out", "instruction") else data["intent"]
@@ -157,11 +203,11 @@ def conversation(client, c, task, body, ref, fixed):
     return intents.Intent(name, facts=list(facts.values())), start, needs_date
 
 
-def inquiry(client, c, run_id, qid, text, ref, now):
+def inquiry(client, c, run_id, qid, text, ref, now, reg):
     if qid not in Q:
         return None
     prompt = INQUIRY_PROMPT.format(question=Q[qid], spec=SPEC[qid], text=text)
-    data = propose(c, client, prompt, agent="inquiry-agent", run_id=run_id, ref=ref, now=now)
+    data = propose(c, client, prompt, agent="inquiry-agent", run_id=run_id, ref=ref, now=now, reg=reg, subject=qid)
     if not data or data.get("status") not in ("precise", "vague"):
         return None
     parts = ["daily_cap"] if qid == "Q02" else ["weekdays", "hours", "timezone"]

@@ -12,7 +12,7 @@ working, and finish it only if they still hold the lease. A lease whose owner pr
 startup; a lease that runs out is taken back by any worker. A job is tried at most max_attempts times, then 'failed'
 (kept, never silently dropped). Concurrency is bounded by the worker count.
 """
-import os, secrets, threading, time, traceback
+import os, secrets, threading, time
 
 from . import redact, trace
 from .db import tx
@@ -105,6 +105,12 @@ def finish(conn, job_id, owner, state="done", error=None) -> bool:
     reclaimed and run again (handlers are idempotent; third review H6)."""
     with tx(conn):
         now = time.time()
+        if state == "done":
+            job = conn.execute("SELECT * FROM jobs WHERE job_id=? AND state='claimed' AND lease_owner=? "
+                               "AND lease_until>=?", (job_id,owner,now)).fetchone()
+            if job and (job["kind"] == "event" or job["kind"] == "workflow" and job["ref"].endswith(":conversation-agent")):
+                from . import inbound
+                state, error = inbound.finish(conn, job)
         return conn.execute("UPDATE jobs SET state=?, last_error=?, lease_owner=NULL, lease_until=NULL, updated_at=?"
                             " WHERE job_id=? AND state='claimed' AND lease_owner=? AND lease_until >= ?",
                             (state, error, now, job_id, owner, now)).rowcount == 1
@@ -163,8 +169,8 @@ class Workers:
             with tx(conn):
                 trace.record(conn, trigger=f"job:{job['kind']}", agent="worker", action="job_error",
                              reason="handler raised; job released for retry", run_id=job["run_id"],
-                             source_ids=[job["ref"]], error=f"{type(e).__name__}: {e}")
-            release(conn, job["job_id"], tok, redact.text(f"{type(e).__name__}: {e}\n{traceback.format_exc()}")[-1000:])  # redact, THEN cut
+                             source_ids=[job["ref"]], error=f"{type(e).__name__}: (redacted)")
+            release(conn, job["job_id"], tok, f"{type(e).__name__}: (redacted)")  # redact, THEN cut
         finally:
             keep.set()
         return True

@@ -1,0 +1,6 @@
+.PAIR [[False, 5939, 0.024800287996185943], [True, 2811, 0.02644297199731227]]
+...ROLES {'inquiry-agent': 800, 'research-agent': 362, 'outreach-agent': 2069, 'pilot-agent': 1666, 'lead-agent': 2593}
+.REPLAY False 6168 0.004081753999344073 free 0.0
+REPLAY True 3288 0.005613258996163495 free 0.0
+...............
+20 passed in 6.23s
