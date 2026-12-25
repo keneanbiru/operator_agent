@@ -100,9 +100,9 @@ j = jobs.claim(op.conn, 'pid:1:test', lease_s=30)
 op.call('deliver', {'event_id':'e2','kind':'tick','virtual_now':'2027-06-01T00:00:00Z','payload':{}})  # a year+ later
 j2 = jobs.claim(op.conn, 'pid:2:test', lease_s=30)
 print('SECOND', j2 and j2['ref'])
-print('FIRST_STILL_CLAIMED', op.conn.execute("select lease_owner from jobs where ref='e1'").fetchone()[0])
+print('FIRST_STILL_CLAIMED', op.conn.execute("select lease_owner from jobs where ref='e1'").fetchone()[0] == j['lease_token'])
 """ % start_args())
-    assert "SECOND e2" in r.stdout and "FIRST_STILL_CLAIMED pid:1:test" in r.stdout, r.stdout + r.stderr
+    assert "SECOND e2" in r.stdout and "FIRST_STILL_CLAIMED True" in r.stdout, r.stdout + r.stderr
 
 
 def test_m1_12_expired_real_lease_is_taken_back(tmp_path):
@@ -116,7 +116,7 @@ op.call('deliver', {'event_id':'e1','kind':'tick','virtual_now':'2026-01-05T09:0
 j = jobs.claim(op.conn, 'pid:1:a', lease_s=0.2)
 time.sleep(0.4)
 j2 = jobs.claim(op.conn, 'pid:1:b', lease_s=30)
-print('RECLAIMED', j2['ref'], j2['attempts'], jobs.finish(op.conn, j['job_id'], 'pid:1:a'))
+print('RECLAIMED', j2['ref'], j2['attempts'], jobs.finish(op.conn, j['job_id'], j['lease_token']))
 """ % start_args())
     assert "RECLAIMED e1 2 False" in r.stdout, r.stdout + r.stderr
 

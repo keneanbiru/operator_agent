@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="2" time="2.050" timestamp="2026-12-25T03:34:36.929706+03:00" hostname="kenean-ThinkPad-T14-Gen-2i"><testcase classname="tests.m1.test_m1_08_transport" name="test_relay_answers_all_five_tools_and_replays_redelivered_items" time="1.881"><failure message="AssertionError: assert 'ignored' == 'accepted'&#10;  &#10;  - accepted&#10;  + ignored">relay_setup = (&lt;m1.fake_relay.FakeRelay object at 0x78924d2e9730&gt;, &lt;m1.helpers.Proc object at 0x78924d304200&gt;, PosixPath('/tmp/pytest-of-kenean/pytest-0/test_relay_answers_all_five_to0'))
+
+    def test_relay_answers_all_five_tools_and_replays_redelivered_items(relay_setup):
+        fr, p, d = relay_setup
+        fr.push("m1", "health", "describe")
+        fr.push("m2", "call", "start_session", start_args())
+        fr.wait_answer("m2")                      # Sim Hours opens the run and gets the answer before any event
+        fr.push("m3", "call", "deliver", {"event_id": "e1", "kind": "tick", "virtual_now": "2026-01-05T09:00:00Z", "payload": {}})
+        fr.push("m4", "call", "status")
+        fr.push("m5", "call", "stop", {"stop_id": "s1", "reason": "r", "virtual_now": "2026-01-05T10:00:00Z"})
+        ans = {m: fr.wait_answer(m)[0] for m in ("m1", "m2", "m3", "m4", "m5")}
+        assert ans["m1"]["output"]["contract"] == "operator"
+        assert ans["m2"]["output"] == {"accepted": True, "message": "session opened"}
+&gt;       assert ans["m3"]["output"]["status"] == "accepted"
+E       AssertionError: assert 'ignored' == 'accepted'
+E         
+E         - accepted
+E         + ignored
+
+tests/m1/test_m1_08_transport.py:34: AssertionError</failure></testcase><testcase classname="tests.m1.test_m1_13_trace_context" name="test_no_managed_cloud_or_deep_agents" time="0.008"><failure message="AssertionError: PosixPath('/home/kenean/trp2-week3-operator/requirements.lock')&#10;assert not &lt;re.Match object; span=(522, 535), match='langgraph-sdk'&gt;&#10;[+2 more lines; full report in element text]">root = PosixPath('/home/kenean/trp2-week3-operator')
+
+    def test_no_managed_cloud_or_deep_agents(root):
+        """Notes N11 / decision I-25 (user instruction 25 Dec): local LangGraph only; no Deep Agents, no managed agents."""
+        import re
+        for p in list((root / "src").rglob("*.py")) + [root / "requirements.lock"]:
+            t = p.read_text().lower()
+&gt;           assert not re.search(r"deepagents|deep_agents|langgraph[_-]?(cloud|platform|sdk)|managed[_-]?agents|"
+                                 r"langgraph_api|langsmith\.deploy", t), p
+E           AssertionError: PosixPath('/home/kenean/trp2-week3-operator/requirements.lock')
+E           assert not &lt;re.Match object; span=(522, 535), match='langgraph-sdk'&gt;
+E            +  where &lt;re.Match object; span=(522, 535), match='langgraph-sdk'&gt; = &lt;function search at 0x789250615440&gt;('deepagents|deep_agents|langgraph[_-]?(cloud|platform|sdk)|managed[_-]?agents|langgraph_api|langsmith\\.deploy', 'aiosqlite==0.22.1\nannotated-types==0.8.0\nanyio==4.16.0\nattrs==26.1.0\ncertifi==2026.11.20\ncffi==2.1.1\ncharset-no...rllib3==2.8.1\nuuid_utils==1.3.0\nuvicorn==0.58.0\nwebsockets==17.4\nwheel==0.48.0\nxxhash==4.1.0\nzstandard==0.26.0\n')
+E            +    where &lt;function search at 0x789250615440&gt; = &lt;module 're' from '/home/kenean/micromamba/envs/operator/lib/python3.12/re/__init__.py'&gt;.search
+
+tests/m1/test_m1_13_trace_context.py:92: AssertionError</failure></testcase></testsuite></testsuites>

@@ -73,7 +73,15 @@ CREATE TABLE trace_steps(
   action TEXT NOT NULL, reason TEXT NOT NULL, source_ids TEXT NOT NULL, policy_version TEXT, context_version TEXT,
   result TEXT, error TEXT, real_at REAL NOT NULL, virtual_at TEXT);
 """),
+    # 002 (25 Dec, second independent review N4/N9): contention back-off for jobs; durable relay replies.
+    ("002_m1_relay_backoff", """
+ALTER TABLE jobs ADD COLUMN not_before REAL NOT NULL DEFAULT 0;
+CREATE TABLE relay_replies(
+  message_id TEXT PRIMARY KEY, reply_json TEXT NOT NULL, state TEXT NOT NULL CHECK(state IN ('pending','sent','failed')),
+  attempts INTEGER NOT NULL DEFAULT 0, created_at REAL NOT NULL, updated_at REAL NOT NULL);
+"""),
 ]
+# Applied migrations are immutable: tests/m1 pins the sha256 of each one. Schema changes go into a NEW entry.
 
 
 def connect(path=None, busy_ms=10000) -> sqlite3.Connection:

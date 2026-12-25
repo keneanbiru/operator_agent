@@ -10,7 +10,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 import fixtures  # noqa: E402
 
 TRACE = yaml.safe_load((ROOT / "docs" / "traceability.yaml").read_text())
-STATUSES = {"DONE-M0", "PLANNED", "SUPERSEDED", "RESOLVED-DEFAULT", "UNRESOLVED", "MISSING", "BLOCKED"}
+STATUSES = {"DONE-M0", "DONE-M1", "PLANNED", "SUPERSEDED", "RESOLVED-DEFAULT", "RESOLVED-USER", "UNRESOLVED", "MISSING",
+            "BLOCKED"}
 
 
 # ---- brief blocker -----------------------------------------------------------------------------------------------
@@ -73,9 +74,9 @@ def test_statuses_valid_and_tests_exist_in_plan():
     for r in rows():
         assert r["status"] in STATUSES, r["id"]
         assert set(r["tests"]) <= plan_ids, (r["id"], set(r["tests"]) - plan_ids)
-        if r["status"] in {"PLANNED", "DONE-M0"}:
+        if r["status"] in {"PLANNED", "DONE-M0", "DONE-M1"}:
             assert r["tests"], f"{r['id']} {r['status']} without a test"
-        if r["status"] in {"SUPERSEDED", "UNRESOLVED", "MISSING", "BLOCKED", "RESOLVED-DEFAULT"}:
+        if r["status"] in {"SUPERSEDED", "UNRESOLVED", "MISSING", "BLOCKED", "RESOLVED-DEFAULT", "RESOLVED-USER"}:
             assert r["note"], f"{r['id']} needs a reason"
 
 
@@ -83,6 +84,15 @@ def test_done_m0_rows_only_cite_m0_tests():
     for r in rows():
         if r["status"] == "DONE-M0":
             assert any(t.startswith("M0-") for t in r["tests"]), r["id"]
+
+
+def test_done_m1_rows_cite_m1_tests_that_exist_as_files():
+    for r in rows():
+        if r["status"] == "DONE-M1":
+            assert any(t.startswith("M1-") for t in r["tests"]), r["id"]
+            assert "tests/m1/" in r["note"], f"{r['id']} must name the test file that proves it"
+            for f in re.findall(r"tests/m1/[\w./]+\.py", r["note"]):
+                assert (ROOT / f).exists(), f
 
 
 def test_missing_items_are_in_issue_register():

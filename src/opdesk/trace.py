@@ -43,8 +43,10 @@ def record(conn, *, trigger, agent, action, reason, context=None, model="n/a", c
         "INSERT INTO trace_steps(run_id, workflow_id, action_id, trigger, agent, context_json, model, cost_usd,"
         " cost_status, action, reason, source_ids, policy_version, context_version, result, error, real_at, virtual_at)"
         " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-        (run_id, workflow_id, action_id, trigger, agent, ctx, model, cost_usd, cost_status, action, reason,
-         json.dumps(list(source_ids)), policy_version, context_version,
+        (redact.text(run_id), redact.text(workflow_id), redact.text(action_id), redact.text(trigger), redact.text(agent),
+         ctx, redact.text(model), cost_usd, cost_status, action, reason,
+         json.dumps([redact.text(str(x)) for x in source_ids]), redact.text(policy_version),
+         redact.text(context_version),
          None if result is None else str(result)[:2000], None if error is None else str(error)[:2000],
-         time.time(), virtual_at))
+         time.time(), redact.text(virtual_at)))
     return cur.lastrowid

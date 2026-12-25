@@ -18,6 +18,7 @@ from . import redact, trace
 from .db import tx
 
 LEASE_S = 30.0
+REQUEUE_BACKOFF_S = 0.5
 
 
 def owner_id():
@@ -70,13 +71,15 @@ def enqueue(conn, job_key, kind, ref, run_id=None, state="queued", max_attempts=
 
 
 def claim(conn, owner=None, kinds=None, lease_s=LEASE_S):
-    """Returns the job with job['lease_token'] = the token that must be shown to renew/finish/release."""
+    """Returns the job with job['lease_token'] = the token that must be shown to renew/finish/release. The token is
+    ALWAYS fresh: a caller-given owner is only a prefix (second review H6)."""
     now = time.time()
-    token = owner or new_token()
+    token = f"{owner or owner_id()}:c{secrets.token_hex(6)}"
     with tx(conn):
         q = (f"SELECT * FROM jobs WHERE (state='queued' OR (state='claimed' AND lease_until < ?)) AND {OPEN_RUN}"
+             " AND not_before <= ?"
              + (f" AND kind IN ({','.join('?' * len(kinds))})" if kinds else "") + " ORDER BY job_id LIMIT 1")
-        row = conn.execute(q, (now, *(kinds or ()))).fetchone()
+        row = conn.execute(q, (now, now, *(kinds or ()))).fetchone()
         if row is None:
             return None
         if row["attempts"] >= row["max_attempts"]:
@@ -92,8 +95,9 @@ def claim(conn, owner=None, kinds=None, lease_s=LEASE_S):
 
 def renew(conn, job_id, owner, lease_s=LEASE_S) -> bool:
     with tx(conn):
-        return conn.execute("UPDATE jobs SET lease_until=? WHERE job_id=? AND state='claimed' AND lease_owner=?",
-                            (time.time() + lease_s, job_id, owner)).rowcount == 1
+        now = time.time()           # an expired lease is lost, even if nobody has taken it yet
+        return conn.execute("UPDATE jobs SET lease_until=? WHERE job_id=? AND state='claimed' AND lease_owner=?"
+                            " AND lease_until >= ?", (now + lease_s, job_id, owner, now)).rowcount == 1
 
 
 def finish(conn, job_id, owner, state="done", error=None) -> bool:
@@ -144,9 +148,10 @@ class Workers:
             state = self.handlers[job["kind"]](job) or "done"
             if state == "requeue":      # e.g. the workflow is locked by another worker: not a failure, no attempt used
                 with tx(conn):
+                    # back off a little so other jobs are not starved by the busy one (second review N9)
                     conn.execute("UPDATE jobs SET state='queued', attempts=MAX(attempts-1,0), lease_owner=NULL,"
-                                 " lease_until=NULL, updated_at=? WHERE job_id=? AND state='claimed' AND lease_owner=?",
-                                 (time.time(), job["job_id"], tok))
+                                 " lease_until=NULL, not_before=?, updated_at=? WHERE job_id=? AND state='claimed'"
+                                 " AND lease_owner=?", (time.time() + REQUEUE_BACKOFF_S, time.time(), job["job_id"], tok))
             else:
                 finish(conn, job["job_id"], tok, state=state)
         except Exception as e:      # noqa: BLE001 - recorded, retried up to max_attempts, never swallowed silently

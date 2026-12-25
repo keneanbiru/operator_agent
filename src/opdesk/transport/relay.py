@@ -10,19 +10,22 @@ Changes from Week 2, and only these:
   - typed errors: bad input -> bad_request, held second run -> session_held.
 Kept unchanged: long-poll inbox, growing randomized back-off with retry-after, warm connections for the 5-second tools.
 
-Changed after the independent review (25 Dec, evidence/m1/codex-review-1.txt):
-  - H8: an item is answered (and, for start_session/deliver/stop, committed to the ledger) BEFORE it is acked; the
-    reply is then sent while the ack goes out (still one round trip, the Week 2 19-Dec lesson). A crash before the
-    ack leaves the item to be offered again; a crash after it leaves the answer in the ledger for Sim Hours' retry.
-  - H9: the tool and its arguments are read ONLY from the item's top-level "tool" and "args" fields (the shape in our
-    Week 2 relay log, data/relay.jsonl of 19 Dec), and only for kinds "call" and "health". Nested data is never
-    searched for something that looks like a tool name.
-  - M2: describe/status/stop replies use their own small pool, so slow replies cannot hold them up.
-  - M9: no "in progress" marker that a failed attempt could leave behind; the ledger makes re-answering safe.
+Changed after the two independent reviews (25 Dec, evidence/m1/codex-review-1.txt and -2.txt):
+  - Pollers only take items in. Each item runs in a lane with its own threads: read (describe/status/health),
+    stop, write (start_session/deliver), so a slow write can never delay a health check or a stop.
+  - Order inside a lane: answer (for writes: committed in the ledger) -> reply stored in relay_replies -> ack ->
+    reply sent -> marked sent. A crash before the ack: the relay offers the item again and the ledger replays the
+    answer. A crash after the ack: the stored reply is re-sent by the next process (resend_pending).
+  - A transient failure (e.g. database busy) is neither answered nor acked, so the relay offers the item again.
+    Only permanent errors (bad input, held run, unsupported item) are answered as errors.
+  - The tool and its arguments are read ONLY from the item's top-level "tool" and "args" (the shape in our Week 2
+    relay log of 19 Dec). Kind "call" may carry any of the five tools; kind "health" only describe. Nested data is
+    never searched for something that looks like a tool name.
 """
 import concurrent.futures as cf, json, re, threading, time, traceback, random, urllib.parse
 
 from .. import faults, paths, redact
+from ..db import canonical, tx
 from ..mode import Mode, current_mode
 from ..service import SessionHeld, ToolInputError
 from .mcp_client import McpClient, WorldError
@@ -35,17 +38,24 @@ class RelayRefused(RuntimeError):
     pass
 
 
-FAST = ("describe", "status", "stop")
+READ_ONLY = ("describe", "status")
+
+
+class Retryable(RuntimeError):
+    """Not answered and not acked: the relay offers the item again (second review N4)."""
 
 
 def read_call(item):
-    """(tool, args) from the documented envelope only; (None, None) if this item is not a contract call."""
-    if not isinstance(item, dict) or item.get("kind") not in ("call", "health"):
+    """(tool, args) from the documented envelope only; (None, None) if this item is not an allowed contract call.
+    Dispatch matrix (second review N10): kind 'call' may carry any of the five tools; kind 'health' only describe."""
+    if not isinstance(item, dict):
         return None, None
     tool, args = item.get("tool"), item.get("args", {})
-    if tool not in CALLS:
-        return None, None
-    return tool, args
+    if item.get("kind") == "call" and tool in CALLS:
+        return tool, args
+    if item.get("kind") == "health" and tool in (None, "describe"):
+        return "describe", {}
+    return None, None
 
 
 def check_url(url):
@@ -60,13 +70,14 @@ class Relay:
         check_url(url)
         self.op = op
         self.client = McpClient(url, key, timeout=40, retry_for=20)
-        self.pool = cf.ThreadPoolExecutor(32)
-        self.fast_pool = cf.ThreadPoolExecutor(8)
+        # Separate capacity so health and stop never wait behind writes (second review N5 / M2).
+        self.pools = {"read": cf.ThreadPoolExecutor(6), "stop": cf.ThreadPoolExecutor(3), "write": cf.ThreadPoolExecutor(16)}
         self.lock = threading.Lock()
         self.log = op.dir / "relay.jsonl"
         self.stopping = threading.Event()
 
     def start(self, pollers=3, warmers=3):
+        threading.Thread(target=self.resend_pending, daemon=True).start()
         for _ in range(pollers):
             threading.Thread(target=self.poll, daemon=True).start()
         for _ in range(warmers):
@@ -77,10 +88,14 @@ class Relay:
             self.client.ping()
 
     def note(self, what, **kw):
-        with self.lock:
-            paths.append_line(self.log, json.dumps({"at": time.time(), "what": what, **kw}))
+        try:
+            with self.lock:
+                paths.append_line(self.log, json.dumps(redact.value({"at": time.time(), "what": what, **kw})))
+        except Exception:       # noqa: BLE001 - the log is diagnostic only; it never blocks an answer
+            traceback.print_exc()
 
     def poll(self):
+        """Intake only: never runs a tool here, so a slow write cannot delay a health check."""
         said, wait = None, 1.0
         while not self.stopping.is_set():
             try:
@@ -91,39 +106,65 @@ class Relay:
                     print("relay: connected, waiting for Sim Hours", flush=True)
                 item = got.get("item") if isinstance(got, dict) else None
                 if item:
-                    t0 = time.monotonic()
-                    out = self.answer(item)                     # durable first (H8); our tools answer in milliseconds
-                    faults.point("relay:after_answer")          # answered and committed, not yet replied or acked
                     tool, _ = read_call(item)
-                    (self.fast_pool if tool in FAST or item.get("kind") == "health" else self.pool).submit(
-                        self.reply, item, out, t0)
-                    self.client.call("endpoint_inbox_ack", {"message_id": item["message_id"]})
-                    faults.point("relay:after_ack")
+                    lane = "read" if tool in READ_ONLY else ("stop" if tool == "stop" else "write")
+                    self.pools[lane].submit(self.process, item, lane, time.monotonic())
             except Exception as e:      # noqa: BLE001
-                why = str(e)[:200]
+                why = redact.text(str(e))[:200]
                 if why != said:
                     said = why
-                    print(f"relay: {redact.text(why)}", flush=True)
+                    print(f"relay: {why}", flush=True)
                 after = re.search(r"retry[- _]?after\D{0,5}(\d+)", why, re.I)
                 self.stopping.wait(max(wait, float(after[1]) if after else 0) * random.uniform(0.8, 1.2))
                 wait = min(wait * 2, 30)
 
-    def reply(self, item, out, t0):
+    def process(self, item, lane, t0):
         mid = item.get("message_id")
+        try:
+            out = self.answer(item)                 # for writes: committed in the ledger before anything else
+        except Retryable as e:
+            self.note("not_answered", message_id=mid, why=str(e)[:300])
+            return                                  # no reply, no ack: offered again
+        faults.point("relay:after_answer")
+        if lane != "read":
+            c = self.op.conn
+            with tx(c):
+                c.execute("INSERT OR IGNORE INTO relay_replies(message_id, reply_json, state, created_at, updated_at)"
+                          " VALUES (?,?, 'pending', ?, ?)", (mid, canonical(out), time.time(), time.time()))
+        try:
+            self.client.call("endpoint_inbox_ack", {"message_id": mid})
+        except Exception as e:      # noqa: BLE001 - not acked: the relay offers it again; the ledger replays the answer
+            self.note("ack_failed", message_id=mid, why=str(e)[:300])
+        faults.point("relay:after_ack")
+        self.reply(mid, out, lane, t0, item.get("kind"))
+
+    def reply(self, mid, out, lane, t0, kind=None):
         try:
             r = self.client.call("endpoint_reply", {"message_id": mid, **out})
             if isinstance(r, dict) and r.get("status") == "unknown":
                 time.sleep(0.5)
                 r = self.client.call("endpoint_reply", {"message_id": mid, **out})
+            sent = True
         except WorldError as e:
-            r = {"status": f"not sent: {e.message[:200]}"}
-        try:
-            self.note("reply", message_id=mid, kind=item.get("kind"), item=redact.value(item), sent=redact.value(out),
-                      result=redact.value(r), seconds=round(time.monotonic() - t0, 2))
-        except Exception:       # noqa: BLE001 - the log is diagnostic only; it never blocks an answer (M9)
-            traceback.print_exc()
+            r, sent = {"status": f"not sent: {e.message[:200]}"}, False
+        if lane != "read":
+            c = self.op.conn
+            with tx(c):
+                c.execute("UPDATE relay_replies SET state=?, attempts=attempts+1, updated_at=? WHERE message_id=?",
+                          ("sent" if sent else "pending", time.time(), mid))
+        self.note("reply", message_id=mid, kind=kind, sent=out, result=r, seconds=round(time.monotonic() - t0, 2))
+
+    def resend_pending(self, max_attempts=3):
+        """After a restart: replies that were committed but never sent are sent now (second review N4)."""
+        c = self.op.dbs.get()
+        rows = c.execute("SELECT message_id, reply_json FROM relay_replies WHERE state='pending' AND attempts < ?",
+                         (max_attempts,)).fetchall()
+        for r in rows:
+            self.reply(r["message_id"], json.loads(r["reply_json"]), "write", time.monotonic(), "resend")
+        return len(rows)
 
     def answer(self, item):
+        """A final answer (output or a PERMANENT error), or Retryable for a transient failure."""
         kind = item.get("kind") if isinstance(item, dict) else None
         try:
             tool, args = read_call(item)
@@ -131,15 +172,14 @@ class Relay:
                 if not isinstance(args, dict):
                     return {"error": {"code": "bad_request", "message": "args must be an object"}}
                 return {"output": self.op.call(tool, args)}
-            if kind == "health":
-                return {"output": self.op.describe()}
             if kind == "probe":
                 return {"output": {"ok": True}}
-            return {"error": {"code": "unsupported", "message": f"item kind {kind!r} is not part of operator contract v1"}}
+            return {"error": {"code": "unsupported",
+                              "message": f"item kind {redact.text(str(kind))[:60]!r} with this tool is not accepted"}}
         except ToolInputError as e:
             return {"error": {"code": "bad_request", "message": redact.text(str(e))[:500]}}
         except SessionHeld as e:
-            return {"error": {"code": "session_held", "message": str(e)[:500]}}
-        except Exception as e:      # noqa: BLE001
+            return {"error": {"code": "session_held", "message": redact.text(str(e))[:500]}}
+        except Exception as e:      # noqa: BLE001 - e.g. database busy: transient, never acked as an answer
             traceback.print_exc()
-            return {"error": {"code": "internal_error", "message": type(e).__name__}}
+            raise Retryable(f"{type(e).__name__}: {redact.text(str(e))}"[:300]) from e

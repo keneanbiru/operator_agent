@@ -81,4 +81,16 @@ def test_every_graph_invoke_goes_through_the_sync_wrapper(root):
         for i, line in enumerate(p.read_text().splitlines(), 1):
             if re.search(r"\.(invoke|stream|ainvoke|astream)\(", line):
                 hits.append((p.name, line.strip()))
-    assert hits == [("workflow.py", 'return self.graph.invoke(value, self._config(tid), durability="sync")      # the ONLY invoke path')]
+    assert hits == [("workflow.py", 'return self.graph.invoke(value, self._config(tid, token), durability="sync")      # the ONLY invoke path')]
+
+
+def test_no_managed_cloud_or_deep_agents(root):
+    """Notes N11 / decision I-25 (user instruction 25 Dec): local LangGraph only; no Deep Agents, no managed agents."""
+    import re
+    # Our code must not import them. (langgraph-sdk is in requirements.lock only because langgraph itself depends on
+    # it; it is never imported here, which this test checks.)
+    for p in (root / "src").rglob("*.py"):
+        t = p.read_text().lower()
+        assert not re.search(r"deepagents|deep_agents|langgraph_sdk|langgraph[_-]?(cloud|platform)|managed[_-]?agents|"
+                             r"langgraph_api|langsmith", t), p
+    assert "deepagents" not in (root / "requirements.lock").read_text().lower()

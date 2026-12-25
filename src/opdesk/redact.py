@@ -25,8 +25,8 @@ def value(x, depth=0):
     if depth > 30:
         return MARK
     if isinstance(x, dict):
-        return {k: (MARK if isinstance(k, str) and SECRET_KEY.search(k) and x[k] not in (None, "") else value(v, depth + 1))
-                for k, v in x.items()}
+        return {text(k): (MARK if isinstance(k, str) and SECRET_KEY.search(k) and x[k] not in (None, "") else value(v, depth + 1))
+                for k, v in x.items()}       # keys too: a key can itself carry credential-shaped text
     if isinstance(x, list):
         return [value(v, depth + 1) for v in x]
     return text(x)

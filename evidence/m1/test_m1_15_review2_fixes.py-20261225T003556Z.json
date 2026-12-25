@@ -1,0 +1,102 @@
+{
+ "milestone": "m1",
+ "suite": "test_m1_15_review2_fixes.py",
+ "command": "/home/kenean/micromamba/envs/operator/bin/python -m pytest tests/m1/test_m1_15_review2_fixes.py --junitxml=/home/kenean/trp2-week3-operator/evidence/m1/test_m1_15_review2_fixes.py-20261225T003556Z.junit.xml -q -p no:cacheprovider",
+ "started_utc": "2026-12-25T00:35:56+00:00",
+ "finished_utc": "2026-12-25T00:36:36+00:00",
+ "elapsed_s": 40.48,
+ "exit_code": 0,
+ "git_commit": "6ed9c38da8a9e0e43d38c9e4f908c4b7ebd9bae8",
+ "git_dirty_before_run": true,
+ "python": "3.12.16",
+ "mode": "UNIT_TEST",
+ "network": "none: bwrap --unshare-net (tools/netjail.sh)",
+ "jail": "evaluator (netjail)",
+ "counts": {
+  "passed": 13,
+  "failed": 0,
+  "error": 0,
+  "skipped": 0
+ },
+ "tests": [
+  {
+   "id": "tests.m1.test_m1_15_review2_fixes::test_n1_applied_migrations_are_immutable",
+   "outcome": "passed",
+   "seconds": 0.003,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_15_review2_fixes::test_n1_upgrade_from_001_only_database",
+   "outcome": "passed",
+   "seconds": 0.08,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_15_review2_fixes::test_n2_n3_stale_invocation_cannot_borrow_successor_lock_or_end_the_workflow",
+   "outcome": "passed",
+   "seconds": 1.713,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_15_review2_fixes::test_h5_trace_failure_cannot_undo_stop",
+   "outcome": "passed",
+   "seconds": 0.091,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_15_review2_fixes::test_n6_lone_surrogate_cannot_break_stop_or_replays",
+   "outcome": "passed",
+   "seconds": 1.418,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_15_review2_fixes::test_stop_with_non_object_arguments_still_stops",
+   "outcome": "passed",
+   "seconds": 1.603,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_15_review2_fixes::test_n4_reply_lost_after_ack_is_resent_after_restart",
+   "outcome": "passed",
+   "seconds": 4.733,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_15_review2_fixes::test_n4_transient_failure_is_not_acked_and_is_answered_later",
+   "outcome": "passed",
+   "seconds": 13.472,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_15_review2_fixes::test_n5_health_and_stop_meet_deadlines_while_writes_are_blocked",
+   "outcome": "passed",
+   "seconds": 10.076,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_15_review2_fixes::test_n10_health_envelope_cannot_run_a_write_tool",
+   "outcome": "passed",
+   "seconds": 1.969,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_15_review2_fixes::test_n8_owner_close_ends_all_work_and_status_is_accurate",
+   "outcome": "passed",
+   "seconds": 1.701,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_15_review2_fixes::test_n9_a_locked_workflow_does_not_starve_other_jobs",
+   "outcome": "passed",
+   "seconds": 1.756,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_15_review2_fixes::test_n7_failed_start_leaves_no_credential_file",
+   "outcome": "passed",
+   "seconds": 0.09,
+   "message": null
+  }
+ ],
+ "junit": "evidence/m1/test_m1_15_review2_fixes.py-20261225T003556Z.junit.xml"
+}

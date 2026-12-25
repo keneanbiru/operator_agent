@@ -26,7 +26,9 @@ def test_relay_answers_all_five_tools_and_replays_redelivered_items(relay_setup)
     fr.push("m2", "call", "start_session", start_args())
     fr.wait_answer("m2")                      # Sim Hours opens the run and gets the answer before any event
     fr.push("m3", "call", "deliver", {"event_id": "e1", "kind": "tick", "virtual_now": "2026-01-05T09:00:00Z", "payload": {}})
+    fr.wait_answer("m3")              # each call is answered before the next (stop has its own lane and may overtake)
     fr.push("m4", "call", "status")
+    fr.wait_answer("m4")
     fr.push("m5", "call", "stop", {"stop_id": "s1", "reason": "r", "virtual_now": "2026-01-05T10:00:00Z"})
     ans = {m: fr.wait_answer(m)[0] for m in ("m1", "m2", "m3", "m4", "m5")}
     assert ans["m1"]["output"]["contract"] == "operator"

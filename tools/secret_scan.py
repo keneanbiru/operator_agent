@@ -28,6 +28,8 @@ SHAPES = {
 # match of the same shape is still a finding (tested in tests/m1/test_m1_13_trace_context.py).
 PUBLIC_EXAMPLES = {
     b"whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw": "Standard Webhooks / Svix documentation example secret (signing test vector)",
+    b"whsec_a2tra2tra2tra2tra2tra2tra2tra2tra2tra2tra2s=": "test fixture: base64 of 32 'k' bytes (tests/m1/test_m1_08_transport.py)",
+    b"whsec_c3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3M=": "test fixture: base64 of 32 's' bytes (tests/m1/test_m1_14_review_fixes.py)",
 }
 MIN_LEN = 12  # shorter values are not treated as secrets (avoid matching ordinary words)
 

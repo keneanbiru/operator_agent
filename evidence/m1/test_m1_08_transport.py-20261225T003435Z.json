@@ -1,0 +1,36 @@
+{
+ "milestone": "m1",
+ "suite": "test_m1_08_transport.py",
+ "command": "/home/kenean/micromamba/envs/operator/bin/python -m pytest tests/m1/test_m1_08_transport.py tests/m1/test_m1_13_trace_context.py -k relay_answers or managed --junitxml=/home/kenean/trp2-week3-operator/evidence/m1/test_m1_08_transport.py-20261225T003435Z.junit.xml -q -p no:cacheprovider",
+ "started_utc": "2026-12-25T00:34:35+00:00",
+ "finished_utc": "2026-12-25T00:34:39+00:00",
+ "elapsed_s": 3.71,
+ "exit_code": 1,
+ "git_commit": "6ed9c38da8a9e0e43d38c9e4f908c4b7ebd9bae8",
+ "git_dirty_before_run": true,
+ "python": "3.12.16",
+ "mode": "UNIT_TEST",
+ "network": "none: bwrap --unshare-net (tools/netjail.sh)",
+ "jail": "evaluator (netjail)",
+ "counts": {
+  "passed": 0,
+  "failed": 2,
+  "error": 0,
+  "skipped": 0
+ },
+ "tests": [
+  {
+   "id": "tests.m1.test_m1_08_transport::test_relay_answers_all_five_tools_and_replays_redelivered_items",
+   "outcome": "failed",
+   "seconds": 1.881,
+   "message": "AssertionError: assert 'ignored' == 'accepted'\n  \n  - accepted\n  + ignored"
+  },
+  {
+   "id": "tests.m1.test_m1_13_trace_context::test_no_managed_cloud_or_deep_agents",
+   "outcome": "failed",
+   "seconds": 0.008,
+   "message": "AssertionError: PosixPath('/home/kenean/trp2-week3-operator/requirements.lock')\nassert not <re.Match object; span=(522, 535), match='langgraph-sdk'>\n[+2 more lines; full report in element text]"
+  }
+ ],
+ "junit": "evidence/m1/test_m1_08_transport.py-20261225T003435Z.junit.xml"
+}

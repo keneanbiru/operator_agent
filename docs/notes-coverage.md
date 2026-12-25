@@ -25,7 +25,7 @@ Status values:
 | N08 | 1 | at least 30 prospect teams, five difficult behaviors | R17 | M3 | M3-02 | PLANNED | five behaviours named B1–B5 |
 | N09 | 1 | confirm current assignment requirements before submission | R01–R52 | M0 | M0-03 | BLOCKED | brief incomplete (OI-01): Appendix A, References, end of last rubric row, per-submission pages |
 | N10 | 2 | Retain LangGraph in an isolated environment | D01, I-02 | M0 | M0-04 | DONE-M0 | env `operator`, langgraph 1.3.6 |
-| N11 | 2 | no managed-cloud migration or Deep Agents replacement | D01 | — | — | MISSING | V3.1 says LangGraph but does not state this exclusion; proposal: add to docs/decisions.md as a constraint (no test needed) |
+| N11 | 2 | no managed-cloud migration or Deep Agents replacement | D01 | — | — | RESOLVED-USER | The user's overnight instruction of 25 Dec states it directly: "Do not replace the approved architecture with managed-cloud services or Deep Agents." Recorded as decision I-25; static check tests/m1/test_m1_13_trace_context.py::test_no_managed_cloud_or_deep_agents |
 | N12 | 2 | Five agents: Lead (discover/classify) | D01 | M3 | M3-03 | PLANNED | |
 | N13 | 2 | Shared executor is the only external action path | D01, §2 | M2 | M2-03 | PLANNED | |
 | N14 | 2 | Agents cannot grant approvals or bypass policy | D13, decision 14 | M2 | M2-03, M2-04 | PLANNED | |
@@ -95,7 +95,7 @@ Status values:
 | N78 | 12 | revoked approval, opt-out before approval; no repeated notification on resume | M2 step 3 | M2 | M2-04, M2-05 | PLANNED | |
 | N79 | 12 | race between validation and send | D15 | M4 | M4-12 | PLANNED | |
 | N80 | 12 | budget reservation, kill switch and in-flight stop tests | M2 | M2 | M2-09, M2-10 | PLANNED | |
-| N81 | 12 | token expiry, signing/replay, schema changes and malformed events | M1, M7 | M1/M7 | M1-08, M1-12, M7-01, M7-02 | MISSING | token expiry, signing and schema change are covered; **malformed events have no V3.1 test**. Proposal: add to M1-01 (malformed or unknown-kind deliver payloads are rejected or ignored safely, with no state change) |
+| N81 | 12 | token expiry, signing/replay, schema changes and malformed events | M1, M7 | M1/M7 | M1-08, M1-12, M7-01, M7-02 | DONE-M1 | Done in M1 (25 Dec): malformed, unsupported, out-of-order, no-session and after-stop events are recorded and never acted on (status ignored/deferred); requests without a matchable key are tool errors; oversize/non-JSON bodies refused. Tests: tests/m1/test_m1_09_10_12_deadlines_sessions_time.py (test_n81_*), tests/m1/test_m1_14_review_fixes.py (h9 nested tool-like data). Token expiry and schema change remain M7 |
 | N82 | 12 | Router audit-mode routing-disabled test | M3-06 | M3 | M3-06 | BLOCKED | Pi 1.9.1 not installed (OI-11) |
 | N83 | 12 | Record failures and limitations, not just passes | C8, §0 | all | M6-05 | PLANNED | M0 records its failures (docs/milestones.md) |
 | N84 | 13 | Verify SQLite concurrency and persistent memory backend | D02 | M1 | M1-06, M1-07 | PLANNED | |
@@ -118,5 +118,5 @@ Status values:
 | C8 record every milestone | N83 says record failures | consistent (docs/milestones.md) |
 
 ## Summary (counted by the test)
-89 items: DONE-M0 6, PLANNED 61, SUPERSEDED 8, RESOLVED-DEFAULT 4, UNRESOLVED 4, MISSING 4, BLOCKED 2 (computed by tests/m0/test_m0_09_notes_and_brief.py).
+89 items: DONE-M0 6, DONE-M1 1, PLANNED 61, SUPERSEDED 8, RESOLVED-DEFAULT 4, RESOLVED-USER 1, UNRESOLVED 4, MISSING 2, BLOCKED 2 (computed by tests/m0/test_m0_09_notes_and_brief.py).
 MISSING items need a plan addition approved by the user: N11, N39, N49, N81.

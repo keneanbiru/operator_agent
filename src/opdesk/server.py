@@ -9,7 +9,7 @@ timestamp window and webhook-id de-duplication. Run: python -m opdesk.server  (P
 import base64, hashlib, hmac, json, os, signal, sys, threading, time, traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import __version__, jobs, trace
+from . import __version__, jobs, redact, trace
 from .db import tx
 from .service import CONTRACT_KINDS, Operator, SessionHeld, ToolInputError
 from .workflow import WorkflowRunner
@@ -183,7 +183,8 @@ def make_handler(app, signing=None):
                 r = op.call(name, params.get("arguments") or {})
                 return {"result": {"content": [{"type": "text", "text": json.dumps(r)}], "structuredContent": r, "isError": False}}
             except (ToolInputError, SessionHeld) as e:
-                return {"result": {"content": [{"type": "text", "text": f"{type(e).__name__}: {e}"}], "isError": True}}
+                return {"result": {"content": [{"type": "text", "text": redact.text(f"{type(e).__name__}: {e}")[:1000]}],
+                                   "isError": True}}
             except Exception as e:      # noqa: BLE001
                 traceback.print_exc()
                 return {"result": {"content": [{"type": "text", "text": f"internal error: {type(e).__name__}"}], "isError": True}}

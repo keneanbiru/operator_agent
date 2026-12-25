@@ -36,6 +36,10 @@ class LockBusy(RuntimeError):
     pass
 
 
+class LockLost(RuntimeError):
+    """This invocation no longer owns the workflow: abort WITHOUT writing a terminal outcome (second review N3)."""
+
+
 class WfState(TypedDict, total=False):
     workflow_id: str
     run_id: str
@@ -57,23 +61,25 @@ class WorkflowRunner:
         self.saver = SqliteSaver(self.ck_conn)
         self.saver.setup()
         self.graph = self._build().compile(checkpointer=self.saver)
-        self._held = {}             # workflow_id -> lock token of the current acquisition in this process
 
     # ---- the skeleton graph -------------------------------------------------------------------------------------------
-    def _guard(self, c, s):
-        """Call INSIDE a write transaction. True only if this exact lock acquisition may still write."""
+    def _guard(self, c, s, token):
+        """Call INSIDE a write transaction, with THIS invocation's lock token (from its own config, never from shared
+        state: second review N2). Returns True if it may write, False if the business says stop (session not open or
+        workflow cancelled), and raises LockLost if this invocation no longer holds a live lock."""
         wid = s["workflow_id"]
-        row = c.execute("SELECT w.state, w.lock_owner, x.state AS session FROM workflows w JOIN sessions x"
+        row = c.execute("SELECT w.state, w.lock_owner, w.lock_until, x.state AS session FROM workflows w JOIN sessions x"
                         " ON x.run_id = w.run_id WHERE w.workflow_id=?", (wid,)).fetchone()
-        return (row is not None and row["state"] != "cancelled" and row["session"] == "open"
-                and row["lock_owner"] is not None and row["lock_owner"] == self._held.get(wid))
+        if row is None or row["lock_owner"] != token or row["lock_until"] is None or row["lock_until"] < time.time():
+            raise LockLost(wid)
+        return row["state"] != "cancelled" and row["session"] == "open"
 
-    def _ran(self, state, node):
-        """Audit one node execution. Returns False when the workflow may no longer write (stopped, cancelled, fenced)."""
+    def _ran(self, state, node, token):
+        """Audit one node execution. Returns False when the workflow must stop (stopped or cancelled)."""
         faults.point(f"before:{node}")
         c = self.op.conn
         with tx(c):
-            if not self._guard(c, state):
+            if not self._guard(c, state, token):
                 return False
             c.execute("INSERT INTO node_runs(thread_id, node, pid, at) VALUES (?,?,?,?)",
                       (thread_id_for(state["prospect_id"], state["workflow_id"]), node, os.getpid(), time.time()))
@@ -85,35 +91,39 @@ class WorkflowRunner:
         g = StateGraph(WfState)
         CANCELLED = {"outcome": "cancelled"}
 
-        def research(s):
-            return {} if self._ran(s, "research") else CANCELLED
+        def research(s, config):
+            tok = config['configurable']['lock_token']
+            return {} if self._ran(s, "research", tok) else CANCELLED
 
-        def draft(s):
-            if not self._ran(s, "draft"):
+        def draft(s, config):
+            tok = config['configurable']['lock_token']
+            if not self._ran(s, "draft", tok):
                 return CANCELLED
             faults.point("draft:before_write")
             did = f"{s['workflow_id']}:draft:1"
             body = f"[LOCAL TEST DRAFT] workflow {s['workflow_id']}"
             c = self.op.conn
             with tx(c):
-                if not self._guard(c, s):
+                if not self._guard(c, s, tok):
                     return CANCELLED
                 c.execute("INSERT OR IGNORE INTO drafts(draft_id, thread_id, body, body_hash, at) VALUES (?,?,?,?,?)",
                           (did, thread_id_for(s["prospect_id"], s["workflow_id"]), body,
                            hashlib.sha256(body.encode()).hexdigest(), time.time()))
             return {"draft_id": did}
 
-        def policy(s):
-            return {} if self._ran(s, "policy") else CANCELLED
+        def policy(s, config):
+            tok = config['configurable']['lock_token']
+            return {} if self._ran(s, "policy", tok) else CANCELLED
 
-        def notify(s):
-            if not self._ran(s, "notify"):
+        def notify(s, config):
+            tok = config['configurable']['lock_token']
+            if not self._ran(s, "notify", tok):
                 return CANCELLED
             faults.point("notify:before_write")
             aid = f"{s['workflow_id']}:approval:1"
             c = self.op.conn
             with tx(c):
-                if not self._guard(c, s):
+                if not self._guard(c, s, tok):
                     return CANCELLED
                 h = c.execute("SELECT body_hash FROM drafts WHERE draft_id=?", (s["draft_id"],)).fetchone()[0]
                 c.execute("INSERT OR IGNORE INTO approvals(approval_id, thread_id, action_hash, state, created_at)"
@@ -124,21 +134,23 @@ class WorkflowRunner:
             faults.point("notify:after_write")          # committed, but the node's checkpoint is not yet written
             return {"approval_id": aid}
 
-        def wait(s):
-            if not self._ran(s, "wait"):
+        def wait(s, config):
+            tok = config['configurable']['lock_token']
+            if not self._ran(s, "wait", tok):
                 return CANCELLED
             interrupt({"approval_id": s["approval_id"]})       # ids only; the resume value grants nothing
             row = self.op.conn.execute("SELECT state FROM approvals WHERE approval_id=?", (s["approval_id"],)).fetchone()
             return {"outcome": row["state"]}
 
-        def execute(s):
-            if not self._ran(s, "execute"):
+        def execute(s, config):
+            tok = config['configurable']['lock_token']
+            if not self._ran(s, "execute", tok):
                 return CANCELLED
             faults.point("execute:before_write")
             c = self.op.conn
             key = f"{s['workflow_id']}:action:1"
             with tx(c):         # every check and the effect in ONE transaction: a stop cannot slip in between (H3)
-                if not self._guard(c, s):
+                if not self._guard(c, s, tok):
                     return CANCELLED
                 d = c.execute("SELECT body_hash FROM drafts WHERE draft_id=?", (s["draft_id"],)).fetchone()
                 a = c.execute("SELECT action_hash, state FROM approvals WHERE approval_id=?", (s["approval_id"],)).fetchone()
@@ -169,6 +181,8 @@ class WorkflowRunner:
         tid = thread_id_for(prospect_id, workflow_id)
         c = self.op.conn
         with tx(c):
+            if not c.execute("SELECT 1 FROM sessions WHERE run_id=? AND state='open'", (run_id,)).fetchone():
+                raise ValueError(f"run {run_id} is not open; no workflow is registered")      # second review N8
             now = time.time()
             c.execute("INSERT OR IGNORE INTO workflows(workflow_id, run_id, prospect_id, thread_id, kind, saved_input_json,"
                       " state, created_at, updated_at) VALUES (?,?,?,?,?,?,'new',?,?)",
@@ -177,11 +191,14 @@ class WorkflowRunner:
         faults.point("workflow:after_registry_commit")
         return tid
 
-    def _config(self, tid):
-        return {"configurable": {"thread_id": tid}}
+    def _config(self, tid, token=None):
+        cfg = {"configurable": {"thread_id": tid}}
+        if token:
+            cfg["configurable"]["lock_token"] = token       # bound to THIS invocation only
+        return cfg
 
-    def _invoke(self, tid, value):
-        return self.graph.invoke(value, self._config(tid), durability="sync")      # the ONLY invoke path
+    def _invoke(self, tid, value, token):
+        return self.graph.invoke(value, self._config(tid, token), durability="sync")      # the ONLY invoke path
 
     def classify(self, tid):
         snap = self.graph.get_state(self._config(tid))
@@ -207,15 +224,12 @@ class WorkflowRunner:
             if not free:
                 raise LockBusy(wid)
             c.execute("UPDATE workflows SET lock_owner=?, lock_until=? WHERE workflow_id=?", (token, now + LOCK_S, wid))
-        self._held[wid] = token
         return token
 
     def _unlock(self, wid, token):
         with tx(self.op.conn):
             self.op.conn.execute("UPDATE workflows SET lock_owner=NULL, lock_until=NULL WHERE workflow_id=? AND lock_owner=?",
                                  (wid, token))
-        if self._held.get(wid) == token:
-            del self._held[wid]
 
     def _set_state(self, wid, state, token):
         """Fenced: only the current lock holder changes the registry state, and cancelled is final."""
@@ -247,17 +261,17 @@ class WorkflowRunner:
                 return row["state"]
             if not self.op.session_open(row["run_id"]):
                 with tx(self.op.conn):
-                    self.op.conn.execute("UPDATE workflows SET state='cancelled', updated_at=? WHERE workflow_id=?",
-                                         (time.time(), wid))
+                    self.op.conn.execute("UPDATE workflows SET state='cancelled', updated_at=? WHERE workflow_id=?"
+                                         " AND lock_owner=?", (time.time(), wid, token))
                 return "cancelled"
             kind = self.classify(tid)
             if kind == "never_started":
                 self._set_state(wid, "running", token)
                 faults.point("workflow:before_first_invoke")
-                self._invoke(tid, {"workflow_id": wid, "run_id": row["run_id"], "prospect_id": row["prospect_id"]})
+                self._invoke(tid, {"workflow_id": wid, "run_id": row["run_id"], "prospect_id": row["prospect_id"]}, token)
             elif kind == "runnable":
                 self._set_state(wid, "running", token)
-                self._invoke(tid, None)
+                self._invoke(tid, None, token)
             elif kind == "waiting":
                 aid = self.graph.get_state(self._config(tid)).interrupts[0].value["approval_id"]
                 st = self.op.conn.execute("SELECT state FROM approvals WHERE approval_id=?", (aid,)).fetchone()["state"]
@@ -266,10 +280,10 @@ class WorkflowRunner:
                     return "waiting"
                 if st not in ("approved", "refused"):           # cancelled / expired: never resumed (review M5)
                     with tx(self.op.conn):
-                        self.op.conn.execute("UPDATE workflows SET state='cancelled', updated_at=? WHERE workflow_id=?",
-                                             (time.time(), wid))
+                        self.op.conn.execute("UPDATE workflows SET state='cancelled', updated_at=? WHERE workflow_id=?"
+                                             " AND lock_owner=?", (time.time(), wid, token))
                     return "cancelled"
-                self._invoke(tid, Command(resume={"approval_id": aid}))
+                self._invoke(tid, Command(resume={"approval_id": aid}), token)
             after = self.classify(tid)
             final = {"waiting": "waiting", "completed": "completed"}.get(after, "running")
             self._set_state(wid, final, token)
@@ -281,8 +295,8 @@ class WorkflowRunner:
     def handle_job(self, job):
         try:
             self.advance(job["ref"])
-        except LockBusy:
-            return "requeue"
+        except (LockBusy, LockLost):
+            return "requeue"            # another invocation owns it, or ours ran out: try again later, nothing lost
         return "done"
 
     # ---- owner decision (authenticated; agents never hold the key) ------------------------------------------------------
@@ -296,6 +310,8 @@ class WorkflowRunner:
             raise KeyError(approval_id)
         nonce = owner.verify(self.op.dir, ("approval", approval_id, decision, row["action_hash"]), proof)
         with tx(c):
+            if not self.op.session_open(row["run_id"]):
+                return False                    # a closed or stopped run takes no decisions (second review N8)
             n = c.execute("UPDATE approvals SET state=?, decided_by='owner', decided_at=?, decision_nonce=? WHERE"
                           " approval_id=? AND state='pending'", (decision, time.time(), nonce, approval_id)).rowcount
             if n:
@@ -311,7 +327,8 @@ class WorkflowRunner:
         jobs.reclaim_dead(c)
         n = 0
         with tx(c):
-            for r in c.execute("SELECT workflow_id, run_id, state FROM workflows WHERE state IN ('new','running','waiting')").fetchall():
+            for r in c.execute("SELECT w.workflow_id, w.run_id, w.state FROM workflows w JOIN sessions x ON x.run_id=w.run_id"
+                               " WHERE w.state IN ('new','running','waiting') AND x.state='open'").fetchall():
                 n += jobs.enqueue(c, f"wf:{r['workflow_id']}:recover:{jobs.owner_id()}", "workflow", r["workflow_id"], r["run_id"])
         return n
 

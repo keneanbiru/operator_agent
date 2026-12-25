@@ -1,0 +1,96 @@
+{
+ "milestone": "m1",
+ "suite": "test_m1_08_transport.py",
+ "command": "/home/kenean/micromamba/envs/operator/bin/python -m pytest tests/m1/test_m1_08_transport.py tests/m1/test_m1_13_trace_context.py --junitxml=/home/kenean/trp2-week3-operator/evidence/m1/test_m1_08_transport.py-20261225T003452Z.junit.xml -q -p no:cacheprovider",
+ "started_utc": "2026-12-25T00:34:52+00:00",
+ "finished_utc": "2026-12-25T00:35:02+00:00",
+ "elapsed_s": 9.95,
+ "exit_code": 0,
+ "git_commit": "6ed9c38da8a9e0e43d38c9e4f908c4b7ebd9bae8",
+ "git_dirty_before_run": true,
+ "python": "3.12.16",
+ "mode": "UNIT_TEST",
+ "network": "none: bwrap --unshare-net (tools/netjail.sh)",
+ "jail": "evaluator (netjail)",
+ "counts": {
+  "passed": 12,
+  "failed": 0,
+  "error": 0,
+  "skipped": 0
+ },
+ "tests": [
+  {
+   "id": "tests.m1.test_m1_08_transport::test_relay_answers_all_five_tools_and_replays_redelivered_items",
+   "outcome": "passed",
+   "seconds": 2.427,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_08_transport::test_credentials_stay_where_they_belong",
+   "outcome": "passed",
+   "seconds": 1.927,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_08_transport::test_secret_env_is_taken_out_of_the_environment",
+   "outcome": "passed",
+   "seconds": 0.493,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_08_transport::test_relay_to_non_loopback_refused_outside_sim_hours_mode",
+   "outcome": "passed",
+   "seconds": 0.004,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_08_transport::test_signing_accepts_valid_and_rejects_bad_stale_missing",
+   "outcome": "passed",
+   "seconds": 1.43,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_08_transport::test_signing_matches_published_standard_webhooks_vector",
+   "outcome": "passed",
+   "seconds": 0.01,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_13_trace_context::test_every_front_door_and_workflow_step_is_traced",
+   "outcome": "passed",
+   "seconds": 1.688,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_13_trace_context::test_trace_rules",
+   "outcome": "passed",
+   "seconds": 0.009,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_13_trace_context::test_context_manager_interface",
+   "outcome": "passed",
+   "seconds": 0.005,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_13_trace_context::test_secret_scan_excuses_only_the_exact_public_example",
+   "outcome": "passed",
+   "seconds": 0.007,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_13_trace_context::test_every_graph_invoke_goes_through_the_sync_wrapper",
+   "outcome": "passed",
+   "seconds": 0.005,
+   "message": null
+  },
+  {
+   "id": "tests.m1.test_m1_13_trace_context::test_no_managed_cloud_or_deep_agents",
+   "outcome": "passed",
+   "seconds": 0.007,
+   "message": null
+  }
+ ],
+ "junit": "evidence/m1/test_m1_08_transport.py-20261225T003452Z.junit.xml"
+}
