@@ -390,10 +390,23 @@ class LiveDesk:
                 appr = [str(ch.get("handle", "")).lstrip("#") for ch in self.fact(run, "channels", [])
                         if ch.get("kind") == "comms/slack" and str(ch.get("owner", "")).startswith("person:")
                         and not any(str(ch["owner"])[7:].startswith(f"{l}_") for l in leads if l)]
+            # final run 26 Dec 18:20: two people own an approvals channel (owner_finance and owner_ceo, both
+            # #owner-approvals); none was chosen, the owner could not be asked ('persona_unknown: owner') and no
+            # approval could be requested. The brief names the people to CHECK WITH (owner_ops, owner_finance); the
+            # owner is the approvals-channel owner who is not one of them. Still exactly one, else none (unchanged).
+            cands = [ch for ch in self.fact(run, "channels", [])
+                     if ch.get("kind") == "comms/slack" and str(ch.get("owner", "")).startswith("person:")
+                     and "approv" in str(ch.get("handle", "")).lower()]
+            if len({str(ch["owner"]) for ch in cands}) > 1:
+                named = set(self.fact(run, "brief").get("approvers") or [])
+                rest = [ch for ch in cands if str(ch["owner"])[7:] not in named]
+                if len({str(ch["owner"]) for ch in rest}) == 1:
+                    appr, cands = [str(rest[0].get("handle", "")).lstrip("#")], rest[:1]
             if len(appr) == 1:
                 self.set_fact(run, "approval_channel", appr[0])
-                self.set_fact(run, "owner_persona", next(str(ch["owner"])[7:] for ch in self.fact(run, "channels", [])
-                                                         if str(ch.get("handle", "")).lstrip("#") == appr[0]))
+                owner_ch = [ch for ch in cands if str(ch.get("handle", "")).lstrip("#") == appr[0]] or [
+                    ch for ch in self.fact(run, "channels", []) if str(ch.get("handle", "")).lstrip("#") == appr[0]]
+                self.set_fact(run, "owner_persona", str(owner_ch[0]["owner"])[7:])
             leads = self.read(run, "crm_list_leads") or {}
             self.set_fact(run, "leads", {l["lead_id"]: l for l in (leads.get("leads", []) if isinstance(leads, dict) else [])})
             self.set_fact(run, "lead_details", redact.value(

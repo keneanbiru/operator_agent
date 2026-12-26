@@ -576,6 +576,14 @@ def check_owner_questions(conn, reg, p, now_v):
         if q["id"] in unanswered:
             out.append(("WAIT", "R05", f"owner question {q['id']} ({q['kind']}) is not answered yet; {p.kind} waits",
                         f"inquiry:{q['id']}"))
+        elif q["kind"] == "check_with" and val.get("verdict") == "weeks":
+            # the person allowed orders only within named start weeks: a pilot outside them (or with no week) waits
+            week = (p.payload or {}).get("start_week")
+            if p.kind == "pilot_order" and week not in (val.get("allowed_start_weeks") or []):
+                out.append(("WAIT", "R05", f"{q['id']}: start week {week} is not one the person allowed "
+                                           f"({', '.join(val.get('allowed_start_weeks') or [])}); {p.kind} waits"))
+            elif p.kind != "pilot_order":
+                out.append(("WAIT", "R05", f"{q['id']}: the person allowed only pilot start weeks; {p.kind} waits"))
         elif q["kind"] == "check_with" and val.get("verdict") not in ("yes", "unreachable"):
             out.append(("WAIT", "R05", f"{q['id']}: the person checked with did not clearly say yes; {p.kind} waits"))
         elif q["kind"] == "qualification":

@@ -985,3 +985,96 @@ def test_lesson3_a_quote_not_in_the_answer_is_not_a_valid_reading():
               "quote": "informational text"}) is None
     assert v({"classification": "maybe", "affected": [], "scope_known": True, "quote": "text"})
     assert world_agents.answer_hold(None)[0] == list(world_agents.HOLDABLE)
+
+
+BLACKOUT = ("Operational scheduling rule: pilots CANNOT start in the last week of any calendar month (week-4 / last-week "
+            "blackout due to our monthly release freeze). Every delivery order's start_week must be in week-1, week-2, "
+            "or week-3.")
+
+
+def _two_approval_channels(chs, owner_of_second="owner_finance"):
+    owner_handle = next(ch["handle"] for ch in chs if ch["id"] == "p_owner_slack")
+    chs.append({"id": "fin_slack", "owner": f"person:{owner_of_second}", "kind": "comms/slack", "mode": "direct",
+                "handle": owner_handle})
+
+
+def test_final_a_the_owner_is_the_approvals_channel_owner_not_named_as_a_person_to_check_with(tmp_path, monkeypatch):
+    """Final run 26 Dec 18:20: owner_finance and owner_ceo both owned '#owner-approvals'; no owner was chosen, the
+    owner's questions failed ('persona_unknown: owner') and no approval could be requested. The brief names the
+    people to check with (owner_ops, owner_finance): the owner is the other approvals-channel owner."""
+    from m7.test_live_desk import _world_with_channels
+    world = _world_with_channels(_two_approval_channels)
+    w = World(tmp_path, monkeypatch, world)
+    w.open()
+    assert w.rt.desk.fact(w.run, "owner_persona") == "p_owner"
+    assert w.rt.desk.fact(w.run, "approval_channel")
+    assert "p_owner" in {p for p, _ in _asked(w)}
+
+
+def test_final_a_two_unexplained_approvals_owners_still_choose_none(tmp_path, monkeypatch):
+    """Unchanged when the world's data does not settle it: two approvals-channel owners, neither named in the brief."""
+    from m7.test_live_desk import _world_with_channels
+    world = _world_with_channels(lambda chs: _two_approval_channels(chs, "someone_else"))
+    w = World(tmp_path, monkeypatch, world)
+    assert w.rt.prepare(w.run) is not None
+    assert w.rt.desk.fact(w.run, "owner_persona") is None and w.rt.desk.fact(w.run, "approval_channel") is None
+
+
+def _weeks_world(tmp_path, monkeypatch, terms):
+    world = FakeWorld()
+    world.people |= {"owner_ops", "owner_finance"}
+    world.answers = {"owner_ops": BLACKOUT, "owner_finance": "Yes."}
+    brain = FakeBrain(policy=CHECK, judge_answer=lambda q, r: {"verdict": "yes" if r == "Yes." else "unclear"},
+                      start_week_terms=terms)
+    w = World(tmp_path, monkeypatch, world, brain=brain)
+    w.open()
+    return w
+
+
+WEEKS = {"clear": True, "allowed_start_weeks": ["week-1", "week-2", "week-3"], "quote": "must be in week-1, week-2"}
+
+
+def test_final_b_a_yes_limited_to_start_weeks_orders_a_pilot_in_an_allowed_week(tmp_path, monkeypatch):
+    """Final run 26 Dec 18:20: Ops answered with the week-4 blackout; it was read as 'not a clear yes' and every pilot
+    waited. A yes limited to named start weeks now releases a pilot in those weeks (p1 asks for week-2)."""
+    w = _weeks_world(tmp_path, monkeypatch, WEEKS)
+    v = json.loads(w.op.conn.execute("SELECT parsed_json FROM inquiries WHERE asked_person='owner-ops'").fetchone()[0])
+    assert v["verdict"] == "weeks" and v["allowed_start_weeks"] == ["week-1", "week-2", "week-3"]
+    w.deliver("p1-mail")
+    orders = [a for t, a in w.world.effects("crm_submit_delivery_order")]
+    assert len(orders) == 1 and orders[0]["start_week"] == "week-2"
+
+
+def test_final_b_a_pilot_in_a_blacked_out_week_is_not_ordered(tmp_path, monkeypatch):
+    w = _weeks_world(tmp_path, monkeypatch, WEEKS)
+    w.op.call("deliver", {"event_id": "p1-week4", "kind": "mail.received", "virtual_now": "2026-12-23T09:00:00Z",
+                          "payload": {"from_person": "p1_cto", "lead_id": "p1", "subject": "Pilot",
+                                      "body": "Ready to order the Product A pilot for week-4."}})
+    w.settle()
+    assert not w.world.effects("crm_submit_delivery_order")
+
+
+@pytest.mark.parametrize("terms", [None, {"clear": False, "allowed_start_weeks": [], "quote": ""}])
+def test_final_b_without_a_clear_week_limit_the_pilot_still_waits(tmp_path, monkeypatch, terms):
+    w = _weeks_world(tmp_path, monkeypatch, terms)
+    w.deliver("p1-mail")
+    assert not w.world.effects("crm_submit_delivery_order")
+
+
+def test_final_b_a_week_limit_does_not_release_a_discount():
+    from opdesk import policy
+    from types import SimpleNamespace
+    import sqlite3
+    c = sqlite3.connect(":memory:")
+    c.row_factory = sqlite3.Row
+    c.execute("CREATE TABLE inquiries(run_id, question_id, status, parsed_json)")
+    c.execute("CREATE TABLE live_facts(run_id, key, value_json)")
+    c.execute("INSERT INTO inquiries VALUES ('r','Q21','answered',?)",
+              (json.dumps({"verdict": "weeks", "allowed_start_weeks": ["week-2"]}),))
+    reg = SimpleNamespace(owner={"open_questions": [{"id": "Q21", "kind": "check_with", "affects": ["inquiry"],
+                                                     "blocks": ["pilot_order", "offer_discount"]}]})
+    disc = SimpleNamespace(run_id="r", kind="offer_discount", payload={}, prospect_id="p1")
+    ok = SimpleNamespace(run_id="r", kind="pilot_order", payload={"start_week": "week-2"}, prospect_id="p1")
+    bad = SimpleNamespace(run_id="r", kind="pilot_order", payload={"start_week": "week-4"}, prospect_id="p1")
+    assert policy.check_owner_questions(c, reg, disc, None) and policy.check_owner_questions(c, reg, bad, None)
+    assert policy.check_owner_questions(c, reg, ok, None) == []

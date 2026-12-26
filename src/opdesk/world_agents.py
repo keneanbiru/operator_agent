@@ -245,6 +245,12 @@ def parsers(desk, run_getter):
             return {"verdict": "unreachable"}, []
         run = run_getter()
         j = desk.think(run, "judge_answer", q["question"], body) if run else None
+        if (j or {}).get("verdict") != "yes" and run:
+            # final run 26 Dec 18:20: a yes limited to named start weeks releases ONLY pilots in those weeks
+            t = desk.think(run, "start_week_terms", q["question"], body)
+            if t and t["clear"] and t["allowed_start_weeks"]:
+                return {"verdict": "weeks", "allowed_start_weeks": sorted(set(t["allowed_start_weeks"])),
+                        "quote": t["quote"], "by": "model"}, []
         return {"verdict": "yes" if (j or {}).get("verdict") == "yes" else
                 ("not_clear_yes" if j else check_verdict(body)), "by": "model" if j else "fixed rules"}, []
 
