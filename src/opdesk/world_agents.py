@@ -132,7 +132,9 @@ def build_registry(desk, run, root=None):
             "capacity": {"pilots_at_once": max(len(leads), 1)},     # I-68: the world states no capacity limit
             "pilot": {"max_changes": 0},
             "delivers": _describe(pages.get("owner-brief") or "", pid, prod["name"]),
-            "for_whom": "the prospects in the world's CRM",
+            # the seller's name is in the checker's product description (real-model run 3: a decline naming the
+            # seller was failed as "not the approved product name")
+            "for_whom": f"the prospects in the world's CRM; sold by {desk._start(run).get('client_name') or 'us'}",
             "limitations": [f"We do not offer {f}." for f in forbidden] or ["No limitation is written in the brief."],
             "delivery": {"channel_type": "factory_v1", "adapter": "factory_world",
                          "description": "crm_submit_delivery_order in the Sim Hours world"},

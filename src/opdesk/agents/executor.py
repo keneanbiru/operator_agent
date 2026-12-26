@@ -389,6 +389,7 @@ class Executor:
                 raise
 
         from .. import world_agents
+        own = p
         p = world_agents.compose(p, task)      # M7: the model writes the prospect's email; the checker below judges it
         result = {
             "action_id": p.action_id, "kind": p.kind, "result": "held",
@@ -396,6 +397,13 @@ class Executor:
         }
         if p.kind in policy.MESSAGE_KINDS:
             verdict, reasons, _ = checker.check(c, reg, p, self.checker_clients)
+            if verdict != "pass" and p is not own:
+                # the model's wording failed the checker: the agent's own draft is judged by the same checker once
+                # (real-model run 3: a held decline left the prospect unanswered); a fail again holds as before
+                self._trace(own.agent, task, reg, reg.agents.get(own.agent, {}), None, "model_text_failed_check",
+                            "; ".join(map(str, reasons))[:300], [])
+                p = own
+                verdict, reasons, _ = checker.check(c, reg, p, self.checker_clients)
             if verdict != "pass":
                 result.update(result="held_by_checker", reasons=list(reasons))
                 return result

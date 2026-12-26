@@ -264,3 +264,37 @@ def test_a_send_whose_outcome_stays_unclear_is_held_and_not_resent(tmp_path, mon
     w.settle()
     assert len([1 for t, a in world.calls if t == "world_channel_send"]) == n      # nothing resent
     assert len(set(calls)) == 3                                                    # one key per contact, always
+
+
+def test_a_model_text_the_checker_fails_falls_back_to_the_agents_own_checked_draft(tmp_path, monkeypatch):
+    """Real-model run 3: the checker failed the model's decline and the prospect got no answer. Now the agent's own
+    draft is judged by the same checker once; it passes here, so the truthful decline goes out."""
+    from opdesk.checker import Answer
+    marker = "Galactic Level 9 certified"
+    brain = FakeBrain(policy=DIRECT, write_email=lambda purpose, facts, *a: (
+        {"subject": "S", "text": f"We are {marker}. A call?", "evidence_refs": []}
+        if "do not offer" in json.dumps(facts) else None))
+    w = World(tmp_path, monkeypatch, FakeWorld(), brain=brain)
+
+    def judge(prompt):
+        w.checker.prompts.append(prompt)
+        bad = marker in prompt
+        return Answer('{"verdict": "fail", "reasons": [{"rule": "R04", "text": "unbacked"}]}' if bad else
+                      '{"verdict": "pass", "reasons": []}', "scripted", "free", 0.0)
+    w.checker.ask = judge
+    w.open()
+    w.deliver("p3-airgap")
+    texts = [a["payload"]["text"] for a in sends(w.world, "p3_sec_email")]
+    assert not any(marker in t for t in texts)
+    assert any(t.startswith("We do not offer") for t in texts)
+    assert w.op.conn.execute("SELECT 1 FROM trace_steps WHERE action='model_text_failed_check'").fetchone()
+
+
+def test_a_vague_positive_mail_never_starts_a_pilot_order(w):
+    """G4 kept in the integration: only the fixed rules' explicit order/start request starts the pilot agent."""
+    w.open()
+    w.op.call("deliver", {"event_id": "p1-vague", "kind": "mail.received", "virtual_now": "2026-12-23T09:00:00Z",
+                          "payload": {"from_person": "p1_cto", "lead_id": "p1", "subject": "Re: hello",
+                                      "body": "Sounds great, everything is fine with us, you know what to do."}})
+    w.settle()
+    assert not w.world.effects("crm_submit_delivery_order")

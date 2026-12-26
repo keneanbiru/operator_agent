@@ -312,8 +312,8 @@ def conversation(ctx):
                 if lines[0].startswith("We do not offer"):
                     # M7: the world's rule R3 asks for a hand-off with the concrete reason
                     add("handoff_to_owner", _message("owner", book["owner_subject"],
-                        f"{t.prospect_id} ({t.person_id}) asked for something we do not offer ({lines[0]}). A "
-                        f"truthful decline is being sent to them by email. Please follow up."), product_id=pid)
+                        f"{t.prospect_id} ({t.person_id}) asked for something we do not offer ({lines[0]}). "
+                        f"Please follow up with them."), product_id=pid)
             else:
                 handoff("unclear")
     elif name == "scheduling":
