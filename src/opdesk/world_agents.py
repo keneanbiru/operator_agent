@@ -65,6 +65,11 @@ def _contacts(desk, run, lead_id):
     return [x for x in emails if f'"{x}"' in details] or [x for x in emails if x.startswith(lead_id + "_")]
 
 
+def _read(path):
+    with paths.runtime_open(path, encoding="utf-8") as f:       # the runtime's only file reader
+        return f.read()
+
+
 def _sha(b):
     return hashlib.sha256(b).hexdigest()
 
@@ -82,7 +87,8 @@ def build_registry(desk, run, root=None):
     rules). Changed for the world: action tiers (I-63, the pilot policy the model read from the world's rules, I-66),
     params, products, owner. Every changed value names its source."""
     src = registry.registry_dir()
-    out = Path(root or paths.data_dir()) / "world-registry" / re.sub(r"[^A-Za-z0-9_-]", "_", run)
+    # written only inside the data folder (paths._data_path refuses anything else)
+    out = paths._data_path(Path(root or paths.data_dir()) / "world-registry" / re.sub(r"[^A-Za-z0-9_-]", "_", run))
     tmp = out.with_name(out.name + ".tmp")
     if tmp.exists():
         shutil.rmtree(tmp)
@@ -97,7 +103,7 @@ def build_registry(desk, run, root=None):
     (tmp / ev_rel).write_bytes(ev_bytes)
     pin = [{"path": ev_rel, "sha256": _sha(ev_bytes)}]
     # rules: our rule texts; tiers and params for the world
-    rules = yaml.safe_load((src / "rules.yaml").read_text())
+    rules = yaml.safe_load(_read(src / "rules.yaml"))
     rules.update(changed=time.strftime("%Y-%m-%d"), change_reason="world registry for Sim Hours run (I-63, I-66, I-68)")
     checks = desk.fact(run, "checks") or {}
     blocked = [p for p, v in checks.items() if v.get("verdict") == "not_clear_yes"]
@@ -135,7 +141,7 @@ def build_registry(desk, run, root=None):
             entry["status_reason"] = "the brief states no pilot price"
         (tmp / "products" / f"{pid}.yaml").write_text(yaml.safe_dump(entry, sort_keys=False, allow_unicode=True))
     # owner: the world's owner persona and the people the rules say to check with
-    owner = yaml.safe_load((src / "owner.yaml").read_text())
+    owner = yaml.safe_load(_read(src / "owner.yaml"))
     oid = re.sub(r"[^a-z0-9-]", "-", (desk.fact(run, "owner_persona") or "owner").lower())
     owner.update(id=oid, business=(pages.get("owner-brief") or "world owner")[:200] or "world owner",
                  authority=[{"who": oid, "may_approve": owner["authority"][0]["may_approve"]}],
@@ -525,8 +531,14 @@ def make_app(workers=4, brain="default", checker_clients=None, interpreter_clien
         rt.brain = brain
         holder["rt"] = rt
         ob = Outbox(op, rt.reg_loader, adapters=adapters(desk, rt.run))
+        reader = interpreter_client
+        if reader is None:
+            # the free email reader (M0-M6 rule: free routes only) with a 15 s limit: measured 26.8 s and 45.9 s on
+            # 26 Dec (local real-model run), which broke the 60 s deliver; after 15 s the fixed rules read the mail
+            reader = checker.FreeRoutes([checker.NvidiaFree(checker.NvidiaFree.FREE_MODELS[0], timeout_s=15.0,
+                                                            max_tokens=8000)])
         ex = Executor(op, ob, checker_clients if checker_clients is not None else checker.default_clients(),
-                      WorldDirectory(desk, rt.run), rt.reg_loader, interpreter_client=interpreter_client)
+                      WorldDirectory(desk, rt.run), rt.reg_loader, interpreter_client=reader)
         ex.campaign = True
         return ex, ob
     app = App(workers=workers, executor_factory=factory)
@@ -589,7 +601,9 @@ def compose(p, task):
     if d.get("by") != "model":
         return p
     payload = {**(p.payload or {}), "subject": d["subject"], "body": d["text"], "evidence_refs": d["refs"]}
-    return dataclasses.replace(p, payload=payload)
+    # the cited evidence ids ARE the product's claim ids (build_registry): declared, so the checker judges the text
+    # against those claim texts (checker.build_prompt shows only declared, verified claims)
+    return dataclasses.replace(p, payload=payload, claims=sorted(set(p.claims or ()) | set(d["refs"])))
 
 
 def _dollars(cents):

@@ -151,6 +151,9 @@ def test_model_written_first_contact_is_judged_by_the_m0_m6_checker(tmp_path, mo
     assert sent and all(a["payload"]["text"].startswith("Hello from the model") for a in sent)
     assert all(a["evidence_refs"] == ["ev-ci-gate"] for a in sent)
     assert any("Hello from the model" in p for p in w.checker.prompts)      # the checker saw the model's text
+    # real-model run 26 Dec: the checker failed every email because the cited evidence was not DECLARED, so it saw
+    # "- none" under approved claims; now the cited claim's own text is in its prompt
+    assert any("ev-ci-gate: Automated pre-merge lint" in p for p in w.checker.prompts if "Hello from the model" in p)
 
 
 def test_model_text_the_checker_fails_is_not_sent(tmp_path, monkeypatch):

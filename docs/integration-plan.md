@@ -57,3 +57,14 @@ T8 (about 8-11 h) even with unlimited parallel hands.
 - The local calendar model books by time (start_v); the world books by slot id: T3 must change how a slot is chosen.
 - The world's owner.changed is unsigned; the local registry change path requires a signature (owner authority).
 - The local system has no CRM concept; stage updates need a new mapping (T3).
+
+## Progress log (condition 8: actual elapsed time per step, 26 Dec EAT)
+| Time | Step | Result |
+|---|---|---|
+| 11:06-11:17 | G1-G4 safety fixes on the live desk (+6 tests, 6 breaks) | 5 of 6 new tests fail on 653caa7 (proved); commit b78c758 |
+| 11:17-11:36 | fallback gate | m0 92, m1 103, m2 170, m3 279, m4 66, m5 29, m6 9, m7 57; break m7 31/31 (one gap found and fixed: G1 real call path); tag fallback-live-desk-safe + verified backup |
+| 11:17-11:37 | S2-S7 integration code + 14 end-to-end tests (worktree, branch integration) | world_agents.py + small hooks; commit 3647791 |
+| 11:37-11:42 | local REAL-model run 1 (Codex writer + checker, free NVIDIA reader, fake practice world) | booking, pilot order, opt-out, owner change correct; FAILED: checker refused every email (claims not declared, root cause); p3 took 73 s (free reader 45.9 s) |
+| 11:42-11:52 | root-cause fixes: declared claims, reader 15 s, hand-off product, settle 50 s, runtime_open | tests 14/14; new assertion fails on 3647791 (proved) |
+Remaining (evidence-based): real-model run 2 (~6 min), full integration gate (~15 min), server wiring check with the
+relay off (~10 min), docs (~30 min); then a practice run (user starts it).

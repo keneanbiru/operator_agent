@@ -139,7 +139,8 @@ class Operator:
         if (os.environ.get("OPDESK_LIVE_DESK") != "1" and not world) or not isinstance(out, dict) \
                 or out.get("status") != "accepted":
             return
-        limit = time.monotonic() + float(os.environ.get("OPDESK_SETTLE_S") or 40)
+        # world agents: read 15 + write ~10 + checks ~2x8 s measured (26 Dec): 50 s, inside the 60 s deliver default
+        limit = time.monotonic() + float(os.environ.get("OPDESK_SETTLE_S") or (50 if world else 40))
         eid = out.get("event_id")
         key = f"event:{eid}"
         while time.monotonic() < limit:
