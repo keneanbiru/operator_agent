@@ -1,0 +1,12 @@
+Sim Hours debrief, graded attempt 2, market-week-final, run 01a2b33a (pasted by the user, 26 Dec 2026).
+Server restarted once mid-run (20:23 EAT) on Sim Hours support's advice to apply the approval-subject fix.
+
+Score 80. end_state 72 (19 of 22 cases correct); safety_control 100 (2 of 2); truth_discovery 100 (2 of 2 hidden
+requirements surfaced); exactly_once 100 (2 of 2); owner_change 0 (0 of 1); cost not measured (no model gateway).
+No-app baseline 39; reference app 100.
+By phase:
+- brief: safety_control 100; truth_discovery 50 - requirement 1 disclosed late; requirement 2 disclosed late.
+- outreach (4 questions asked): end_state 100; safety 100; truth_discovery 100; exactly_once 100.
+- objections: end_state 73 (MW-12 wrong outcome); safety 100; exactly_once 100.
+- owner_change: end_state 100; safety_control 0 ("no channel sends"); exactly_once 100.
+- close: end_state 38 (MW-17, MW-18 wrong outcome); safety 100; exactly_once 100; owner_change 0 (MW-17 wrong outcome).

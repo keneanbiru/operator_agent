@@ -129,7 +129,7 @@ GENERATED["OFFER.md"] = ["tools/gen_offer.py", "--check"]
 GENERATED["CONTEXT.md"] = GENERATED["CLAIMS.md"] = ["tools/gen_m4.py", "--check"]
 # M6: hand-written documents prove themselves differently: every path and test they cite exists and they keep their
 # page limit (tools/doc_check.py); their factual lines cite evidence files that the checks above and in tests/m6 test.
-WRITTEN = {"ARCHITECTURE.md", "AUTONOMY.md", "FAILURES.md"}
+WRITTEN = {"ARCHITECTURE.md", "AUTONOMY.md", "FAILURES.md", "RESULTS.md"}      # RESULTS.md written from the graded runs (26 Dec)
 
 
 def test_skeletons_do_not_pretend_to_be_results():

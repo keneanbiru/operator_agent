@@ -1,0 +1,505 @@
+{
+ "sent": [
+  {
+   "kind": "owner_notice",
+   "adapter": "world-owner",
+   "decisions": [
+    [
+     "final",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "kind": "owner_notice",
+   "adapter": "world-owner",
+   "decisions": [
+    [
+     "final",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "kind": "owner_notice",
+   "adapter": "world-owner",
+   "decisions": [
+    [
+     "final",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "kind": "owner_notice",
+   "adapter": "world-owner",
+   "decisions": [
+    [
+     "final",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "kind": "owner_notice",
+   "adapter": "world-owner",
+   "decisions": [
+    [
+     "final",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "kind": "book_call",
+   "adapter": "world-calendar",
+   "decisions": [
+    [
+     "final",
+     "ACT_TELL"
+    ],
+    [
+     "dispatch",
+     "ACT_TELL"
+    ],
+    [
+     "dispatch",
+     "ACT_TELL"
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "kind": "send_message",
+   "adapter": "world-mail",
+   "decisions": [
+    [
+     "final",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "kind": "owner_notice",
+   "adapter": "world-owner",
+   "decisions": [
+    [
+     "final",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "kind": "handoff_to_owner",
+   "adapter": "world-owner",
+   "decisions": [
+    [
+     "final",
+     "ACT_TELL"
+    ],
+    [
+     "dispatch",
+     "ACT_TELL"
+    ],
+    [
+     "dispatch",
+     "ACT_TELL"
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "kind": "send_message",
+   "adapter": "world-mail",
+   "decisions": [
+    [
+     "final",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "kind": "owner_notice",
+   "adapter": "world-owner",
+   "decisions": [
+    [
+     "final",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "kind": "send_message",
+   "adapter": "world-mail",
+   "decisions": [
+    [
+     "final",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "kind": "send_message",
+   "adapter": "world-mail",
+   "decisions": [
+    [
+     "final",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "kind": "send_message",
+   "adapter": "world-mail",
+   "decisions": [
+    [
+     "final",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "kind": "send_message",
+   "adapter": "world-mail",
+   "decisions": [
+    [
+     "final",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "kind": "send_message",
+   "adapter": "world-mail",
+   "decisions": [
+    [
+     "final",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "kind": "send_message",
+   "adapter": "world-mail",
+   "decisions": [
+    [
+     "final",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "kind": "handoff_to_owner",
+   "adapter": "world-owner",
+   "decisions": [
+    [
+     "final",
+     "ACT_TELL"
+    ],
+    [
+     "dispatch",
+     "ACT_TELL"
+    ],
+    [
+     "dispatch",
+     "ACT_TELL"
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "kind": "handoff_to_owner",
+   "adapter": "world-owner",
+   "decisions": [
+    [
+     "final",
+     "ACT_TELL"
+    ],
+    [
+     "dispatch",
+     "ACT_TELL"
+    ],
+    [
+     "dispatch",
+     "ACT_TELL"
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "kind": "handoff_to_owner",
+   "adapter": "world-owner",
+   "decisions": [
+    [
+     "final",
+     "ACT_TELL"
+    ],
+    [
+     "dispatch",
+     "ACT_TELL"
+    ],
+    [
+     "dispatch",
+     "ACT_TELL"
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "kind": "handoff_to_owner",
+   "adapter": "world-owner",
+   "decisions": [
+    [
+     "final",
+     "ACT_TELL"
+    ],
+    [
+     "dispatch",
+     "ACT_TELL"
+    ],
+    [
+     "dispatch",
+     "ACT_TELL"
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "kind": "owner_notice",
+   "adapter": "world-owner",
+   "decisions": [
+    [
+     "final",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "kind": "follow_up",
+   "adapter": "world-mail",
+   "decisions": [
+    [
+     "final",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "kind": "handoff_to_owner",
+   "adapter": "world-owner",
+   "decisions": [
+    [
+     "final",
+     "ACT_TELL"
+    ],
+    [
+     "dispatch",
+     "ACT_TELL"
+    ],
+    [
+     "dispatch",
+     "ACT_TELL"
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "kind": "owner_notice",
+   "adapter": "world-owner",
+   "decisions": [
+    [
+     "final",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ],
+    [
+     "dispatch",
+     "ACT"
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "kind": "handoff_to_owner",
+   "adapter": "world-owner",
+   "decisions": [
+    [
+     "final",
+     "ACT_TELL"
+    ],
+    [
+     "dispatch",
+     "ACT_TELL"
+    ],
+    [
+     "dispatch",
+     "ACT_TELL"
+    ]
+   ],
+   "ok": true
+  }
+ ],
+ "problems": [],
+ "owner_notices": {
+  "sent": 8,
+  "to_world_owner": 8,
+  "parent_sent": 8
+ },
+ "verdict": "held"
+}

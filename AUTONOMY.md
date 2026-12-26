@@ -1,29 +1,29 @@
 # AUTONOMY.md
 
-Following Feng et al. 2025 (Levels of Autonomy for AI Agents), the owner is an **approver**. Tiers come from the
-registry (`action_tiers`) and are enforced by src/opdesk/policy.py at proposal, at outbox admission and again just
-before each world call. Two registries exist: the local one (registries/rules.yaml) and the one generated per Sim Hours
-run from the world's own pages (src/opdesk/world_agents.py build_registry; decisions I-63, I-66, I-69 to I-72).
+The owner is an **approver** (Feng et al. 2025). Tiers come from the registry and are enforced by
+src/opdesk/policy.py at proposal, outbox admission and again before each world call. A Sim Hours run uses a registry
+generated from the world's own pages (I-63, I-69).
 
-**Evidence.** `tools/autonomy_check.py <data_dir> <out.json>` checks each line against a run's records: *held*,
-*violated* or *no records* (never counted as held). Local 4-week run: evidence/m6/autonomy-local-cycle.json.
-World path: tests/m7/test_world_agents.py and real-model runs evidence/m7/integration-real-model/. **No graded Sim
-Hours run of this build yet;** nothing here is claimed for it.
+**Evidence.** Local 4-week run: evidence/m6/autonomy-local-cycle.json (tools/autonomy_check.py). Graded attempt 2
+(score 80): 26 sent actions, each decided ACT or ACT_TELL by the run's registry at admission and before sending; 8
+owner notices, all to the world owner: **held** (evidence/m7/final-attempt2/world-tiers-check.json; the local checker
+reports this run as violated because it compares with the local tiers). Attempt 1 broke one owner rule: FAILURES.md.
 
 ## Alone (ACT; ACT_TELL = done, then the owner is told)
 | Action | Local | Sim Hours run |
 |---|---|---|
 | research, internal notes, drafts, notices to the owner | ACT | ACT |
 | hand a conversation to the owner | ACT_TELL (37 local, each told) | ACT_TELL |
-| emails and follow-ups to prospects, quoting the price in force | WAIT | ACT: the world owner's written rules are the policy (I-63); each text passes the code checks and the independent checker (R13) |
-| pilot order at the price in force | WAIT | ACT_TELL only when the world's rules allow it and every person to check with clearly said yes (I-66, I-70) |
-| book a call | WAIT (13 local, each approved) | ACT_TELL only if qualified by our criteria AND the owner's stated criteria (I-71), slot open in the owner's calendar |
+| emails, follow-ups, the price in force | WAIT | ACT under the world's written rules (I-63); every text passes the checker (R13) |
+| pilot order | WAIT | ACT_TELL: the sender's own order (I-81), rules allow it, people to check with agreed (I-66, I-79), no owner condition (I-80) |
+| book a call | WAIT (13 local, each approved) | ACT_TELL when qualified: owner's criteria first, else quoted evidence (I-78); free slot. Attempt 2: 1 booked |
 
 ## Waits for the owner (WAIT: an approval for that exact action, under the current rules version)
 - Local: every message to a prospect, follow-ups, quotes, discounts, new templates (62 + 12, each approved: **held**).
 - Both: discounts; pilot orders when the rules require approval; bookings whose criteria are not met or not stated.
-- Sim Hours: whatever an unanswered owner question blocks (only those kinds, I-70); whatever a new owner rule
-  governs, until the rule is enforced (I-72: only named kinds; all kinds if the scope is uncertain or no model).
+- Sim Hours: what an unanswered owner question blocks (I-70); what a new owner rule governs until enforced (I-72;
+  all kinds if uncertain); a size-conditional rule's prospects, and unknown sizes (I-80). Attempt 2: nothing sent to
+  the 8-person company after the rule; its introduction and pilot order went to the owner.
 
 ## Never
 | Never | Rule | Evidence |

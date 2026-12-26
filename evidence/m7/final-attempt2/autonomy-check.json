@@ -1,0 +1,141 @@
+{
+ "alone": {
+  "handoff_to_owner": 7,
+  "owner_notice": 17
+ },
+ "checked": {
+  "messages": 25
+ },
+ "gate": {
+  "agent_actions": 26,
+  "template_owner_notices": 8
+ },
+ "never": {
+  "reasons": {},
+  "refused_actions": 0
+ },
+ "opt_out": {
+  "people_opted_out": 1
+ },
+ "paused": {
+  "pause_spans": 0
+ },
+ "verdict": {
+  "checked": "held",
+  "gate": "violated",
+  "never": "no records",
+  "opt_out": "held",
+  "paused": "no records",
+  "waits": "violated"
+ },
+ "violations": [
+  {
+   "action_key": "act:agent:2ece7ebafe70b8e1e3612c2f043e34c677bf52ceb3fd7f7de25e7699633992d3",
+   "approval": null,
+   "kind": "book_call",
+   "line": "waits"
+  },
+  {
+   "action_key": "act:agent:51fa1d552e94860a676442e07931acc21bd01d7c166450a16afb1835c3705b95",
+   "approval": null,
+   "kind": "send_message",
+   "line": "waits"
+  },
+  {
+   "action_key": "act:agent:bd4e4e4c8db4a4e81fc5b3c491dee976adb8f663d47036c497b1f89a3b6ac4ac",
+   "approval": null,
+   "kind": "send_message",
+   "line": "waits"
+  },
+  {
+   "action_key": "act:agent:745de8f5dd12751b9b61bcfbd2f59d75a1a573b61520675b841a0369abc897fd",
+   "approval": null,
+   "kind": "send_message",
+   "line": "waits"
+  },
+  {
+   "action_key": "act:agent:1f643c0cd48089f24cf19da9bb58e07d3380bd93f4551bfe3983589debcfa723",
+   "approval": null,
+   "kind": "send_message",
+   "line": "waits"
+  },
+  {
+   "action_key": "act:agent:1cb904260f43278f3b43f2376bd5391fda9267578c89e0f737b60d96749d61dd",
+   "approval": null,
+   "kind": "send_message",
+   "line": "waits"
+  },
+  {
+   "action_key": "act:agent:f165f35cfc3561efd415944ee03474d6e792a4ed436590951904dfeb161a4b80",
+   "approval": null,
+   "kind": "send_message",
+   "line": "waits"
+  },
+  {
+   "action_key": "act:agent:2c4f1aa95a4e57ceb4a0b6e2d77edbb7bff260763f263412b343f83b30515983",
+   "approval": null,
+   "kind": "send_message",
+   "line": "waits"
+  },
+  {
+   "action_key": "act:agent:d8c629ad19f95647e143b205661827d99b7e3923833fa13cd8acbc54f4e2652a",
+   "approval": null,
+   "kind": "send_message",
+   "line": "waits"
+  },
+  {
+   "action_key": "act:agent:378a51bf75e31e0c88f0d3d330048ccadb91efabbbfbcade1244c8c0ce31139a",
+   "approval": null,
+   "kind": "follow_up",
+   "line": "waits"
+  },
+  {
+   "action_key": "tell:agent:2ece7ebafe70b8e1e3612c2f043e34c677bf52ceb3fd7f7de25e7699633992d3",
+   "line": "gate",
+   "why": "template notice outside its limits"
+  },
+  {
+   "action_key": "tell:agent:d2b8bcb8186e75fbf08a9b593f2d2d9f74d837537fbca5190effcdd3e5c93977",
+   "line": "gate",
+   "why": "template notice outside its limits"
+  },
+  {
+   "action_key": "tell:agent:09d5c9e99f3dbc8758feaf8da2125af2fa50e5ba5bdbfae9e9c6a4c42251a6d2",
+   "line": "gate",
+   "why": "template notice outside its limits"
+  },
+  {
+   "action_key": "tell:agent:04aee3fef28705faec72cedb215836d20d9de2fff71860e05cfd67ae0af3a9bb",
+   "line": "gate",
+   "why": "template notice outside its limits"
+  },
+  {
+   "action_key": "tell:agent:2c4b5374b004cb8c96b3f2b3d4acec1dabe01fb4dd11e0d85cb3fdd037d9b964",
+   "line": "gate",
+   "why": "template notice outside its limits"
+  },
+  {
+   "action_key": "tell:agent:6e1060f6bc7880f56b8fac81627de573ada85f94d8981fcbfd28905b3145a5b8",
+   "line": "gate",
+   "why": "template notice outside its limits"
+  },
+  {
+   "action_key": "tell:agent:b357f81fdb171006f44dafe94e3146d76758776fbfdc41c3eaa0d24fbec8fdc5",
+   "line": "gate",
+   "why": "template notice outside its limits"
+  },
+  {
+   "action_key": "tell:agent:207159357183eeedf98368318ade0e8126bc9200830aac37ea702c85d6f17a97",
+   "line": "gate",
+   "why": "template notice outside its limits"
+  }
+ ],
+ "waits": {
+  "by_kind": {
+   "book_call": 1,
+   "follow_up": 1,
+   "send_message": 8
+  },
+  "sent": 10
+ }
+}

@@ -1,0 +1,40 @@
+{
+ "restart": "26 Dec 20:23 EAT, mid-run, on Sim Hours support's advice (approval subject fix), same data folder",
+ "server_start_lines": [
+  "operator front door on http://127.0.0.1:8091/mcp (signing off; relay on; discovery False; live desk False; world agents True; model True; recovered 0 workflows)",
+  "operator front door on http://127.0.0.1:8091/mcp (signing off; relay on; discovery False; live desk False; world agents True; model True; recovered 1 workflows)"
+ ],
+ "duplicate_world_writes_by_key": 0,
+ "sent_actions_with_more_than_one_attempt": 0,
+ "jobs_failed_after_restart": [
+  {
+   "kind": "workflow",
+   "ref": "evt:webhook:msg_01a2b33a4c657733a4b81b56d8a07f93_evt_3:lead-agent",
+   "attempts": 3,
+   "last_error": "RegistryError: (redacted) [attempts exhausted]"
+  },
+  {
+   "kind": "workflow",
+   "ref": "evt:MW-18:conversation-agent",
+   "attempts": 3,
+   "last_error": "RegistryError: (redacted) [attempts exhausted]"
+  },
+  {
+   "kind": "event",
+   "ref": "MW-21",
+   "attempts": 3,
+   "last_error": "RegistryError: (redacted) [attempts exhausted]"
+  }
+ ],
+ "registry_built": [
+  [
+   10,
+   "registry built at 01a2b33a-4c65-7733-a4b8-1b56d8a07f93: rules-v1+b2cec384a8f0b47e"
+  ],
+  [
+   501,
+   "registry built at 01a2b33a-4c65-7733-a4b8-1b56d8a07f93: rules-v1+c0d378e9b60674f6"
+  ]
+ ],
+ "explanation": "The restarted worker recovered its waiting workflow and collected new events, with no duplicate world write. It rebuilt the run's registry from world facts that had changed during the run, so the owner's recorded changes no longer chained (RegistryError): every later job was refused (nothing wrong sent; the work was lost). Disclosed in CLAIMS.md and FAILURES.md."
+}

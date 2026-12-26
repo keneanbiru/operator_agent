@@ -105,6 +105,21 @@ size, uncertain scope, actions waiting then revalidated, refused change): 13 of 
 code; 7 new break-check entries show the protections are needed. These are local tests with scripted models; the
 correction has not yet run in a graded world.
 
+## Graded attempt 2 (26 Dec 2026, score 80): two defects found in the run
+
+**Approval subject.** The world matches an approval request only when its subject is the prospect's lead id; ours was
+our own request id ("apr:..."). The world rejected all three requests (c2 quote, c6 introduction, c6 pilot order), so
+c6's pilot was never ordered (MW-17, owner_change 0). Sim Hours support pointed it out during the run. Fixed with a
+regression test that fails on the attempt-2 code (`test_approval_requests_carry_the_lead_id_as_subject`), full gate
+passed (912 tests, break check 69 of 69), applied at 20:23 by a restart, and used from the start of attempt 3.
+
+**Restart rebuilt the run's registry.** The restart kept its saved workflows and wrote nothing twice
+(memory/attempt2-restart.json), but it rebuilt the run's registry from world facts that can change during a run. The
+version chain of the owner's recorded changes no longer matched, and the system refused every later job: one mail
+(MW-18), one approval decision and one daily tick were lost. The refusal is the designed safe behaviour (never guess
+how changed files and recorded changes combine); the defect is the rebuild. Correct design: reuse the registry built
+at the start of the run. Not changed in the graded code (disclosed in CLAIMS.md).
+
 ## Honest limits
 
 - Four of the five scenarios describe failures this system was designed against from the start, so they have no

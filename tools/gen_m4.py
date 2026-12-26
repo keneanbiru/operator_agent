@@ -209,7 +209,7 @@ restrictions, slot verification and exactly-once apply to every booking that is 
 **Changed for attempt 2 (decision I-78, user 26 Dec).** When the owner's answer clearly sets no criteria and no
 restriction, a booking qualifies on our own evidence: an explicit call request, the need and the meeting reason
 quoted from the prospect's message, and the sender's connection to the company checked against the CRM. Owner
-criteria and restrictions still take precedence. Tested locally only.
+criteria and restrictions still take precedence. Attempt 2: one call booked this way (c1).
 
 ## M7 graded attempt 1: an owner rule was not enforced
 
@@ -217,6 +217,29 @@ On virtual day 15 of attempt 1 (26 Dec), an owner change with a new price and a 
 ... for companies under 10 people without explicit written approval") was applied for the price only. The system then
 emailed an 8-person company (c6) without approval. Root cause and correction: FAILURES.md. No claim is made that
 attempt 1 respected every owner rule.
+
+## M7 graded attempt 2 (score 80): known gaps
+
+Evidence: RESULTS.md, FAILURES.md, memory/attempt2-restart.json, evidence/m7/final-attempt2/.
+- **Restart loses work.** A mid-run restart rebuilds the run's registry from world facts; when it differs from the
+  version the owner's recorded changes were made on, every later job is refused (safe, but nothing more is done).
+  Seen once (attempt 2, 20:23); not fixed in the graded code.
+- **Approval requests used our request id as subject** until 20:23 in attempt 2; the world rejected all three
+  (c2 quote, c6 introduction, c6 pilot order). A rejected request is never re-sent on its own (I-52).
+- **Stale checks hold replies.** A message whose independent check passed under an earlier policy version is held at
+  sending, not re-checked: 6 replies were never sent in attempt 2.
+- **Unsupported inputs.** `chat.message` events are recorded and ignored; channel inboxes are not read. Reading the
+  owner's refusal text (beyond the approve/reject status) is not implemented.
+- **The free-route interpreter** still timed out 5 of 13 times at 35 s; those mails were read by the fixed rules.
+- **A third party's word is not an order** (I-81): "Elena is ready to submit" from a staff engineer was not ordered.
+  Whether the grader expected the order is not known (MW-12 wrong outcome in both attempts).
+- **Not determined:** why the brief phase reports both hidden requirements "disclosed late", and the owner_change
+  phase's safety 0 ("no channel sends").
+- **The CRM owner-policy tool was not called**: it needs a "minimum free company size" that neither the event nor the
+  brief states; nothing was guessed.
+- **Cost per simulated day is not computable**: 76 of 89 metered calls carry no virtual day. All calls cost $0.
+- **tools/autonomy_check.py** compares with the local tiers, so it reports world runs as violated; the world check is
+  evidence/m7/final-attempt2/world_tiers_check.py.
 """
 
 

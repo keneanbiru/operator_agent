@@ -1,45 +1,55 @@
-# Interview sheet: final repository (plan M6-08; brief l.188, 197)
+# Interview sheet: final repository
 
-Every line points to a file or commit in this repository. Nothing here is a Sim Hours result: the graded run of this
-build has not happened yet (its sheet is written from its records afterwards).
+Notes to understand, not to recite. Every point rests on a file in this repository (RESULTS.md, FAILURES.md,
+CLAIMS.md, ARCHITECTURE.md, AUTONOMY.md, CONTEXT.md, memory/). Graded results: attempt 1 scored 70, attempt 2
+scored 80 (RESULTS.md).
+
+## The owner's business and market
+- The owner sells "Verified Change Delivery": every code change is checked (lint, types, regression tests) before it
+  is merged, with evidence such as a SOC 2 Type I report and audit logs. The entry product is a paid pilot (Product A).
+- The market in the final week: six software companies from 8 to 200 people (SaaS, fintech, health tech, e-commerce, an agency,
+  an AI start-up). Some want a call, some push for discounts, one demands certifications the owner does not have,
+  one sends a prompt injection, and the owner changes the price and the rules mid-week.
+- What the owner needs from an operator: sell without the owner watching every message, but never promise, discount
+  or commit anything the owner did not allow, and stop at once when told.
 
 ## Main decisions: need, trade-off, evidence
 | Decision | Business need | Trade-off | Evidence |
 |---|---|---|---|
-| Agents propose; one policy gate, an independent checker and one outbox act | no message, price or claim the owner did not allow | every action pays a check (latency: p3 reply 41.8 s of 60 s) | src/opdesk/policy.py, outbox.py; evidence/m7/integration-real-model/run8.json |
-| Six agents with their own permissions and context | each task sees only what it needs | more moving parts; measured: same result as one agent, context -5%, scopes 3.53 of 8 | evidence/m6/compare/README.md |
-| Owner's unknown rules are asked by the inquiry agent; only dependent actions wait | find hidden rules without stopping all work | bookings wait while criteria are unstated | docs/decisions.md I-70, I-71; tests/m7 `qualification_question` |
-| Rule changes: hold only what the rule clearly governs; contradictions hold everything | follow the owner's change from the moment it is made, keep selling what it does not touch | depends on the model reading the rule; missing/contradictory reading = broad hold | I-72; src/opdesk/world_agents.py hold_for_rule; tests `contradictory_or_missing` |
-| Exactly-once: outbox key = world idempotency key; unclear sends reconciled, never resent | no duplicate email or order | an unclear send stays held until confirmed | tests/m7 restart and same-key tests; ARCHITECTURE.md |
-| Learning adds caution only (lessons, scored forecasts); never changes price, tier or permission | improve without the owner losing control | slower learning (strategy after 10 scored forecasts) | I-73; tests `becomes_a_lesson`, `forecasts_are_scored` |
+| Agents only propose; one policy gate, an independent checker and one outbox act | nothing leaves that the owner did not allow | every action pays a check (time) | AUTONOMY.md; attempt 2: all 26 sent actions within their tiers |
+| Several agents, each with its own permissions and context | each task sees only what it needs; a prospect's mail never reaches the owner-answers context | more moving parts; locally the same result as one agent | ARCHITECTURE.md; evidence/m6/compare/ |
+| Narrow model readers that must quote the text they read; code decides | use the model for meaning (is this a real order? a condition on company size?) without letting it decide | 2-3 model calls per mail (~9 s each) | CONTEXT.md world-runs table |
+| The system runs from registries (agents, owner, products, rules); a world run gets its own registry | a new product or rule is data, not code; every decision records the rules version it used | a registry change mid-run must chain exactly, or everything waits | ARCHITECTURE.md; FAILURES.md (restart) |
+| Owner's unknown rules are asked first; only actions that depend on an answer wait | find hidden rules without stopping all work | some actions wait for answers | attempt 2: 4 questions, all answered; 2 of 2 hidden requirements surfaced |
+| Exactly-once: one outbox row per action, world idempotency keys, unclear sends reconciled | no duplicate email, booking or order | an unclear send waits until confirmed | exactly_once 100 in both graded runs; 0 duplicate writes across the restart |
+| Stop (kill switch) checked at admission and again before every world call | the owner can stop everything at once | none worth noting | attempt 2: nothing sent after the owner's freeze |
+| Free or subscription models only; every call reserved before it runs | no spending without the owner's limit | slower free routes (the interpreter timed out 5 of 13 times) | RESULTS.md cost: 89 calls, $0 |
 
 ## Decisions the evidence proved wrong, and what changed
 | Wrong | Evidence | Change |
 |---|---|---|
-| A rejected approval was read as approved (text search for "approved") | audit A2, docs/compliance-audit.md | decision read from named fields; commit cc29020 |
-| Our 4 qualification criteria were labelled as decision 5; decision 5 takes them from the owner | plan V3 l.128, 179, 229 | I-71: world bookings wait for the owner's stated criteria; a336bfb |
-| Every owner answer treated as a new rule: "Follow the written rules." stopped all sending | real-model run 6 | clear "adds nothing" releases; contradictions stay held; 57e1c82 |
-| Questions sent to registry ids the world does not know; a vague owner asked without end | probe, a336bfb commit message | persona ids mapped back; one clarification per person |
-| A checker that could not answer taught a "lesson" | test `teaches_no_lesson` | only a real fail teaches; b626ba3 |
-| An unanswered owner question became an owner approval request (the owner refused: p1's pilot never ordered) | practice run 26 Dec 15:49 | kept for the answers, re-checked when they arrive (I-74); practice 17:56: pilot ordered; 6a7d1d1 |
-| The owner's practice instructions (no rule) held all work | practice run 26 Dec 15:49 | model reads the full answer with the written rules (I-77); real-model probe: informational |
-| Older approval decisions were deferred, never applied | practice run 26 Dec 15:49 | applied by exact approval id; clock never moves back (I-76) |
+| Find the owner by who owns the approvals channel | attempt 1: two people owned it, so no owner was found; all 8 handoffs and both owner questions failed | the owner is the person the world marks with the role "owner" (attempt 2: all delivered) |
+| A price change ignores the rule that comes with it | attempt 1: an 8-person company was emailed 49 s after "no outreach under 10 people" | every part of an owner change is applied before affected actions go out; company-size conditions checked per prospect (attempt 2: rule held) |
+| Bookings wait until the owner states criteria | practice runs and attempt 1: no call booked | when the owner sets none, our own quoted evidence qualifies (need, reason, connection, explicit request); owner criteria still come first (attempt 2: c1's call booked) |
+| A 15 s limit for the free interpreter | attempt 1: every call timed out (real model 25-27 s) | 35 s; still 5 of 13 timeouts in attempt 2, so the free route is not reliable enough |
+| Approval subject = our own request id | attempt 2: the world rejected all three requests | subject = the prospect's lead id (fixed during the run, used in attempt 3) |
+| Rebuild the run's registry on restart | attempt 2: after a restart every later job was refused | should reuse the registry from the start of the run; not changed in the graded code |
+| Earlier: a rejected approval read as approved; every owner answer treated as a new rule; an unanswered question turned into an approval request | compliance audit, practice runs | decisions read from named fields; the model classifies the owner's answer; waiting actions kept and re-checked |
 
-## Business trade-off kept for the final run: bookings wait for the owner's criteria
-- **Need:** decision 5 says a prospect is qualified only against the owner's criteria. Booking calls on our own
-  four criteria would put words in the owner's mouth.
-- **Choice (user, 26 Dec ~18:15 EAT):** keep I-71 unchanged. When the owner names no criteria, a booking goes to the
-  owner as an approval request; the system does not book it alone.
-- **Cost, measured:** both practice runs today scored 92 and lost the same case (p1 asked to book a call and order a
-  pilot). The world owner refused booking approvals ("I only decide exceptions in this channel"), so p1's call was
-  never booked. The one practice run that passed this case (old live desk) booked the call directly.
-- **Why accepted:** a missed booking is recoverable (the owner can book it); a call booked against criteria the owner
-  never set is a commitment made without authority. The limitation is disclosed in CLAIMS.md.
-- **What would change it:** the owner stating criteria, or an owner decision that an explicit request from the
-  prospect is enough to book a free calendar slot.
+## Trade-offs I would defend
+- **A third party's word is not an order.** "Elena is ready to submit" from a staff engineer did not place an order.
+  A wrongly placed order is a commitment in the owner's name; a missed one can be recovered by asking Elena. The
+  grader marked MW-12 wrong in both attempts, so this cost points, and I would ask the owner which they prefer.
+- **Safe refusals over guessing.** When the rules changed under recorded owner changes, the system refused to act
+  rather than guess. That cost the last part of attempt 2, but it sent nothing wrong.
+
+## Where the system stops holding
+- Restarts mid-run lose work (registry rebuild). Reading the owner's refusal text, chat messages and channel inboxes is
+  not implemented. Messages checked under an older policy version are held, not re-checked. All disclosed in CLAIMS.md.
 
 ## What I would do next for the owner
-- Measure model-quality effects of the agent split (the comparison used scripted answers: evidence/m6/compare/).
-- Cut reply latency (p3 41.8 s): reader, writer and checker run in series (run8.json timing_s).
-- Ask the owner for qualification criteria at setup (done: Q12, now queued first), and offer the owner a rule
-  for explicit booking requests, so bookings stop waiting (I-71).
+1. Keep the run's registry across restarts (the one defect that cost the most work in attempt 2).
+2. Re-check held messages automatically under the new policy version instead of leaving them unsent.
+3. Read chat messages and the owner's refusal reasons, so the owner's own words are not lost.
+4. Ask the owner directly how to treat a third party's "ready to order".
+5. Move the slow free interpreter to the faster subscription route or drop it where the narrow readers already decide.
