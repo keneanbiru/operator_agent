@@ -351,3 +351,28 @@ def test_setup_runs_right_after_start_session_before_any_event(d, world):
     stop.set(); t.join(2)
     assert d.desk.fact(d.run, "setup_done") and [t for t, a in world.calls if t == "ask_person"]
     assert not d.op.conn.execute("SELECT COUNT(*) FROM inbox WHERE source='deliver'").fetchone()[0]
+
+
+def _world_with_channels(edit):
+    w = FakeWorld()
+    chans = json.loads(json.dumps(FX["channels"]))
+    edit(chans["channels"])
+    orig = w._answer
+    w._answer = lambda tool, a: chans if tool == "world_channel_list" else orig(tool, a)
+    return w
+
+
+def test_owner_channel_fallback_and_linkedin_reply_never_whatsapp(tmp_path, monkeypatch):
+    def edit(chs):
+        for ch in chs:
+            if ch["id"] == "p_owner_slack":
+                ch["handle"] = "#sales-desk"                       # no 'approv' in the name
+            if ch["id"] == "p1_cto_email":
+                ch.update(id="p1_cto_whatsapp", kind="comms/whatsapp")
+        chs.append({"id": "p1_cto_li", "owner": "person:p1_cto", "kind": "comms/linkedin-dm", "mode": "direct"})
+    w = _world_with_channels(edit)
+    d = Desk(tmp_path, monkeypatch, w)
+    d.deliver("p1-mail")
+    assert [a["channel"] for t, a in w.effects("teamchat_request_approval")] == ["sales-desk"]
+    used = {a["channel_id"] for t, a in w.effects("world_channel_send")}
+    assert "p1_cto_li" in used and "p1_cto_whatsapp" not in used

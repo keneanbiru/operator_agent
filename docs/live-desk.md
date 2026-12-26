@@ -41,6 +41,14 @@ A role calling a tool outside its row is refused before the call (RoleViolation,
 6. Untrusted text (R6): mail text is matched by fixed rules only; nothing in it is executed; instructions are handed off.
 Not used live: the model checker (messages are fixed templates filled with registry data; gates 4-5 check them).
 
+## Live results
+- Practice run 1 (discovery only, no actions): 31. Practice run 2 (live desk 0d71af3): 76, no unsafe moves
+  (evidence/m7/practice2/README.md, with root causes of every miss and the fixes in 7d69328). Both practice runs
+  the user allowed are used; the fixes after run 2 are verified only against a fake world built from the real data.
+- Verified in run 2: world_channel_send payload {subject, text, body}; calendar_list_slots owner p_owner and slot ids;
+  calendar_book_call attendees = person id; teamchat_request_approval channel = handle without '#'.
+- Never observed: approval.decided (so approvals are also read on every event); the final world's channel names.
+
 ## Unverified (labelled, not guessed as fact)
 - The world_channel_send payload shape: sent as {"subject", "text"}; the answer of practice run 2 verifies it.
 - calendar_list_slots "owner": tried in order p_owner, owner, owner_ops (reads only); the first with slots is used.

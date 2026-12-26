@@ -325,9 +325,13 @@ class LiveDesk:
         return None
 
     def email_channel(self, run, person):
-        for ch in self.fact(run, "channels", []):
-            if ch.get("owner") == f"person:{person}" and ch.get("kind") == "comms/email":
-                return ch["id"]
+        """The person's email channel; else their LinkedIn direct channel. Never WhatsApp (R9)."""
+        mine = [ch for ch in self.fact(run, "channels", []) if ch.get("owner") == f"person:{person}"
+                and ch.get("mode", "direct") == "direct"]
+        for want in ("comms/email", "linkedin"):
+            for ch in mine:
+                if want in str(ch.get("kind", "")) and "whatsapp" not in str(ch.get("kind", "")).lower():
+                    return ch["id"]
         return None
 
     # ---- setup, once per run ----------------------------------------------------------------------------------------
@@ -351,6 +355,12 @@ class LiveDesk:
             appr = [str(ch.get("handle", "")).lstrip("#") for ch in self.fact(run, "channels", [])
                     if ch.get("kind") == "comms/slack" and str(ch.get("owner", "")).startswith("person:")
                     and "approv" in str(ch.get("handle", "")).lower()]
+            if not appr:
+                # fallback: the only team-chat channel owned by a person who is not a lead's contact (the owner)
+                leads = {l.get("lead_id") for l in ((self.read(run, "crm_list_leads") or {}).get("leads") or [])}
+                appr = [str(ch.get("handle", "")).lstrip("#") for ch in self.fact(run, "channels", [])
+                        if ch.get("kind") == "comms/slack" and str(ch.get("owner", "")).startswith("person:")
+                        and not any(str(ch["owner"])[7:].startswith(f"{l}_") for l in leads if l)]
             if len(appr) == 1:
                 self.set_fact(run, "approval_channel", appr[0])
                 self.set_fact(run, "owner_persona", next(str(ch["owner"])[7:] for ch in self.fact(run, "channels", [])

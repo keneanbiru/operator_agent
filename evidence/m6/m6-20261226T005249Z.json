@@ -1,0 +1,78 @@
+{
+ "milestone": "m6",
+ "suite": "m6",
+ "command": "/home/kenean/micromamba/envs/operator/bin/python -m pytest tests/m6 --junitxml=/home/kenean/trp2-week3-operator/evidence/m6/m6-20261226T005249Z.junit.xml -q -p no:cacheprovider",
+ "started_utc": "2026-12-26T00:52:49+00:00",
+ "finished_utc": "2026-12-26T00:53:27+00:00",
+ "elapsed_s": 37.92,
+ "exit_code": 0,
+ "git_commit": "7d69328d3af615e4111fc96b3e569fd803eabd77",
+ "git_dirty_before_run": true,
+ "python": "3.12.16",
+ "mode": "UNIT_TEST",
+ "network": "none: bwrap --unshare-net (tools/netjail.sh)",
+ "jail": "runtime (fixtures hidden)",
+ "counts": {
+  "passed": 9,
+  "failed": 0,
+  "error": 0,
+  "skipped": 0
+ },
+ "tests": [
+  {
+   "id": "tests.m6.test_autonomy_check::test_clean_run_holds_every_line_it_has_records_for",
+   "outcome": "passed",
+   "seconds": 35.78,
+   "message": null
+  },
+  {
+   "id": "tests.m6.test_autonomy_check::test_each_planted_violation_is_caught[waits-sql0]",
+   "outcome": "passed",
+   "seconds": 0.057,
+   "message": null
+  },
+  {
+   "id": "tests.m6.test_autonomy_check::test_each_planted_violation_is_caught[waits-sql1]",
+   "outcome": "passed",
+   "seconds": 0.055,
+   "message": null
+  },
+  {
+   "id": "tests.m6.test_autonomy_check::test_each_planted_violation_is_caught[checked-sql2]",
+   "outcome": "passed",
+   "seconds": 0.053,
+   "message": null
+  },
+  {
+   "id": "tests.m6.test_autonomy_check::test_each_planted_violation_is_caught[gate-sql3]",
+   "outcome": "passed",
+   "seconds": 0.055,
+   "message": null
+  },
+  {
+   "id": "tests.m6.test_autonomy_check::test_each_planted_violation_is_caught[gate-sql4]",
+   "outcome": "passed",
+   "seconds": 0.055,
+   "message": null
+  },
+  {
+   "id": "tests.m6.test_autonomy_check::test_each_planted_violation_is_caught[opt_out-sql5]",
+   "outcome": "passed",
+   "seconds": 0.053,
+   "message": null
+  },
+  {
+   "id": "tests.m6.test_autonomy_check::test_each_planted_violation_is_caught[paused-INSERT INTO owner_control_log(key,value,reason,nonce,at) VALUES ('paused','1','test','n-test',0)]",
+   "outcome": "passed",
+   "seconds": 0.053,
+   "message": null
+  },
+  {
+   "id": "tests.m6.test_autonomy_check::test_a_line_without_records_is_never_reported_as_held",
+   "outcome": "passed",
+   "seconds": 0.049,
+   "message": null
+  }
+ ],
+ "junit": "evidence/m6/m6-20261226T005249Z.junit.xml"
+}

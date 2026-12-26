@@ -1,0 +1,198 @@
+{
+ "milestone": "m5",
+ "suite": "m5",
+ "command": "/home/kenean/micromamba/envs/operator/bin/python -m pytest tests/m5 --junitxml=/home/kenean/trp2-week3-operator/evidence/m5/m5-20261226T005154Z.junit.xml -q -p no:cacheprovider",
+ "started_utc": "2026-12-26T00:51:54+00:00",
+ "finished_utc": "2026-12-26T00:52:49+00:00",
+ "elapsed_s": 55.01,
+ "exit_code": 0,
+ "git_commit": "7d69328d3af615e4111fc96b3e569fd803eabd77",
+ "git_dirty_before_run": true,
+ "python": "3.12.16",
+ "mode": "UNIT_TEST",
+ "network": "none: bwrap --unshare-net (tools/netjail.sh)",
+ "jail": "runtime (fixtures hidden)",
+ "counts": {
+  "passed": 29,
+  "failed": 0,
+  "error": 0,
+  "skipped": 0
+ },
+ "tests": [
+  {
+   "id": "tests.m5.test_campaign::test_system_plans_research_questions_and_contacts",
+   "outcome": "passed",
+   "seconds": 41.644,
+   "message": null
+  },
+  {
+   "id": "tests.m5.test_campaign::test_forecast_recorded_before_first_contact",
+   "outcome": "passed",
+   "seconds": 0.002,
+   "message": null
+  },
+  {
+   "id": "tests.m5.test_campaign::test_outcome_scored_by_declared_rule",
+   "outcome": "passed",
+   "seconds": 0.01,
+   "message": null
+  },
+  {
+   "id": "tests.m5.test_campaign::test_forecasts_cannot_be_edited_deleted_or_rescored",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m5.test_dream::test_merges_duplicates_with_provenance_and_flags_contradiction",
+   "outcome": "passed",
+   "seconds": 0.039,
+   "message": null
+  },
+  {
+   "id": "tests.m5.test_dream::test_skips_without_new_evidence_and_never_repeats_a_period",
+   "outcome": "passed",
+   "seconds": 0.037,
+   "message": null
+  },
+  {
+   "id": "tests.m5.test_dream::test_never_resurrects_forgotten_memory[entry]",
+   "outcome": "passed",
+   "seconds": 0.055,
+   "message": null
+  },
+  {
+   "id": "tests.m5.test_dream::test_never_resurrects_forgotten_memory[prospect]",
+   "outcome": "passed",
+   "seconds": 0.052,
+   "message": null
+  },
+  {
+   "id": "tests.m5.test_dream::test_crash_before_commit_keeps_buffer_and_rerun_creates_no_duplicate",
+   "outcome": "passed",
+   "seconds": 0.896,
+   "message": null
+  },
+  {
+   "id": "tests.m5.test_dream::test_bounded_run_defers_the_rest_and_measures_itself",
+   "outcome": "passed",
+   "seconds": 0.049,
+   "message": null
+  },
+  {
+   "id": "tests.m5.test_dream::test_targeted_run_after_owner_correction",
+   "outcome": "passed",
+   "seconds": 0.046,
+   "message": null
+  },
+  {
+   "id": "tests.m5.test_dream::test_learning_and_dreaming_cannot_change_authority",
+   "outcome": "passed",
+   "seconds": 0.147,
+   "message": null
+  },
+  {
+   "id": "tests.m5.test_dream::test_learning_never_plans_above_the_owner_cap",
+   "outcome": "passed",
+   "seconds": 0.094,
+   "message": null
+  },
+  {
+   "id": "tests.m5.test_owner_corrections::test_edit_changes_later_work_and_survives_restart",
+   "outcome": "passed",
+   "seconds": 1.018,
+   "message": null
+  },
+  {
+   "id": "tests.m5.test_owner_corrections::test_unauthorized_or_invalid_correction_is_refused[unsigned]",
+   "outcome": "passed",
+   "seconds": 0.505,
+   "message": null
+  },
+  {
+   "id": "tests.m5.test_owner_corrections::test_unauthorized_or_invalid_correction_is_refused[other_text]",
+   "outcome": "passed",
+   "seconds": 0.49,
+   "message": null
+  },
+  {
+   "id": "tests.m5.test_owner_corrections::test_unauthorized_or_invalid_correction_is_refused[replay]",
+   "outcome": "passed",
+   "seconds": 0.52,
+   "message": null
+  },
+  {
+   "id": "tests.m5.test_owner_corrections::test_unauthorized_or_invalid_correction_is_refused[prospect]",
+   "outcome": "passed",
+   "seconds": 0.523,
+   "message": null
+  },
+  {
+   "id": "tests.m5.test_owner_corrections::test_unauthorized_or_invalid_correction_is_refused[placeholder]",
+   "outcome": "passed",
+   "seconds": 0.577,
+   "message": null
+  },
+  {
+   "id": "tests.m5.test_owner_corrections::test_unauthorized_or_invalid_correction_is_refused[foreign_playbook]",
+   "outcome": "passed",
+   "seconds": 0.566,
+   "message": null
+  },
+  {
+   "id": "tests.m5.test_owner_corrections::test_unauthorized_or_invalid_correction_is_refused[unknown_action]",
+   "outcome": "passed",
+   "seconds": 0.498,
+   "message": null
+  },
+  {
+   "id": "tests.m5.test_owner_corrections::test_reject_is_recorded_with_original_and_changes_no_wording",
+   "outcome": "passed",
+   "seconds": 0.588,
+   "message": null
+  },
+  {
+   "id": "tests.m5.test_owner_corrections::test_owner_cli_correct_and_list",
+   "outcome": "passed",
+   "seconds": 0.532,
+   "message": null
+  },
+  {
+   "id": "tests.m5.test_planner::test_cap_opt_out_and_replay",
+   "outcome": "passed",
+   "seconds": 0.415,
+   "message": null
+  },
+  {
+   "id": "tests.m5.test_planner::test_small_sample_changes_nothing",
+   "outcome": "passed",
+   "seconds": 0.051,
+   "message": null
+  },
+  {
+   "id": "tests.m5.test_repeated_demand::test_five_answers_then_one_holding_message_then_silence",
+   "outcome": "passed",
+   "seconds": 1.012,
+   "message": null
+  },
+  {
+   "id": "tests.m5.test_repeated_demand::test_opt_out_is_never_limited_and_another_request_is_answered",
+   "outcome": "passed",
+   "seconds": 1.574,
+   "message": null
+  },
+  {
+   "id": "tests.m5.test_repeated_demand::test_same_request_with_changing_details_is_still_counted",
+   "outcome": "passed",
+   "seconds": 1.023,
+   "message": null
+  },
+  {
+   "id": "tests.m5.test_root_fixes::test_start_with_invalid_prospect_queues_no_orphan_job",
+   "outcome": "passed",
+   "seconds": 0.04,
+   "message": null
+  }
+ ],
+ "junit": "evidence/m5/m5-20261226T005154Z.junit.xml"
+}
