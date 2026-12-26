@@ -61,3 +61,14 @@ OPDESK_DATA_DIR=<data> micromamba run -n operator python -m opdesk.cli decide <a
 
 One server per data folder: a second `opdesk.server` on the same folder exits with "another operator process is
 using ..." (decision I-29). The owner commands (`opdesk.cli decide`, `close-session`) may run while the server runs.
+
+## Graded run (Market Week final) — the user starts it; Claude never does
+1. Start the operator (live desk, fresh data folder):
+   `PORT=8091 tools/run_live.sh $HOME/opdesk-live/final desk`
+   The first line must say `relay on; discovery False; live desk True`.
+2. Contract check on endpoint kenan-operator-desk (a83fcb45-85e7-463d-bc3f-3623813a212c): must be 10/10.
+3. Start the run: scenario `market-week-final`, assignment `4a2726de-5f47-4af9-8e2a-94c11946ecd5` (6 attempts,
+   best counts, due 26 Dec 20:00 UTC). Practice took about 13 real minutes for 8 virtual days; the final has 28.
+4. Watch: `trace_steps` rows with trigger 'live_desk' in $HOME/opdesk-live/final/operator.db.
+5. Kill switch: the Sim Hours stop, or stop the server by the python pid on port 8091 (`ss -ltnp | grep ':8091 '`).
+6. After it closes: run_debrief for the run id; stop the server by pid.
