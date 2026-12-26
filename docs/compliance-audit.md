@@ -150,3 +150,22 @@ shown, part missing; **MISSING** = not built or not on the path; **UNTESTED** = 
 6. Docs (ARCHITECTURE, CONTEXT, AUTONOMY, CLAIMS, README) rewritten to the build that runs; RESULTS, memory/, traces/
    produced from the graded run.
 7. A practice run of the integrated build (user starts it) before any graded attempt.
+
+## Update 26 Dec 14:55 EAT (after commits b666d5c, b626ba3, a336bfb, a4d32b9; user decisions I-69 to I-72)
+
+| Row | Was | Now | Evidence |
+|---|---|---|---|
+| Truth and discovery: hidden rules found by asking | live-desk `check_with` | VERIFIED (L): the M0-M6 inquiry agent asks Q11/Q12/Q2n through gate, checker and outbox; answers in business memory with person+ask evidence; only dependent kinds wait | tests/m7 `inquiry_agent_asks`, `check_with`, `does_not_know`, `qualification_question`; I-70 |
+| Owner's change | PARTIAL | VERIFIED (L): price changes versioned; rule-only changes held, targeted (I-72) | tests/m7 `rule_only`, `unwritten_rule`, `uncertain_scope`, `pending_approval_from_before_a_price_change` |
+| Architecture: inquiry-agent does not run | PARTIAL | VERIFIED (L): it runs in the world path | as above |
+| Measured one-agent vs several | MISSING | VERIFIED (L, local cycle): identical result; context -5%, read scopes 3.53 vs 8 | evidence/m6/compare/README.md |
+| Memory: business/system scopes | PARTIAL | VERIFIED (L): business = owner answers; system = writer lessons | tests/m7 `inquiry_agent_asks`, `becomes_a_lesson` |
+| Cost: Codex writer and rule reader not budgeted | PARTIAL | VERIFIED (L, R run 5): every Codex call reserved, settled and traced per agent | tests/m7 `metered`; evidence/m7/integration-real-model/run5.json |
+| Persistent: learning | PARTIAL | VERIFIED (L): checker rejections become lessons that change later drafts; forecasts scored on the heartbeat | tests/m7 `becomes_a_lesson`, `forecasts_are_scored` |
+| K05 stop on the integrated path | PARTIAL | VERIFIED (L): kill switch test on the world path | tests/m7 kill-switch test |
+| Qualification criteria | (not audited) | FINDING (I-71): the 4 registry criteria are our local design; world bookings wait for the owner's stated criteria | plan V3 lines 128/179/229 |
+| ARCHITECTURE, AUTONOMY, CLAIMS | PARTIAL | updated to the integrated build (doc_check ok) | this commit |
+
+Still open (honest): RESULTS.md, memory/ and traces/ from a Sim Hours run (none yet with this build); interview sheets;
+push (user action); practice run on Sim Hours with this build (user starts it). Gate on a336bfb: m1-m7 green, m7 106,
+break 46/48 then 2 gaps closed, secret scan 0; m0's only failure (stale OFFER.md hash) fixed.

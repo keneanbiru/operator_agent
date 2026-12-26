@@ -43,8 +43,20 @@ Agents never call the world. They return proposals (src/opdesk/agents/types.py).
   risk without new information. Outreach keeps the owner-approved template: the quality of model-written messages
   could not be measured (the judge calls failed).
 - **Checker separate from every writer (R13).** It never sees the writer's reasoning, only the exact outgoing text.
-- **Measured effect:** the single-agent baseline (plan §8, "Multi-agent vs one agent (measured)") **is not run yet**.
-  Until it is, these reasons are design reasons only, and no measured advantage is claimed (CLAIMS.md).
+- **Measured effect** (evidence/m6/compare/, 28 local days, seed 0, one run each): one generalist agent under the
+  same boundary reached the identical result (same digest, 0 violations). The split cut context per task by ~5% and
+  each task may read 3.5 of 8 scopes; the single agent ran ~9% faster. Model-quality effects are not measured.
+
+## In a Sim Hours run (src/opdesk/world_agents.py)
+
+The same agents, gate, checker and outbox run; only the edges change. At `start_session` the world's pages, CRM,
+channels and calendar are read once, and a registry for this run is generated from them, each changed value naming
+its source (I-63, I-69). World adapters replace the sandbox providers behind the outbox (email, team chat, calendar,
+delivery orders); each world write has an idempotency key, and an unclear outcome is reconciled, never resent. The
+inquiry agent asks the owner's people the questions the pages leave open (I-70). An unanswered question holds only
+what depends on it. A world price change becomes a new registry version. A rule-only change holds the kinds it
+governs (I-72). Prospect emails are written by Codex from the context builder's assembled context; every call is
+budgeted and traced.
 
 ## How runs persist and resume
 

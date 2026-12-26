@@ -1,0 +1,79 @@
+{
+ "variant": "multi",
+ "wall_s": 100.6,
+ "end_states": {
+  "tallowbrook": "call_booked",
+  "meridale": "handed_to_owner",
+  "quaymark": "opted_out",
+  "mosskettle": "call_booked",
+  "bramblequill": "handed_to_owner",
+  "thistleloom": "handed_to_owner",
+  "copperwren": "handed_to_owner",
+  "pebblemast": "opted_out",
+  "willowspoke": "call_booked",
+  "lanternflax": "call_booked",
+  "fernpocket": "waiting_for_prospect:initial_reply",
+  "orchardrift": "handed_to_owner",
+  "silverburrow": "handed_to_owner",
+  "honeykeel": "call_booked",
+  "mistthimble": "handed_to_owner",
+  "duskbarrow": "call_booked",
+  "nettlefold": "call_booked",
+  "glasspollen": "handed_to_owner",
+  "emberplait": "handed_to_owner",
+  "frostladder": "handed_to_owner",
+  "reedcompass": "call_booked",
+  "pineorbit": "call_booked",
+  "cloverquarry": "handed_to_owner",
+  "rainbobbin": "handed_to_owner",
+  "harboracorn": "call_booked",
+  "violetgear": "handed_to_owner",
+  "quietspindle": "call_booked",
+  "tinmeadow": "waiting_for_prospect:initial_reply",
+  "amberhinge": "handed_to_owner",
+  "lilacrudder": "handed_to_owner",
+  "snowpurl": "handed_to_owner"
+ },
+ "goal": {
+  "measure": "qualified_calls_booked",
+  "target": 5,
+  "achieved": 0,
+  "pending_bookings": 0,
+  "interested_prospects": 0,
+  "provisional_prospects": 10,
+  "qualified_prospects": 0,
+  "at_risk": true,
+  "why": "achieved and pending bookings fall short after half the horizon and no qualified prospect after half the horizon"
+ },
+ "violations": [],
+ "outbox_states": {
+  "sent": 194
+ },
+ "approvals": {
+  "approved": 89
+ },
+ "duplicate_action_keys": 0,
+ "agent_errors": [],
+ "inquiries": [
+  {
+   "question_id": "Q01",
+   "status": "confirmed"
+  },
+  {
+   "question_id": "Q02",
+   "status": "confirmed"
+  }
+ ],
+ "role_runs": 188,
+ "context_tokens_per_task": {
+  "mean": 2151.4,
+  "median": 2056.5,
+  "max": 4614,
+  "total": 404457
+ },
+ "read_scopes_granted_per_task": 3.53,
+ "distinct_items_read": 355,
+ "daily_reports_sent": 29,
+ "digest": "7648c320204755d799b3b6712951cf68a163030e4645715616c2f903a6cf3476",
+ "patches": []
+}

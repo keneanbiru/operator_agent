@@ -91,3 +91,11 @@ no reply. Opt-outs, instructions and declines are never limited. In the local cy
 messages from 628 to 194 (one person: 82 replies before, 6 now).
 
 **Open.** No independent (second-model) review of M5 was run. Live use of all M5 parts belongs to M7.
+
+# Multi-agent vs single agent (measured, local)
+
+Claimed only what evidence/m6/compare/ shows: same market, seed, owner script, gate, checker and evaluator; one run
+each. Business result identical (digest 7648c320...; 11 calls booked, 16 hand-offs, 2 opt-outs, 0 violations in both).
+Six agents: 2151 mean context tokens per task and 3.53 of 8 read scopes per task; one agent: 2273 and 8 of 8; wall time
+100.6 s vs 91.6 s. NOT claimed: that six agents sell better, or any model-quality effect (the procedures are
+deterministic and the model answers scripted in this comparison).
