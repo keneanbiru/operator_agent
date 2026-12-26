@@ -29,7 +29,10 @@ t = time.monotonic()
 for _ in range(3):
     campaign.plan(app.runner, run, registry.current(op.conn, run, rt.reg_loader()), app.runner._virtual_now(run)); settle()
 timing["opening: research + 3 first contacts"] = time.monotonic() - t
-for eid in ("p1-mail", "p2-optout", "p3-airgap", "p-owner-change", "p-tick"):
+EV["rule-only"] = {"event_id": "rule-only", "kind": "owner.changed", "virtual_now": EV["p-owner-change"]["virtual_now"],
+                   "payload": {"effective_day": 4, "new_rule": "From today, do not offer any discount to a prospect "
+                                                                "without my review."}}
+for eid in ("p1-mail", "p2-optout", "p3-airgap", "p-owner-change", "rule-only", "p-tick"):
     e = EV[eid]; now = e["virtual_now"]; t = time.monotonic()
     op.call("deliver", {"event_id": e["event_id"], "kind": e["kind"], "virtual_now": now, "payload": e["payload"]})
     settle(); timing[eid] = time.monotonic() - t
@@ -39,5 +42,12 @@ models = op.conn.execute("SELECT agent, action, model, json_extract(context_json
 out = {"timing_s": {k: round(v, 1) for k, v in timing.items()}, "world_effects": eff,
        "model_calls": [list(r) for r in models],
        "model_traces": [list(r) for r in op.conn.execute("SELECT agent, action, substr(reason,1,160) FROM trace_steps WHERE action LIKE 'model_%' OR action LIKE 'interpret_%' OR action LIKE 'check_%' OR action='email_drafted' ORDER BY step_id")],
-       "outbox": [list(r) for r in op.conn.execute("SELECT kind, state, hold_reason FROM outbox")]}
+       "outbox": [list(r) for r in op.conn.execute("SELECT kind, state, hold_reason FROM outbox")],
+       "budget_by_agent": [list(r) for r in op.conn.execute("SELECT agent, purpose, model, cost_class, count(*) FROM budget_reservations GROUP BY 1,2,3,4")],
+       "model_steps": [list(r) for r in op.conn.execute("SELECT agent, action, model, json_extract(context_json,'$.latency_s'), json_extract(context_json,'$.input_estimate'), json_extract(context_json,'$.input_cap') FROM trace_steps WHERE action LIKE 'model_%' AND model!='n/a'")],
+       "lessons": [list(r) for r in op.conn.execute("SELECT key, value, evidence FROM memory_records WHERE subject='writer'")],
+       "registry_changes": [list(r) for r in op.conn.execute("SELECT change_id, substr(patch_json,1,300), substr(why,1,300) FROM registry_changes")],
+       "jobs_failed": [list(r) for r in op.conn.execute("SELECT ref, last_error FROM jobs WHERE state='failed'")],
+       "goals": [list(r) for r in op.conn.execute("SELECT goal_id, state FROM goals")],
+       "forecasts": [list(r) for r in op.conn.execute("SELECT subject, prediction, outcome FROM forecasts")]}
 print(json.dumps(out, indent=1, default=str))
