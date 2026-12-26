@@ -52,13 +52,8 @@ def plan(runner, run, reg, now):
         return done
     base = {"run_id": run, "now_v": now}
     ids = [pid for pid in directory.ids() if not blocked(c, run, pid)]
-    for pid in ids:
-        wid = f"plan:research:{pid}"
-        if not c.execute("SELECT 1 FROM workflows WHERE workflow_id=?", (wid,)).fetchone():
-            runner.start(run, pid, wid, {"agent": "research-agent",
-                                         "task": {**base, "kind": "research_company", "prospect_id": pid}},
-                         kind="agent_task")
-            done["research"].append(pid)
+    # fix 2 (26 Dec): the owner's questions are queued before research and outreach (jobs run in queue order), so the
+    # hidden rules are asked as early as setup allows; only the actions a question names wait for its answer
     open_q = inquiry.open_questions(c, run, reg)
     for q in open_q:
         for person in sorted(reg.owner["people"], key=lambda x: len(x["may_answer"])):
@@ -70,6 +65,13 @@ def plan(runner, run, reg, now):
                                  kind="agent_task")
                     done["asks"].append(q["id"])
                 break
+    for pid in ids:
+        wid = f"plan:research:{pid}"
+        if not c.execute("SELECT 1 FROM workflows WHERE workflow_id=?", (wid,)).fetchone():
+            runner.start(run, pid, wid, {"agent": "research-agent",
+                                         "task": {**base, "kind": "research_company", "prospect_id": pid}},
+                         kind="agent_task")
+            done["research"].append(pid)
     done["scored"] = score_due(c, run, now)
     done["strategy"] = learn(c, run, reg, now)
     if any(q["affects"] != inquiry.WORLD for q in open_q):

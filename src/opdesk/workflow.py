@@ -61,6 +61,7 @@ class AgentState(TypedDict, total=False):
     run_id: str
     prospect_id: str
     approval_ids: list            # ids only (never text)
+    question_ids: list            # inquiry question ids an action of this workflow waits for (fix 1, 26 Dec)
     outcome: Optional[str]
 
 
@@ -285,13 +286,16 @@ class WorkflowRunner:
                 if result["kind"] == "book_call" and SLOT_RESERVED in result["reasons"]:
                     conflict(s, result["action_id"], task.person_id)
             waiting = [r["approval_id"] for r in out["results"] if r["result"] == "awaiting_approval" and r["approval_id"]]
-            return {"approval_ids": waiting, "outcome": "waiting" if waiting else "done"}
+            asked = sorted({q for r in out["results"] if r["result"] == "awaiting_inquiry" for q in r["question_ids"]})
+            return {"approval_ids": waiting, "question_ids": asked,
+                    "outcome": "waiting" if waiting or asked else "done"}
 
         def wait(s, config):
             tok = config["configurable"]["lock_token"]
             if not self._ran(s, "wait", tok, agent="executor"):
                 return CANCELLED
-            interrupt({"approval_ids": s["approval_ids"]})       # ids only; the resume value grants nothing
+            interrupt({"approval_ids": s.get("approval_ids") or [], "question_ids": s.get("question_ids") or []})
+            # ids only; the resume value grants nothing
             return {}
 
         def finish(s, config):
@@ -322,6 +326,16 @@ class WorkflowRunner:
                     if p.kind == "book_call" and SLOT_RESERVED in e.reasons:
                         conflict(s, p.action_id, p.person_id)
                     self._note(s, tok, "admission_refused_after_approval", f"{p.action_id}: {e}"[:500])
+            # fix 1 (26 Dec): the actions kept for inquiry answers are re-evaluated through the full gate now
+            def guard(c):
+                if not self._guard(c, s, tok):
+                    raise GuardStop(s["workflow_id"])
+            try:
+                waiting, asked = self.executor.readmit(s["workflow_id"], s["run_id"], now_v, guard)
+            except GuardStop:
+                return CANCELLED
+            if waiting or asked:
+                return {"approval_ids": waiting, "question_ids": asked, "outcome": "waiting"}
             return {"outcome": "done"}
 
         g.add_node("act", act)
@@ -331,7 +345,7 @@ class WorkflowRunner:
         g.add_conditional_edges("act", lambda st: "wait" if st.get("outcome") == "waiting" else END, ["wait", END])
         g.add_conditional_edges("wait", lambda st: END if st.get("outcome") == "cancelled" else "finish",
                                 ["finish", END])
-        g.add_edge("finish", END)
+        g.add_conditional_edges("finish", lambda st: "wait" if st.get("outcome") == "waiting" else END, ["wait", END])
         return g
 
     def _note(self, s, tok, action, reason):
@@ -360,9 +374,14 @@ class WorkflowRunner:
                            ).fetchall():
             snap = self.agent_graph.get_state(self._config(r["thread_id"]))
             if snap.interrupts and self.approvals_settled(snap.interrupts[0].value["approval_ids"],
-                                                          self._virtual_now(r["run_id"])):
+                                                          self._virtual_now(r["run_id"])) \
+                    and self.executor.inquiry_settled(r["workflow_id"], r["run_id"]):
                 with tx(c):
-                    n += jobs.enqueue(c, f"wf:{r['workflow_id']}:settled", "workflow", r["workflow_id"], r["run_id"])
+                    # one job per wait round: a workflow can wait again after 'finish' (fix 1: an action kept for
+                    # inquiry answers may then need an owner approval), so the key names this checkpoint
+                    rnd = (snap.config.get("configurable") or {}).get("checkpoint_id") or ""
+                    n += jobs.enqueue(c, f"wf:{r['workflow_id']}:settled{':' + rnd if rnd else ''}", "workflow",
+                                      r["workflow_id"], r["run_id"])
         return n
 
     # ---- registry and jobs ----------------------------------------------------------------------------------------------

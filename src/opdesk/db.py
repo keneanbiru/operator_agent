@@ -302,6 +302,14 @@ CREATE INDEX inbound_intents_person ON inbound_intents(run_id, person_id, intent
 CREATE TABLE memory_contradictions(run_id TEXT NOT NULL, scope TEXT NOT NULL, subject TEXT NOT NULL, key TEXT NOT NULL,
  record_ids_json TEXT NOT NULL, found_at_v TEXT NOT NULL, PRIMARY KEY(run_id, scope, subject, key));
 """),
+    # 009 (26 Dec, M7 fix 1): an action waiting for unanswered inquiry questions is kept for the answers, not sent to
+    # the owner as an approval request; re-evaluated by the workflow when the answers are settled.
+    ("009_m7_inquiry_waits", """
+CREATE TABLE inquiry_waits(action_id TEXT PRIMARY KEY, workflow_id TEXT NOT NULL, run_id TEXT NOT NULL,
+ question_ids TEXT NOT NULL, proposal_json TEXT NOT NULL, payload_hash TEXT NOT NULL, summary TEXT NOT NULL,
+ created_at REAL NOT NULL, state TEXT NOT NULL DEFAULT 'waiting' CHECK(state IN ('waiting','done')), outcome TEXT);
+CREATE INDEX inquiry_waits_workflow ON inquiry_waits(workflow_id, state);
+"""),
 ]
 # Applied migrations are immutable: tests/m1 pins the sha256 of each one. Schema changes go into a NEW entry.
 

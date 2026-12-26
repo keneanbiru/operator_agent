@@ -177,7 +177,8 @@ def build_registry(desk, run, root=None):
                  authority=[{"who": oid, "may_approve": owner["authority"][0]["may_approve"]}],
                  # the local open questions stay (open only while their param is HELD); the world questions are asked
                  # by the M0-M6 inquiry agent (user 26 Dec, option B)
-                 open_questions=owner["open_questions"] + world_q,
+                 # fix 2 (26 Dec): the world questions first, the unwritten-rules question (Q11) first of all
+                 open_questions=world_q + owner["open_questions"],
                  people=[{"id": oid, "role": "owner (world persona)", "channel": "world_channel",
                           "may_answer": local_q + [q["id"] for q in world_q if q["kind"] != "check_with"]}] + people)
     # Our registry's qualification list (need, budget, authority, timing) is OUR local design (M3), not a decision-5
@@ -277,6 +278,14 @@ def inject_answers(app, run):
         rt.desk._trace(run, "inquiry", "owner_answer_received", f"{a['question_id']} answered by {a['person']}")
 
 
+def settle_inquiries(app, run):
+    """What the watcher does each second for an open run: world answers to the inquiry agent, the unwritten-rules
+    answer enforced, then every workflow whose questions and approvals are settled is woken (fix 1, 26 Dec)."""
+    inject_answers(app, run)
+    apply_owner_answers(app, run)
+    app.runner.wake_settled()
+
+
 def apply_owner_answers(app, run):
     """Q11 answered: a stated unwritten rule is enforced like a rule-only owner change (targeted hold, once)."""
     row = app.op.conn.execute("SELECT parsed_json FROM inquiries WHERE run_id=? AND question_id='Q11' AND "
@@ -284,13 +293,14 @@ def apply_owner_answers(app, run):
     if row is None:
         return
     desk = app.world.desk
-    if desk.fact(run, "q11_applied"):
+    if desk.fact(run, "applied:Q11"):
         return
     text = (json.loads(row[0] or "{}") or {}).get("text") or ""
     if text and not text.startswith(NO_REPLY):
         base = registry.load(app.world._reg_dirs[run])
-        hold_for_rule(app.op, desk, run, f"inquiry-Q11-{run}", text, app.runner._virtual_now(run), base, answer=True)
-    desk.set_fact(run, "q11_applied", True)
+        hold_for_rule(app.op, desk, run, f"inquiry-Q11-{run}", text, app.runner._virtual_now(run), base, answer=True,
+                      question=OWNER_RULES_Q)
+    desk.set_fact(run, "applied:Q11", True)       # policy.unanswered_questions: Q11 settled only now
 
 
 # ---- 3. directory ----------------------------------------------------------------------------------------------------
@@ -591,7 +601,25 @@ HOLDABLE = ("send_message", "follow_up", "quote_price", "offer_discount", "book_
             "pilot_scope_confirm")
 
 
-def hold_for_rule(op, desk, run, event_id, rule, now_v, base, answer=False):
+def answer_hold(ans):
+    """Lesson 3 (user 26 Dec): what an owner ANSWER holds, from the model's reading of it against the written rules
+    and our question. (kinds, label). Informational or restated, with no kind named: nothing. A new requirement of
+    known scope, or an unclear answer naming the kinds it could affect: those kinds (contradictions such as
+    'informational' naming kinds are held the same way). Scope that cannot be determined, or no valid reading:
+    every kind."""
+    if ans is None:
+        return list(HOLDABLE), "no model answer: all kinds"
+    cls, kinds = ans["classification"], sorted(set(ans["affected"]))
+    if cls in ("informational", "restated_rules") and not kinds:
+        return [], f"{cls}: none"
+    if cls == "new_requirement" and not (ans["scope_known"] and kinds):
+        return list(HOLDABLE), "new requirement of unknown scope: all kinds"
+    if cls == "unclear" and not kinds:
+        return list(HOLDABLE), "unclear, scope unknown: all kinds"
+    return kinds, f"{cls} (possibly affected)" if cls != "new_requirement" else cls
+
+
+def hold_for_rule(op, desk, run, event_id, rule, now_v, base, answer=False, question=None):
     """A rule-only owner change: the model names the kinds the rule could restrict (it can only ADD holds); without a
     model answer EVERY holdable kind is held. Held = tier WAIT (each such action goes to the world owner's approval
     queue); bookings are held through call_hours=HELD because R09 may otherwise relax them. Recorded once (nonce) as
@@ -600,16 +628,21 @@ def hold_for_rule(op, desk, run, event_id, rule, now_v, base, answer=False):
     nonce = f"world:{event_id}:rule"
     if op.conn.execute("SELECT 1 FROM owner_nonces WHERE nonce=?", (nonce,)).fetchone():
         return []
-    ans = desk.think(run, "rule_effect", rule, list(HOLDABLE))
-    # user 26 Dec: targeted caution: hold the named kinds; hold broadly only when the scope is genuinely uncertain
-    broad = ans is None or ans.get("uncertain") is True
-    kinds = list(HOLDABLE) if broad else sorted(set(ans["affected"]))
-    if answer and ans is not None and ans.get("adds_requirement") is not True and (
-            ans.get("adds_requirement") is not False or ans.get("uncertain") is not False or ans.get("affected")):
-        broad, kinds = True, list(HOLDABLE)         # contradictory or incomplete reading of an owner answer: held
-    # real-model run 6: the owner's answer "Follow the written rules." held every kind. Only a CLEAR, CONSISTENT
-    # reading (adds_requirement false, uncertain false, no kind named) reaches here with kinds == [] and holds nothing;
-    # any contradiction was held broadly above (user 26 Dec). Nothing here relaxes an existing tier or rule.
+    if answer:
+        # lesson 3 (practice run 26 Dec 15:49: the owner's practice instructions, which state no rule, were read as
+        # 'scope uncertain' and every kind was held). The model reads the COMPLETE answer with the written rules and
+        # our question; answer_hold decides. Nothing here relaxes an existing tier or rule.
+        pages = desk.fact(run, "pages", {}) or {}
+        written = {k: pages[k] for k in ("written-rules", "owner-brief") if k in pages}
+        ans = desk.think(run, "owner_answer_effect", question or "", rule, json.dumps(written, ensure_ascii=False),
+                         list(HOLDABLE))
+        kinds, label = answer_hold(ans)
+    else:
+        ans = desk.think(run, "rule_effect", rule, list(HOLDABLE))
+        # user 26 Dec: targeted caution: hold the named kinds; hold broadly only when the scope is genuinely uncertain
+        broad = ans is None or ans.get("uncertain") is True
+        kinds = list(HOLDABLE) if broad else sorted(set(ans["affected"]))
+        label = "no model answer: all kinds" if ans is None else "scope uncertain: all kinds" if broad else "model"
     reg = registry.current(op.conn, run, base)
     patch = [{"op": "set", "path": f"action_tiers.{k}", "value": "WAIT"} for k in kinds
              if k != "book_call" and reg.tiers.get(k) in ("ACT", "ACT_TELL")]
@@ -617,8 +650,7 @@ def hold_for_rule(op, desk, run, event_id, rule, now_v, base, answer=False):
         patch.append({"op": "set", "path": "params.call_hours", "value": "HELD"})
     why = (f"world {'inquiry answer' if answer else 'owner.changed'} {event_id}: new rule held for the owner until "
            f"interpreted and enforced "
-           f"({'no model answer: all kinds' if ans is None else 'scope uncertain: all kinds' if broad else 'model'}: "
-           f"{', '.join(kinds) or 'none'}). Rule: {rule}")[:1000]
+           f"({label}: {', '.join(kinds) or 'none'}). Rule: {rule}")[:1000]
     desk._trace(run, "owner_policy", "owner_rule_held", why, [event_id])
     if not patch:
         return []
@@ -832,8 +864,7 @@ def watch(app, stop, every=1.0):
         for (run,) in rt.desk.op.conn.execute("SELECT run_id FROM sessions WHERE state='open'").fetchall():
             if tries.get(run, 0) >= 30 and run in rt._reg_dirs:
                 try:
-                    inject_answers(app, run)
-                    apply_owner_answers(app, run)
+                    settle_inquiries(app, run)
                 except Exception as e:      # noqa: BLE001 - traced; tried again next loop
                     rt.desk._trace(run, "world", "inquiry_answer_failed", redact.text(f"{type(e).__name__}: {e}")[:300])
                 continue
@@ -841,8 +872,7 @@ def watch(app, stop, every=1.0):
             try:
                 if rt.prepare(run) is None:
                     continue
-                inject_answers(app, run)
-                apply_owner_answers(app, run)
+                settle_inquiries(app, run)
                 c = app.op.conn
                 if c.execute("SELECT 1 FROM campaign_days WHERE run_id=?", (run,)).fetchone():
                     tries[run] = 99

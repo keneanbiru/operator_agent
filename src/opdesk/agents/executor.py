@@ -450,20 +450,19 @@ class Executor:
                         current = registry.current(c, task.run_id, self.reg_loader())
                         if current.version != reg.version:
                             raise approvals.ApprovalError("registry changed before approval creation")
-                        aid = approvals.create(
-                            c, reg, p, policy.current_time(c, task.run_id, task.now_v), summary,
-                            f"Allow this exact {p.kind} subject to a fresh policy check.",
-                            f"Do not perform this {p.kind}.",
-                            evidence=p.source_refs,
-                        )
-                        if workflow_id is not None:
+                        # user 26 Dec fix 1: an action that waits for an unanswered inquiry question is kept for the
+                        # answers and re-evaluated then (workflow 'finish'); it is NOT turned into an owner approval
+                        # request (practice run 26 Dec 15:49: the owner refused one, p1's pilot was never ordered)
+                        qids = policy.unanswered_questions(c, current, p)
+                        if qids and workflow_id is not None:
                             c.execute(
-                                "INSERT OR IGNORE INTO pending_actions("
-                                "action_id,workflow_id,run_id,approval_id,proposal_json,payload_hash,"
-                                "created_at) VALUES(?,?,?,?,?,?,?)",
-                                (p.action_id, workflow_id, task.run_id, aid,
-                                 canonical(dataclasses.asdict(p)), p.payload_hash, time.time()),
-                            )
+                                "INSERT OR IGNORE INTO inquiry_waits(action_id,workflow_id,run_id,question_ids,"
+                                "proposal_json,payload_hash,summary,created_at) VALUES(?,?,?,?,?,?,?,?)",
+                                (p.action_id, workflow_id, task.run_id, json.dumps(qids),
+                                 canonical(dataclasses.asdict(p)), p.payload_hash, summary, time.time()))
+                            result.update(result="awaiting_inquiry", question_ids=qids)
+                            return result
+                        aid = self._approval_request(c, reg, p, task.run_id, task.now_v, summary, workflow_id)
                     result.update(result="awaiting_approval", approval_id=aid)
                     world_agents.request_approval(c, aid, p, summary)     # M7: the world owner is asked
                 except approvals.ApprovalError as error:
@@ -492,6 +491,91 @@ class Executor:
             raise
         result["result"] = "admitted"
         return result
+
+    @staticmethod
+    def _approval_request(c, reg, p, run_id, now_v, summary, workflow_id):
+        """Inside the caller's transaction: one owner approval request for this exact action, stored for 'finish'."""
+        aid = approvals.create(
+            c, reg, p, policy.current_time(c, run_id, now_v), summary,
+            f"Allow this exact {p.kind} subject to a fresh policy check.",
+            f"Do not perform this {p.kind}.",
+            evidence=p.source_refs,
+        )
+        if workflow_id is not None:
+            c.execute(
+                "INSERT OR IGNORE INTO pending_actions("
+                "action_id,workflow_id,run_id,approval_id,proposal_json,payload_hash,"
+                "created_at) VALUES(?,?,?,?,?,?,?)",
+                (p.action_id, workflow_id, run_id, aid, canonical(dataclasses.asdict(p)), p.payload_hash, time.time()),
+            )
+        return aid
+
+    def readmit(self, workflow_id, run_id, now_v, guard):
+        """User 26 Dec fix 1: re-evaluate each action this workflow kept for unanswered inquiry questions, once they
+        are settled. Each goes through the full gate again with the CURRENT registry (policy, checker for messages,
+        outbox admission with stop/lock guard). Still waiting for a question -> kept; a WAIT that now comes from an
+        owner rule -> an approval request as usual; NEVER/HOLD -> refused/held, traced. Returns
+        (approval_ids, question_ids) the workflow must wait for next."""
+        from .. import world_agents
+        c = self.op.conn
+        approvals_out, questions_out = [], []
+        for row in c.execute("SELECT * FROM inquiry_waits WHERE workflow_id=? AND state='waiting'",
+                             (workflow_id,)).fetchall():
+            p = policy.Proposal(**json.loads(row["proposal_json"]))
+            if p.payload_hash != row["payload_hash"]:
+                self._done_wait(c, row, "stored action does not match its digest", guard)
+                continue
+            reg = registry.current(c, run_id, self.reg_loader())
+            qids = policy.unanswered_questions(c, reg, p)
+            if qids:
+                questions_out += qids
+                continue
+            if p.kind in policy.MESSAGE_KINDS:
+                verdict, reasons, _ = checker.check(c, reg, p, self.checker_clients)
+                if verdict != "pass":
+                    self._done_wait(c, row, f"held_by_checker: {'; '.join(map(str, reasons))}", guard)
+                    continue
+            try:
+                with tx(c):
+                    guard(c)
+                self.outbox.admit(p, now_v)
+                self._done_wait(c, row, "admitted after the inquiry answers", guard)
+            except outbox_module.AdmissionRefused as exc:
+                if exc.outcome == "WAIT":
+                    with tx(c):
+                        guard(c)
+                        reg = registry.current(c, run_id, self.reg_loader())
+                        if policy.unanswered_questions(c, reg, p):
+                            questions_out += policy.unanswered_questions(c, reg, p)
+                            continue
+                        aid = self._approval_request(c, reg, p, run_id, now_v, row["summary"], workflow_id)
+                        c.execute("UPDATE inquiry_waits SET state='done', outcome=? WHERE action_id=?",
+                                  (f"approval requested {aid}: {'; '.join(exc.reasons)}"[:900], p.action_id))
+                    world_agents.request_approval(c, aid, p, row["summary"])
+                    approvals_out.append(aid)
+                else:
+                    self._done_wait(c, row, f"{exc.outcome}: {'; '.join(exc.reasons)}", guard)
+            except approvals.ApprovalError as exc:
+                self._done_wait(c, row, f"no approval request: {exc}", guard)
+        return approvals_out, sorted(set(questions_out))
+
+    def inquiry_settled(self, workflow_id, run_id):
+        """True when no action of this workflow still waits for an unanswered inquiry question."""
+        c = self.op.conn
+        rows = c.execute("SELECT proposal_json FROM inquiry_waits WHERE workflow_id=? AND state='waiting'",
+                         (workflow_id,)).fetchall()
+        if not rows:
+            return True
+        reg = registry.current(c, run_id, self.reg_loader())
+        return not any(policy.unanswered_questions(c, reg, policy.Proposal(**json.loads(r[0]))) for r in rows)
+
+    @staticmethod
+    def _done_wait(c, row, outcome, guard):
+        with tx(c):
+            guard(c)
+            c.execute("UPDATE inquiry_waits SET state='done', outcome=? WHERE action_id=?", (outcome[:900], row["action_id"]))
+            trace.record(c, trigger="workflow", agent="executor", action="inquiry_wait_resolved", run_id=row["run_id"],
+                         workflow_id=row["workflow_id"], action_id=row["action_id"], reason=outcome[:500])
 
     def run(self, agent_id: str, task: Task, workflow_id=None, guard=None) -> dict:
         c = self.op.conn

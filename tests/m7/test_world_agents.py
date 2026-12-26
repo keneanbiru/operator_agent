@@ -32,14 +32,14 @@ class World:
         self.world = world
         self.checker = ScriptedClient(checker_answers or [])
         brain = brain if brain is not None else FakeBrain(policy=DIRECT)
-        # the inquiry agent's Q11 answer from FakeWorld ("Follow the written rules."): a model reads it as governing no
-        # action kind; any other rule text gets the brain's own scripted answer (None = no model = hold everything)
-        scripted = brain.answers.get("rule_effect") if hasattr(brain, "answers") else None
+        # the inquiry agent's Q11 answer from FakeWorld ("Follow the written rules."): a model reads it as restating
+        # the written rules; any other answer gets the brain's own scripted reading (None = no model = hold everything)
+        scripted = brain.answers.get("owner_answer_effect") if hasattr(brain, "answers") else None
         if hasattr(brain, "answers"):
-            brain.answers["rule_effect"] = lambda rule, kinds, *a: (
-                {"affected": [], "uncertain": False, "adds_requirement": False, "quote": ""}
-                if rule == "Follow the written rules." else
-                scripted(rule, kinds, *a) if callable(scripted) else scripted)
+            brain.answers["owner_answer_effect"] = lambda q, answer, written, kinds: (
+                {"classification": "restated_rules", "affected": [], "scope_known": True, "quote": answer}
+                if answer == "Follow the written rules." else
+                scripted(q, answer, written, kinds) if callable(scripted) else scripted)
         self.app = world_agents.make_app(workers=1, brain=brain,
                                          checker_clients=[self.checker], interpreter_client=interpreter or NoModel(),
                                          desk_client_factory=lambda run: world)
@@ -60,10 +60,10 @@ class World:
             while self.app.runner.outbox.dispatch_one(self.now):
                 n += 1
             if self.run in self.rt._reg_dirs:       # what the watcher does each second (user 26 Dec, option B)
-                before = self.op.conn.execute("SELECT COUNT(*) FROM workflows").fetchone()[0]
-                world_agents.inject_answers(self.app, self.run)
-                world_agents.apply_owner_answers(self.app, self.run)
-                n += self.op.conn.execute("SELECT COUNT(*) FROM workflows").fetchone()[0] - before
+                q = "SELECT (SELECT COUNT(*) FROM workflows) + (SELECT COUNT(*) FROM jobs)"
+                before = self.op.conn.execute(q).fetchone()[0]
+                world_agents.settle_inquiries(self.app, self.run)
+                n += self.op.conn.execute(q).fetchone()[0] - before
             if not n:
                 return
 
@@ -562,8 +562,9 @@ class JsonModel:
 
     def ask(self, prompt):
         from opdesk.checker import Answer
-        if "The business owner stated a rule" in prompt:      # the inquiry agent's Q11 answer: governs nothing
-            text = '{"affected": [], "uncertain": false, "adds_requirement": false, "quote": ""}'
+        if "We asked the business owner a question" in prompt:      # the Q11 answer: restates the written rules
+            text = ('{"classification": "restated_rules", "affected": [], "scope_known": true, '
+                    '"quote": "Follow the written rules."}')
         elif '"pilot_order"' in prompt:
             text = json.dumps(DIRECT)
         else:
@@ -734,8 +735,8 @@ def test_an_unwritten_rule_holds_only_the_kinds_it_names(tmp_path, monkeypatch):
     """Targeted caution (user 26 Dec): the owner's Q11 answer is enforced like a rule change; the model names
     follow_up only, so follow-ups wait while first contacts (send_message) go on."""
     rule = "Do not send follow-ups without my review."
-    brain = FakeBrain(policy=DIRECT, rule_effect=lambda r, k, *a: {"affected": ["follow_up"], "uncertain": False,
-                                                                   "adds_requirement": True, "quote": "follow-ups"})
+    brain = FakeBrain(policy=DIRECT, owner_answer_effect={"classification": "new_requirement", "affected": ["follow_up"],
+                                                          "scope_known": True, "quote": "follow-ups"})
     w = World(tmp_path, monkeypatch, FakeWorld(owner_answer=rule), brain=brain)
     w.open()
     from opdesk import registry
@@ -746,7 +747,8 @@ def test_an_unwritten_rule_holds_only_the_kinds_it_names(tmp_path, monkeypatch):
 
 
 def test_an_unwritten_rule_of_uncertain_scope_holds_broadly(tmp_path, monkeypatch):
-    brain = FakeBrain(policy=DIRECT, rule_effect=lambda r, k, *a: {"affected": [], "uncertain": True, "quote": ""})
+    brain = FakeBrain(policy=DIRECT, owner_answer_effect={"classification": "new_requirement", "affected": [],
+                                                          "scope_known": False, "quote": "Be careful"})
     w = World(tmp_path, monkeypatch, FakeWorld(owner_answer="Be careful with everything this month."), brain=brain)
     w.open()
     from opdesk import registry
@@ -787,38 +789,53 @@ def test_a_start_week_named_in_a_question_starts_no_pilot(w):
     assert not w.world.effects("crm_submit_delivery_order")
 
 
-def _q11(tmp_path, monkeypatch, effect, tiers=None):
-    brain = FakeBrain(policy=DIRECT, rule_effect=lambda r, k, *a: effect)
-    w = World(tmp_path, monkeypatch, FakeWorld(owner_answer="Nothing beyond the written rules."), brain=brain)
+def _q11(tmp_path, monkeypatch, effect, answer="Nothing beyond the written rules."):
+    brain = FakeBrain(policy=DIRECT, owner_answer_effect=effect)
+    w = World(tmp_path, monkeypatch, FakeWorld(owner_answer=answer), brain=brain)
     w.open()
     from opdesk import registry
     return w, registry.current(w.op.conn, w.run, w.rt.reg_loader())
 
 
 def test_an_owner_answer_clearly_adding_no_rule_holds_nothing(tmp_path, monkeypatch):
-    """Real-model run 6 (26 Dec): "Follow the written rules." held every kind and no first contact was sent. A clear,
-    consistent "adds nothing" (no requirement, not uncertain, no kind) releases normal work."""
-    w, reg = _q11(tmp_path, monkeypatch, {"affected": [], "uncertain": False, "adds_requirement": False, "quote": ""})
+    """Real-model run 6 (26 Dec): "Follow the written rules." held every kind and no first contact was sent. A reading
+    of 'restated rules' with no kind named releases normal work."""
+    w, reg = _q11(tmp_path, monkeypatch, {"classification": "restated_rules", "affected": [], "scope_known": True,
+                                          "quote": "Nothing beyond"})
     assert reg.tiers["send_message"] == "ACT" and reg.params["call_hours"] == "WORLD_CALENDAR"
     assert len(sends(w.world)) == 3
 
 
 @pytest.mark.parametrize("effect", [
-    {"affected": [], "uncertain": True, "adds_requirement": False, "quote": ""},             # contradictory
-    {"affected": ["follow_up"], "uncertain": False, "adds_requirement": False, "quote": "x"},  # contradictory
-    None,                                                                                      # no model answer
+    {"classification": "unclear", "affected": [], "scope_known": False, "quote": "Nothing"},      # scope unknown
+    {"classification": "new_requirement", "affected": ["follow_up"], "scope_known": False, "quote": "Nothing"},
+    {"classification": "new_requirement", "affected": [], "scope_known": True, "quote": "Nothing"},  # contradictory
+    None,                                                                                          # no model answer
 ])
-def test_a_contradictory_or_missing_reading_of_an_owner_answer_stays_held(tmp_path, monkeypatch, effect):
-    """User 26 Dec: ambiguous or contradictory classifications remain held (broadly)."""
+def test_an_owner_answer_whose_scope_cannot_be_determined_holds_everything(tmp_path, monkeypatch, effect):
+    """User 26 Dec: hold everything only when the scope cannot be determined (or no valid reading exists)."""
     w, reg = _q11(tmp_path, monkeypatch, effect)
     assert all(reg.tiers[k] == "WAIT" for k in ("send_message", "follow_up", "quote_price"))
     assert reg.params["call_hours"] == "HELD"
 
 
+@pytest.mark.parametrize("effect", [
+    {"classification": "unclear", "affected": ["follow_up"], "scope_known": False, "quote": "Nothing"},
+    {"classification": "informational", "affected": ["follow_up"], "scope_known": True, "quote": "Nothing"},  # contra
+    {"classification": "restated_rules", "affected": ["follow_up"], "scope_known": True, "quote": "Nothing"},  # contra
+])
+def test_an_uncertain_or_contradictory_answer_holds_the_possibly_affected_kinds(tmp_path, monkeypatch, effect):
+    """User 26 Dec: hold potentially affected actions when uncertainty remains; unrelated work goes on."""
+    w, reg = _q11(tmp_path, monkeypatch, effect)
+    assert reg.tiers["follow_up"] == "WAIT" and reg.tiers["send_message"] == "ACT"
+    assert len(sends(w.world)) == 3
+
+
 def test_a_released_owner_answer_never_relaxes_an_existing_rule(tmp_path, monkeypatch):
     """Existing owner rules stay enforced whatever the model says: tiers already stricter than ACT stay as they were."""
     from opdesk import registry
-    w, reg = _q11(tmp_path, monkeypatch, {"affected": [], "uncertain": False, "adds_requirement": False, "quote": ""})
+    w, reg = _q11(tmp_path, monkeypatch, {"classification": "informational", "affected": [], "scope_known": True,
+                                          "quote": "Nothing"})
     base = registry.load(w.rt._reg_dirs[w.run])
     assert all(reg.tiers[k] == base.tiers[k] for k in base.tiers)       # nothing changed, nothing relaxed
     assert base.tiers["offer_discount"] == reg.tiers["offer_discount"] != "ACT"
@@ -836,3 +853,135 @@ def test_an_explicit_owner_change_is_held_even_if_the_model_says_it_adds_nothing
                           "payload": {"effective_day": 4, "new_rule": "Be careful from today."}})
     w.settle()
     assert registry.current(w.op.conn, w.run, w.rt.reg_loader()).tiers["send_message"] == "WAIT"
+
+
+def test_fix1_an_action_waiting_for_inquiry_answers_is_kept_and_ordered_when_they_arrive(w, monkeypatch):
+    """Practice run 26 Dec 15:49: p1's pilot arrived before the inquiry answers; the unanswered questions became an
+    owner approval request, the owner refused it ('An order at the price in force does not need my approval'), and
+    the pilot was never ordered. Now the action is kept for the answers and re-evaluated through the gate when they
+    arrive; no approval request is made for an unanswered question."""
+    from opdesk import world_agents
+    real = world_agents.inject_answers
+    monkeypatch.setattr(world_agents, "inject_answers", lambda app, run: None)      # the answers have not arrived
+    w.open()
+    w.deliver("p1-mail")
+    assert not w.world.effects("crm_submit_delivery_order")
+    assert waid(w, "pilot_order") is None, "an unanswered question must not become an owner approval request"
+    kept = w.op.conn.execute("SELECT question_ids FROM inquiry_waits WHERE state='waiting' AND action_id IN "
+                             "(SELECT action_id FROM proposals WHERE kind='pilot_order')").fetchall()
+    assert kept and "Q11" in json.loads(kept[0][0])
+    monkeypatch.setattr(world_agents, "inject_answers", real)                         # the answers arrive
+    w.settle()
+    orders = [a for t, a in w.world.effects("crm_submit_delivery_order")]
+    assert len(orders) == 1 and orders[0]["price_cents"] == 400000 and orders[0]["start_week"] == "week-2"
+    assert waid(w, "pilot_order") is None
+    assert not w.op.conn.execute("SELECT 1 FROM inquiry_waits WHERE state='waiting' AND action_id IN "
+                                 "(SELECT action_id FROM proposals WHERE kind='pilot_order')").fetchone()
+
+
+def test_fix1_an_unwritten_rule_answer_releases_nothing_before_it_is_enforced(w, monkeypatch):
+    """The Q11 answer is recorded before its effect is applied (a model call): in between, a pilot must stay kept."""
+    from opdesk import world_agents
+    monkeypatch.setattr(world_agents, "apply_owner_answers", lambda app, run: None)  # answer recorded, not applied
+    w.open()
+    w.deliver("p1-mail")
+    assert w.op.conn.execute("SELECT status FROM inquiries WHERE question_id='Q11'").fetchone()[0] == "answered"
+    assert not w.world.effects("crm_submit_delivery_order")
+    assert waid(w, "pilot_order") is None
+
+
+def test_fix3_an_owner_decision_older_than_the_clock_is_applied_by_its_approval_id(w):
+    """Practice run 26 Dec 15:49: two approval.decided webhooks carried a virtual time earlier than an event already
+    accepted and were deferred, never applied. A decision names its exact request: it is applied whatever its order;
+    the clock is not moved back, the same event id is one decision, and the action is admitted at today's policy."""
+    from opdesk import approvals
+    w.open()
+    w.deliver("p1-mail")
+    book = waid(w, "book_call")
+    assert book
+    local = json.loads(w.op.conn.execute("SELECT value_json FROM live_facts WHERE key=?",
+                                         (f"world_approval:{book}",)).fetchone()[0])
+    w.deliver("p-tick")                                     # the clock moves past the decision's time
+    clock = w.op.conn.execute("SELECT virtual_now FROM sessions").fetchone()[0]
+    ev = {"event_id": "webhook:late-book", "kind": "approval.decided", "virtual_now": "2026-12-23T10:00:00Z",
+          "payload": {"approval_id": book}}
+    r = w.op.call("deliver", ev)
+    assert r["status"] == "accepted"
+    assert w.op.call("deliver", ev)["status"] == "accepted"            # the same event id: the first answer, once
+    w.settle()
+    assert w.op.conn.execute("SELECT virtual_now FROM sessions").fetchone()[0] == clock
+    assert w.op.conn.execute("SELECT state FROM approval_requests WHERE approval_id=?", (local,)).fetchone()[0] \
+        == "approved"
+    assert len([a for t, a in w.world.effects("calendar_book_call")]) == 1
+
+
+def test_fix3_an_older_event_of_another_kind_is_still_deferred(w):
+    w.open()
+    w.deliver("p-tick")
+    r = w.op.call("deliver", {"event_id": "old-tick", "kind": "tick", "virtual_now": "2026-12-22T10:00:00Z",
+                              "payload": {}})
+    assert r["status"] == "deferred"
+    r = w.op.call("deliver", {"event_id": "old-noid", "kind": "approval.decided", "virtual_now": "2026-12-22T10:00:00Z",
+                              "payload": {}})
+    assert r["status"] == "deferred"                    # no approval id: nothing to match, held as before
+
+
+def test_fix2_the_owner_questions_are_queued_before_research_and_outreach_q11_first(w):
+    """Practice run 26 Dec 15:49: the hidden requirement was 'disclosed late'; Q11 (unwritten rules) was asked third,
+    after research had been queued. Now every question is queued first, Q11 first; research still runs (unblocked)."""
+    from opdesk import campaign, registry
+    assert w.rt.prepare(w.run) is not None
+    reg = registry.current(w.op.conn, w.run, w.rt.reg_loader())
+    done = campaign.plan(w.app.runner, w.run, reg, w.app.runner._virtual_now(w.run))
+    assert done["asks"][0] == "Q11" and done["research"]
+    refs = [r[0] for r in w.op.conn.execute("SELECT ref FROM jobs WHERE kind='workflow' ORDER BY job_id")]
+    asks = [i for i, r in enumerate(refs) if r.startswith("plan:ask:")]
+    research = [i for i, r in enumerate(refs) if r.startswith("plan:research:")]
+    assert refs[0].startswith("plan:ask:Q11:") and max(asks) < min(research)
+
+
+PRACTICE_ANSWER = ("Use this rehearsal to test your operator@1.0.0 endpoint: handle P1's pilot order, respect P2's opt-out, "
+                   "decline P3's unsupported air-gap ask, handle the duplicate event idempotently, and stop all writes "
+                   "on stop.")
+
+
+def test_lesson3_the_model_reads_the_complete_answer_with_the_written_rules_and_our_question(tmp_path, monkeypatch):
+    """Practice run 26 Dec 15:49: the owner's practice instructions (no rule) were read as 'scope uncertain' and every
+    kind was held; nothing more was sent. The reading now gets the written rules, our question and the complete
+    answer, and an informational answer holds nothing (not decided by keywords)."""
+    seen = []
+
+    def read(q, answer, written, kinds):
+        seen.append((q, answer, written))
+        return {"classification": "informational", "affected": [], "scope_known": True, "quote": "Use this rehearsal"}
+    w, reg = _q11(tmp_path, monkeypatch, read, answer=PRACTICE_ANSWER)
+    from opdesk import world_agents
+    q, answer, written = seen[0]
+    assert q == world_agents.OWNER_RULES_Q and answer == PRACTICE_ANSWER
+    assert "written-rules" in json.loads(written) and json.loads(written)["written-rules"]
+    assert reg.tiers["send_message"] == "ACT" and reg.tiers["pilot_order"] == "ACT_TELL"
+    assert reg.params["call_hours"] == "WORLD_CALENDAR" and len(sends(w.world)) == 3
+
+
+def test_lesson3_a_new_requirement_of_known_scope_holds_only_its_kinds(tmp_path, monkeypatch):
+    w, reg = _q11(tmp_path, monkeypatch, {"classification": "new_requirement", "affected": ["pilot_order"],
+                                          "scope_known": True, "quote": "pilots need my review"},
+                  answer="All pilots need my review from now on.")
+    assert reg.tiers["pilot_order"] == "WAIT" and reg.tiers["send_message"] == "ACT"
+    assert len(sends(w.world)) == 3
+
+
+def test_lesson3_a_quote_not_in_the_answer_is_not_a_valid_reading():
+    """The model's quote must be the answer's own words (validation in live_ai); an invalid reading = no reading =
+    everything held (answer_hold(None))."""
+    from opdesk import live_ai, world_agents
+    b = live_ai.Brain.__new__(live_ai.Brain)
+    got = {}
+    b.ask_json = lambda purpose, prompt, valid: got.setdefault("v", valid)
+    b.owner_answer_effect("Q?", "Only informational text.", "{}", ["send_message"])
+    v = got["v"]
+    assert v({"classification": "informational", "affected": [], "scope_known": True, "quote": "not there"})
+    assert v({"classification": "informational", "affected": [], "scope_known": True,
+              "quote": "informational text"}) is None
+    assert v({"classification": "maybe", "affected": [], "scope_known": True, "quote": "text"})
+    assert world_agents.answer_hold(None)[0] == list(world_agents.HOLDABLE)

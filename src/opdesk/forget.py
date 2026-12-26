@@ -117,7 +117,7 @@ COLUMNS = {
     "inbox": "payload_json note", "workflows": "saved_input_json", "drafts": "body",
     "jobs": "last_error", "agent_runs": "result_json", "trace_steps": "context_json reason result error",
     "outbox": "payload_json proposal_json result_json hold_reason", "outbox_attempts": "detail",
-    "pending_actions": "proposal_json", "proposals": "payload_json claims_json source_refs_json",
+    "pending_actions": "proposal_json", "inquiry_waits": "proposal_json summary", "proposals": "payload_json claims_json source_refs_json",
     "approval_requests": "summary evidence_json if_yes if_no decision_reason revoke_reason",
     "approval_history": "detail", "checks": "reasons", "policy_decisions": "reasons_json",
     "messages": "body", "request_claims": "response_json", "relay_replies": "reply_json",
@@ -226,6 +226,7 @@ def apply(c, folder, data):
             c.execute("INSERT OR IGNORE INTO suppression VALUES(?,1)", (ident("action", run, aid),))
             c.execute("UPDATE approval_requests SET state='cancelled' WHERE action_id=? AND state IN ('approved','pending')", (aid,))
             c.execute("DELETE FROM pending_actions WHERE action_id=?", (aid,))
+            c.execute("DELETE FROM inquiry_waits WHERE action_id=?", (aid,))
             from .outbox import _cancel
             for queued in c.execute("SELECT action_key FROM outbox WHERE action_id=? AND state='queued'", (aid,)):
                 _cancel(c, queued[0], "forgotten source")

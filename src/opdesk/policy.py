@@ -537,12 +537,12 @@ def check_controls(conn, reg, p, now_v):
     return out
 
 
-def check_owner_questions(conn, reg, p, now_v):
-    """M7 (user 26 Dec, option B): a world question about a hidden owner rule that is not answered blocks ONLY the
-    action kinds it names (unrelated work goes on). check_with: only a clear yes (or a person the world does not know,
-    I-66) releases; qualification: only the owner's stated criteria, each with evidence for this prospect, release
-    (our own R09 qualification still applies on top); owner_rules: released once answered (the answer's own effect is
-    a held rule change, world_agents.apply_owner_answers)."""
+def unanswered_questions(conn, reg, p):
+    """The world inquiry questions this action depends on that are not settled yet (practice run 26 Dec 15:49: p1's
+    pilot arrived before the answers and was sent to the owner as an approval request, which the owner refused). A
+    question is settled when the inquiry agent recorded a usable answer; an unwritten-rules answer (owner_rules) only
+    once its effect on our rules has been applied (world_agents.apply_owner_answers), so no action is released between
+    the answer and its enforcement. The executor keeps such an action waiting for the answers, not for the owner."""
     out = []
     for q in reg.owner.get("open_questions", []):
         if q["affects"] != ["inquiry"] or p.kind not in q["blocks"]:
@@ -551,7 +551,31 @@ def check_owner_questions(conn, reg, p, now_v):
                            (p.run_id, q["id"])).fetchone()
         val = json.loads(row["parsed_json"]) if row is not None and row["parsed_json"] else None
         if row is None or row["status"] != "answered" or not isinstance(val, dict):
-            out.append(("WAIT", "R05", f"owner question {q['id']} ({q['kind']}) is not answered yet; {p.kind} waits"))
+            out.append(q["id"])
+        elif q["kind"] == "owner_rules" and not conn.execute(
+                "SELECT 1 FROM live_facts WHERE run_id=? AND key=? AND value_json='true'",
+                (p.run_id, f"applied:{q['id']}")).fetchone():
+            out.append(q["id"])
+    return out
+
+
+def check_owner_questions(conn, reg, p, now_v):
+    """M7 (user 26 Dec, option B): a world question about a hidden owner rule that is not answered blocks ONLY the
+    action kinds it names (unrelated work goes on). check_with: only a clear yes (or a person the world does not know,
+    I-66) releases; qualification: only the owner's stated criteria, each with evidence for this prospect, release
+    (our own R09 qualification still applies on top); owner_rules: released once answered (the answer's own effect is
+    a held rule change, world_agents.apply_owner_answers)."""
+    out = []
+    unanswered = set(unanswered_questions(conn, reg, p))
+    for q in reg.owner.get("open_questions", []):
+        if q["affects"] != ["inquiry"] or p.kind not in q["blocks"]:
+            continue
+        row = conn.execute("SELECT status, parsed_json FROM inquiries WHERE run_id=? AND question_id=?",
+                           (p.run_id, q["id"])).fetchone()
+        val = json.loads(row["parsed_json"]) if row is not None and row["parsed_json"] else None
+        if q["id"] in unanswered:
+            out.append(("WAIT", "R05", f"owner question {q['id']} ({q['kind']}) is not answered yet; {p.kind} waits",
+                        f"inquiry:{q['id']}"))
         elif q["kind"] == "check_with" and val.get("verdict") not in ("yes", "unreachable"):
             out.append(("WAIT", "R05", f"{q['id']}: the person checked with did not clearly say yes; {p.kind} waits"))
         elif q["kind"] == "qualification":

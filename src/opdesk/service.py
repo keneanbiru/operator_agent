@@ -364,7 +364,8 @@ class Operator:
                 self.conn.execute(
                     "INSERT INTO jobs(job_key, kind, ref, run_id, state, created_at, updated_at) VALUES (?,?,?,?,?,?,?)",
                     (f"event:{event_id}", "event", event_id, run_id, job_state, now, now))
-                if job_state == "queued":
+                cur = self.conn.execute("SELECT virtual_now FROM sessions WHERE run_id=?", (run_id,)).fetchone()
+                if job_state == "queued" and (cur is None or not cur[0] or parse_time(vnow) >= parse_time(cur[0])):
                     self.conn.execute("UPDATE sessions SET virtual_now=? WHERE run_id=?", (vnow, run_id))
             trace.record(self.conn, trigger="mcp:deliver", agent="front_door", action=f"event_{status}",
                          reason=note, run_id=run_id, source_ids=[event_id],
@@ -394,6 +395,14 @@ class Operator:
         if kind not in CONTRACT_KINDS:
             return ("ignored", f"unsupported event kind {redact.text(kind)[:80]!r}; recorded for review, nothing done",
                     None, run_id)
+        if t < parse_time(sess["virtual_now"]) and kind == "approval.decided" and isinstance(
+                payload.get("approval_id"), str) and payload["approval_id"].strip():
+            # user 26 Dec fix 3 (practice run 15:49: two owner decisions were deferred and never applied): a decision
+            # names its exact approval request, so its order does not matter. It is handled like any other: the
+            # world decision re-read and matched by id, once per event id and per request (pending only), and the
+            # action admitted later at the CURRENT clock and policy. The business clock is not moved back.
+            return ("accepted", "approval.decided recorded and queued by its approval id (its virtual time is earlier"
+                    " than the clock; the business clock is not moved back)", "queued", run_id)
         if t < parse_time(sess["virtual_now"]):
             return ("deferred", "held: virtual time is earlier than an event already accepted; ordering semantics are"
                     " not verified, so this event waits for review and the business clock is not moved back",

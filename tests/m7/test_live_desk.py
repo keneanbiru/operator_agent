@@ -89,7 +89,7 @@ class FakeBrain:
 
     def __getattr__(self, name):
         if name in ("policy", "read_mail", "write_email", "judge_answer", "check_email", "rule_effect",
-                    "qualification_criteria"):
+                    "qualification_criteria", "owner_answer_effect"):
             def call(*args):
                 self.calls.append((name, args))
                 a = self.answers.get(name)
