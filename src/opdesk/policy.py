@@ -588,8 +588,11 @@ def check_owner_questions(conn, reg, p, now_v):
             out.append(("WAIT", "R05", f"{q['id']}: the person checked with did not clearly say yes; {p.kind} waits"))
         elif q["kind"] == "qualification":
             crit = val.get("criteria")
-            if not isinstance(crit, list):
-                out.append(("WAIT", "R09", f"{q['id']}: the owner stated no qualification criteria; the booking waits"))
+            if not isinstance(crit, list) and val.get("unrestricted") is not True:
+                # I-78: only an owner answer that clearly sets no criteria AND no restriction lets our own evidence-
+                # based qualification (R09: need, connection, meeting reason) decide; anything else waits
+                out.append(("WAIT", "R09", f"{q['id']}: the owner's answer does not clearly leave bookings to our "
+                                           f"qualification; the booking waits"))
             elif crit:
                 from .agents import pipeline
                 if not (p.prospect_id and pipeline.qualified(conn, p.run_id, p.prospect_id, crit)):

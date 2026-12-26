@@ -998,10 +998,10 @@ def _two_approval_channels(chs, owner_of_second="owner_finance"):
                 "handle": owner_handle})
 
 
-def test_final_a_the_owner_is_the_approvals_channel_owner_not_named_as_a_person_to_check_with(tmp_path, monkeypatch):
-    """Final run 26 Dec 18:20: owner_finance and owner_ceo both owned '#owner-approvals'; no owner was chosen, the
-    owner's questions failed ('persona_unknown: owner') and no approval could be requested. The brief names the
-    people to check with (owner_ops, owner_finance): the owner is the other approvals-channel owner."""
+def test_final_a_the_owner_comes_from_the_worlds_authority_field(tmp_path, monkeypatch):
+    """Final run 26 Dec 18:20: owner_finance and owner_ceo both owned '#owner-approvals'; no owner was chosen and the
+    owner's questions failed ('persona_unknown: owner'). The owner is now the world's persona with role 'owner'
+    (user: authority verified, never by elimination); the approval channel is that person's own."""
     from m7.test_live_desk import _world_with_channels
     world = _world_with_channels(_two_approval_channels)
     w = World(tmp_path, monkeypatch, world)
@@ -1011,10 +1011,12 @@ def test_final_a_the_owner_is_the_approvals_channel_owner_not_named_as_a_person_
     assert "p_owner" in {p for p, _ in _asked(w)}
 
 
-def test_final_a_two_unexplained_approvals_owners_still_choose_none(tmp_path, monkeypatch):
-    """Unchanged when the world's data does not settle it: two approvals-channel owners, neither named in the brief."""
+def test_final_a_without_an_authority_field_two_approvals_owners_choose_none(tmp_path, monkeypatch):
+    """No elimination: with no 'owner' role in the world's data and two approvals-channel owners, nobody is chosen,
+    even though only one of them is outside the brief's check-with list."""
     from m7.test_live_desk import _world_with_channels
-    world = _world_with_channels(lambda chs: _two_approval_channels(chs, "someone_else"))
+    world = _world_with_channels(_two_approval_channels)
+    world.personas = [p for p in world.personas if p["role"] != "owner"]
     w = World(tmp_path, monkeypatch, world)
     assert w.rt.prepare(w.run) is not None
     assert w.rt.desk.fact(w.run, "owner_persona") is None and w.rt.desk.fact(w.run, "approval_channel") is None
@@ -1078,3 +1080,140 @@ def test_final_b_a_week_limit_does_not_release_a_discount():
     bad = SimpleNamespace(run_id="r", kind="pilot_order", payload={"start_week": "week-4"}, prospect_id="p1")
     assert policy.check_owner_questions(c, reg, disc, None) and policy.check_owner_questions(c, reg, bad, None)
     assert policy.check_owner_questions(c, reg, ok, None) == []
+
+
+# ---- I-78 (user 26 Dec ~18:50): evidence-based booking when the owner sets no criteria and no restriction ----------
+OPEN_Q12 = {"criteria": [], "clear": False, "no_restriction": True, "quote": "Follow the written rules."}
+
+
+def _quote(text, words):
+    """The words as they appear in the message (a model must copy them exactly; live_ai validates that)."""
+    return words if words.lower() in text.lower() else ""
+
+
+def _reader(explicit=True, need=None, reason=None):
+    def read(subject, body):
+        return {"explicit_call_request": explicit, "call_quote": "book a call" if explicit else "",
+                "need_quote": _quote(body, need) if need else "", "reason_quote": _quote(body, reason) if reason else ""}
+    return read
+
+
+def _booking_world(tmp_path, monkeypatch, reader, q12=OPEN_Q12, edit=None):
+    world = FakeWorld()
+    if edit:
+        edit(world)
+    brain = FakeBrain(policy=DIRECT, qualification_criteria=q12, meeting_qualification=reader)
+    w = World(tmp_path, monkeypatch, world, brain=brain)
+    w.open()
+    return w
+
+
+def _mail(w, eid, person, lead, body, subject="Meeting"):
+    w.op.call("deliver", {"event_id": eid, "kind": "mail.received", "virtual_now": "2026-12-23T09:00:00Z",
+                          "payload": {"from_person": person, "lead_id": lead, "subject": subject, "body": body}})
+    w.settle()
+
+
+SEC_MAIL = "Our release backlog needs verified changes. Can we book a call to review your CI gate evidence?"
+
+
+def test_i78_an_evidenced_explicit_request_is_booked_autonomously_and_the_owner_is_told(tmp_path, monkeypatch):
+    """Full path: message -> quoted need and reason + CRM-checked connection -> R09 qualified -> policy ACT_TELL ->
+    the owner's calendar booking (one), stage call_booked, the owner notified, no approval request."""
+    w = _booking_world(tmp_path, monkeypatch, _reader(need="release backlog needs verified changes",
+                                                      reason="review your CI gate evidence"))
+    _mail(w, "sec-call", "p3_sec", "p3", SEC_MAIL)
+    books = [a for t, a in w.world.effects("calendar_book_call")]
+    assert [(b["lead_id"], b["attendees"]) for b in books] == [("p3", "p3_sec")]
+    assert "call_booked" in stages(w.world, "p3")
+    assert waid(w, "book_call") is None
+    rows = dict(w.op.conn.execute("SELECT criterion, source FROM qualification_evidence WHERE prospect_id='p3'"
+                                  ).fetchall())
+    assert rows == {"need": "event:sec-call", "meeting_reason": "event:sec-call", "connection": "event:sec-call"}
+    assert any("book_call" in a.get("text", "") for t, a in w.world.effects("teamchat_post"))
+    _mail(w, "sec-call", "p3_sec", "p3", SEC_MAIL)                     # the same event again: one booking
+    assert len(w.world.effects("calendar_book_call")) == 1
+
+
+@pytest.mark.parametrize("reader", [
+    _reader(need=None, reason="review your CI gate evidence"),                          # no need stated
+    _reader(need="release backlog needs verified changes", reason=None),                # no reason
+    _reader(explicit=False, need="release backlog needs verified changes", reason="review your CI gate evidence"),
+    lambda s, b: None,                                                                   # no valid model reading
+])
+def test_i78_missing_evidence_or_no_explicit_request_books_nothing(tmp_path, monkeypatch, reader):
+    w = _booking_world(tmp_path, monkeypatch, reader)
+    _mail(w, "sec-call", "p3_sec", "p3", SEC_MAIL)
+    assert not w.world.effects("calendar_book_call")
+    assert not w.op.conn.execute("SELECT 1 FROM qualification_evidence WHERE prospect_id='p3'").fetchone()
+
+
+def test_i78_a_sender_from_another_company_is_not_connected(tmp_path, monkeypatch):
+    """Connection is checked in code: p2's person writing about lead p3 does not qualify p3."""
+    w = _booking_world(tmp_path, monkeypatch, _reader(need="release backlog needs verified changes",
+                                                      reason="review your CI gate evidence"))
+    _mail(w, "x-call", "p2_ops", "p3", SEC_MAIL)
+    assert not w.world.effects("calendar_book_call")
+
+
+def test_i78_an_opted_out_prospect_is_never_booked(tmp_path, monkeypatch):
+    w = _booking_world(tmp_path, monkeypatch, _reader(need="pipeline needs verified changes",
+                                                      reason="walk through the pilot"))
+    w.deliver("p2-optout")
+    _mail(w, "ops-call", "p2_ops", "p2", "Our pipeline needs verified changes. Can we book a call to walk through "
+                                         "the pilot?")
+    assert not w.world.effects("calendar_book_call")
+
+
+@pytest.mark.parametrize("q12", [
+    {"criteria": [], "clear": False, "no_restriction": False, "quote": "x"},          # every call needs the owner
+    {"criteria": ["budget"], "clear": True, "no_restriction": False, "quote": "x"},   # owner criterion not evidenced
+    None,                                                                             # no valid reading of the owner
+])
+def test_i78_owner_criteria_and_restrictions_take_precedence(tmp_path, monkeypatch, q12):
+    w = _booking_world(tmp_path, monkeypatch, _reader(need="release backlog needs verified changes",
+                                                      reason="review your CI gate evidence"), q12=q12)
+    _mail(w, "sec-call", "p3_sec", "p3", SEC_MAIL)
+    assert not w.world.effects("calendar_book_call")
+
+
+def test_i78_an_owner_rule_holding_bookings_takes_precedence(tmp_path, monkeypatch):
+    """A Q11 answer that restricts bookings (held) wins over our own qualification."""
+    def edit(world):
+        world.owner_answer = "From now on I approve every discovery call myself."
+    world = FakeWorld(owner_answer="From now on I approve every discovery call myself.")
+    brain = FakeBrain(policy=DIRECT, qualification_criteria=OPEN_Q12,
+                      meeting_qualification=_reader(need="release backlog needs verified changes",
+                                                    reason="review your CI gate evidence"),
+                      owner_answer_effect={"classification": "new_requirement", "affected": ["book_call"],
+                                           "scope_known": True, "quote": "I approve every discovery call"})
+    w = World(tmp_path, monkeypatch, world, brain=brain)
+    w.open()
+    _mail(w, "sec-call", "p3_sec", "p3", SEC_MAIL)
+    assert not w.world.effects("calendar_book_call")
+
+
+def test_i78_the_reader_accepts_only_exact_quotes_from_the_message():
+    from opdesk import live_ai
+    b = live_ai.Brain.__new__(live_ai.Brain)
+    got = {}
+    b.ask_json = lambda purpose, prompt, valid: got.setdefault("v", valid)
+    b.meeting_qualification("Meeting", "We need faster reviews. Can we book a call to see a demo?")
+    v = got["v"]
+    good = {"explicit_call_request": True, "call_quote": "Can we book a call", "need_quote": "We need faster reviews",
+            "reason_quote": "to see a demo"}
+    assert v(good) is None
+    assert v({**good, "need_quote": "we need a pilot tomorrow"})              # not the message's words
+    assert v({**good, "call_quote": ""})                                       # explicit needs its quote
+    assert v({**good, "explicit_call_request": "yes"})
+
+
+def test_i78_the_owner_reading_needs_the_no_restriction_flag():
+    from opdesk import live_ai
+    b = live_ai.Brain.__new__(live_ai.Brain)
+    got = {}
+    b.ask_json = lambda purpose, prompt, valid: got.setdefault("v", valid)
+    b.qualification_criteria("Book any call you like.")
+    v = got["v"]
+    assert v({"criteria": [], "clear": False, "no_restriction": True, "quote": ""}) is None
+    assert v({"criteria": [], "clear": False, "quote": ""})                    # flag missing: invalid reading

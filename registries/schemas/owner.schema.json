@@ -28,7 +28,7 @@
                      "source": {"type": "string", "minLength": 3}}},
     "qualification": {"type": "object", "required": ["criteria", "source"], "additionalProperties": false,
       "properties": {"criteria": {"type": "array", "minItems": 1, "uniqueItems": true,
-                                  "items": {"enum": ["need", "budget", "authority", "timing"]}},
+                                  "items": {"enum": ["need", "budget", "authority", "timing", "connection", "meeting_reason"]}},
                      "source": {"type": "string", "minLength": 3}}},
     "open_questions": {
       "type": "array",

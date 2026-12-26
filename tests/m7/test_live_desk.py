@@ -21,6 +21,13 @@ class FakeWorld:
         self.people, self.answers = {"p_owner", "p1_cto", "p2_ops", "p3_sec"}, {}
         self.subjects, self.subject = {}, None
         self.subject = None
+        self.personas = [{"id": "p_owner", "display_name": "Owner, Verified Delivery Sandbox", "role": "owner"},
+                         {"id": "p1_cto", "display_name": "CTO, Solis Analytics", "role": "prospect-cto"},
+                         {"id": "p2_ops", "display_name": "VP Ops, Kestrel DevTools", "role": "prospect-ops"},
+                         {"id": "p3_sec", "display_name": "Security Architect, Alder Studio", "role": "prospect-sec"},
+                         {"id": "owner_ops", "display_name": "Ops Lead, Verified Delivery Sandbox", "role": "ops-lead"},
+                         {"id": "owner_finance", "display_name": "Finance, Verified Delivery Sandbox",
+                          "role": "finance-controller"}]
 
     def _answer(self, tool, a):
         if tool == "policy_list":
@@ -51,6 +58,9 @@ class FakeWorld:
         if tool == "teamchat_get_approval":
             return {"approval_id": a["approval_id"], "subject": self.subjects.get(a["approval_id"], self.subject),
                     "status": self.approval}
+        if tool == "view":
+            # the world's people record, as the final world returns it (role + "Title, Company"); attempt 1, 26 Dec
+            return {"personas": self.personas}
         return {"ok": True}
 
     def call(self, tool, args):
@@ -89,7 +99,7 @@ class FakeBrain:
 
     def __getattr__(self, name):
         if name in ("policy", "read_mail", "write_email", "judge_answer", "check_email", "rule_effect",
-                    "qualification_criteria", "owner_answer_effect", "start_week_terms"):
+                    "qualification_criteria", "owner_answer_effect", "start_week_terms", "meeting_qualification"):
             def call(*args):
                 self.calls.append((name, args))
                 a = self.answers.get(name)

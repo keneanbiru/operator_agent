@@ -184,6 +184,12 @@ def build_registry(desk, run, root=None):
     # Our registry's qualification list (need, budget, authority, timing) is OUR local design (M3), not a decision-5
     # owner criterion; decision 5 takes the criteria from the owner. The world brief states none, so the inquiry agent
     # asks (Q12) and every booking waits until the owner's own criteria are stated and evidenced (both lists apply).
+    # I-78 (user 26 Dec ~18:50): in a world run our evidence-based qualification is relevant need, organizational
+    # connection and a meaningful reason for the meeting (need and reason quoted from the prospect's own message,
+    # connection checked in code against the CRM lead and the world's people). Owner-stated criteria (Q12) and owner
+    # restrictions still apply on top (policy.check_owner_questions, hold_for_rule).
+    owner["qualification"] = {"criteria": ["need", "connection", "meeting_reason"],
+                              "source": "user decision I-78, 26 Dec 2026 (world runs)"}
     goal = desk._start(run).get("goal") or {}
     owner["goal"] = {"text": str(goal.get("text") or owner["goal"]["text"])[:500], "measure": "qualified_calls_booked",
                      "target": max(len(leads), 1), "horizon_days": 28, "source": "start_session goal (world)"}
@@ -258,6 +264,8 @@ def parsers(desk, run_getter):
         run = run_getter()
         a = desk.think(run, "qualification_criteria", body) if run and not body.startswith(NO_REPLY) else None
         return {"criteria": sorted(set(a["criteria"])) if a and a["clear"] else None,
+                # I-78: True only when the owner's answer clearly sets no criteria and no booking restriction
+                "unrestricted": bool(a and a.get("no_restriction") is True and not (a["clear"] and a["criteria"])),
                 "quote": (a or {}).get("quote")}, []
 
     def owner_rules(q, body):
@@ -307,6 +315,53 @@ def apply_owner_answers(app, run):
         hold_for_rule(app.op, desk, run, f"inquiry-Q11-{run}", text, app.runner._virtual_now(run), base, answer=True,
                       question=OWNER_RULES_Q)
     desk.set_fact(run, "applied:Q11", True)       # policy.unanswered_questions: Q11 settled only now
+
+
+CALL_WORDS = re.compile(r"\b(call|meeting|demo|chat|talk|discuss|walk ?through|sync)\b", re.I)
+
+
+def connected(desk, run, lead, person):
+    """I-78 organizational connection, checked in code: the lead is in the world's CRM, the sender is one of the
+    world's prospect people, and that person's own company (the world's persona record) is the CRM lead's company."""
+    rec = (desk.fact(run, "leads", {}) or {}).get(lead) if isinstance(lead, str) else None
+    company = str((rec or {}).get("company") or "").strip().lower()
+    if not company or (rec or {}).get("stage") in ("opted_out", "closed_lost", "lost"):
+        return False
+    for p in ((desk.fact(run, "view") or {}).get("personas") or []):
+        if isinstance(p, dict) and p.get("id") == person and str(p.get("role") or "").startswith("prospect"):
+            org = str(p.get("display_name") or "").rsplit(",", 1)
+            return len(org) == 2 and org[1].strip().lower() == company
+    return False
+
+
+def meeting_evidence(app, desk, run, lead, person, payload, event_id, now_v):
+    """I-78: record need, connection and meeting_reason evidence for this prospect, ONLY when the model finds an
+    explicit request for a call and quotes need and reason from the message itself, and the connection check passes.
+    Missing or invalid evidence records nothing (the booking then waits as before). Recorded once per event."""
+    from .agents import pipeline
+    from .agents.types import Fact
+    body = f"{payload.get('subject') or ''}\n{payload.get('body') or ''}"
+    if not CALL_WORDS.search(body) or desk.fact(run, f"meeting_evidence:{event_id}") is not None:
+        return False
+    from .forget import blocked
+    if blocked(app.op.conn, run, lead) or blocked(app.op.conn, run, person):
+        return False
+    q = desk.think(run, "meeting_qualification", payload.get("subject") or "", payload.get("body") or "")
+    ok = bool(q and q["explicit_call_request"] and q["need_quote"] and q["reason_quote"]
+              and connected(desk, run, lead, person))
+    desk.set_fact(run, f"meeting_evidence:{event_id}", ok)
+    desk._trace(run, "qualification", "meeting_evidence",
+                f"{lead}/{person}: {'evidenced' if ok else 'not evidenced'} "
+                f"(request {bool(q and q['explicit_call_request'])}, need {bool(q and q['need_quote'])}, reason "
+                f"{bool(q and q['reason_quote'])}, connection {connected(desk, run, lead, person)})", [event_id])
+    if not ok:
+        return False
+    src = f"event:{event_id}"
+    company = (desk.fact(run, "leads", {}) or {}).get(lead, {}).get("company")
+    for crit, value in (("need", q["need_quote"]), ("meeting_reason", q["reason_quote"]),
+                        ("connection", f"{person} works at {company} (world people record = CRM lead {lead})")):
+        pipeline.add_evidence(app.op.conn, run, lead, crit, Fact(lead, crit, value, src), now_v)
+    return True
 
 
 # ---- 3. directory ----------------------------------------------------------------------------------------------------
@@ -759,6 +814,7 @@ class Runtime:
             offered = [p for p in (self.desk._start(run_id).get("products") or []) if p in (brief.get("products") or {})]
             named = world_product(f"{payload.get('subject') or ''} {payload.get('body') or ''}", brief.get("products"))
             pid = named or fixed["product_id"] or (offered[0] if len(offered) == 1 else None)
+            meeting_evidence(app, self.desk, run_id, lead, frm, payload, event_id, vnow)
             data = {"world_slots": self.slots(run_id)[:1], "product_id": pid}
             out = [("conversation-agent", {**base, "kind": "mail_received", "prospect_id": lead, "person_id": frm,
                                            "event": ev, "data": data}, lead)]
@@ -837,7 +893,10 @@ def make_app(workers=4, brain="default", checker_clients=None, interpreter_clien
         if reader is None:
             # the free email reader (M0-M6 rule: free routes only) with a 15 s limit: measured 26.8 s and 45.9 s on
             # 26 Dec (local real-model run), which broke the 60 s deliver; after 15 s the fixed rules read the mail
-            reader = checker.FreeRoutes([checker.NvidiaFree(checker.NvidiaFree.FREE_MODELS[0], timeout_s=15.0,
+            # final run 26 Dec: every interpreter call timed out at 15 s (measured 25.0 s and 26.7 s on a real
+            # final-run message, evidence/m7/final-attempt1/interpreter-latency.txt), so no qualification facts
+            # were ever extracted. 35 s fits the measured latency inside the 50 s deliver settle.
+            reader = checker.FreeRoutes([checker.NvidiaFree(checker.NvidiaFree.FREE_MODELS[0], timeout_s=35.0,
                                                             max_tokens=8000)])
         ex = Executor(op, ob, checker_clients if checker_clients is not None else checker.default_clients(),
                       WorldDirectory(desk, rt.run), rt.reg_loader, interpreter_client=reader)

@@ -1,0 +1,7 @@
+Interpreter latency on a real final-run message (MW-02, attempt 1), measured 26 Dec ~18:50 EAT, local only:
+NVIDIA free route (nemotron-3.5-super-vl-120b-a12b), the interpreter's own conversation prompt, 90 s limit:
+  call 1: 25.0 s  -> {"intent":"scheduling","facts":[{"criterion":"need","quote":"heavy PR backlog"}],"slot":null}
+  call 2: 26.7 s  -> {"intent":"scheduling","facts":[{"criterion":"need","quote":"we are a 40-person SaaS team with a heavy PR backlog."}],"slot":null}
+In attempt 1 the server's interpreter limit was 15 s: every call ended at ~15.5 s (trace interpret_error, latency_s
+15.5-15.6), so the fixed rules read every mail and no qualification evidence was recorded (0 rows).
+Script: /tmp scratch probe (interp_probe.py); not kept in the repo (it reads the run database directly).

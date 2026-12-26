@@ -1,0 +1,420 @@
+{
+ "milestone": "m4",
+ "suite": "m4",
+ "command": "/home/kenean/micromamba/envs/operator/bin/python -m pytest tests/m4 --junitxml=/home/kenean/trp2-week3-operator-fix/evidence/m4/m4-20261226T153738Z.junit.xml -q -p no:cacheprovider",
+ "started_utc": "2026-12-26T15:37:38+00:00",
+ "finished_utc": "2026-12-26T15:37:59+00:00",
+ "elapsed_s": 21.65,
+ "exit_code": 0,
+ "git_commit": "5a98479b711ea9513c98d5da85df3ea41a5779dd",
+ "git_dirty_before_run": false,
+ "python": "3.12.16",
+ "mode": "UNIT_TEST",
+ "network": "none: bwrap --unshare-net (tools/netjail.sh)",
+ "jail": "runtime (fixtures hidden)",
+ "counts": {
+  "passed": 66,
+  "failed": 0,
+  "error": 0,
+  "skipped": 0
+ },
+ "tests": [
+  {
+   "id": "tests.m4.test_addendum::test_replay[False-length-checker]",
+   "outcome": "passed",
+   "seconds": 0.444,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_replay[False-length-conversation]",
+   "outcome": "passed",
+   "seconds": 0.256,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_replay[False-length-inquiry]",
+   "outcome": "passed",
+   "seconds": 0.183,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_replay[False-empty-checker]",
+   "outcome": "passed",
+   "seconds": 0.18,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_replay[False-empty-conversation]",
+   "outcome": "passed",
+   "seconds": 0.344,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_replay[False-empty-inquiry]",
+   "outcome": "passed",
+   "seconds": 0.18,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_replay[False-malformed-checker]",
+   "outcome": "passed",
+   "seconds": 0.18,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_replay[False-malformed-conversation]",
+   "outcome": "passed",
+   "seconds": 0.261,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_replay[False-malformed-inquiry]",
+   "outcome": "passed",
+   "seconds": 0.182,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_replay[False-missing-checker]",
+   "outcome": "passed",
+   "seconds": 0.18,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_replay[False-missing-conversation]",
+   "outcome": "passed",
+   "seconds": 0.262,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_replay[False-missing-inquiry]",
+   "outcome": "passed",
+   "seconds": 0.18,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_replay[False-schema-checker]",
+   "outcome": "passed",
+   "seconds": 0.175,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_replay[False-schema-conversation]",
+   "outcome": "passed",
+   "seconds": 0.263,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_replay[False-schema-inquiry]",
+   "outcome": "passed",
+   "seconds": 0.182,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_replay[True-length-checker]",
+   "outcome": "passed",
+   "seconds": 0.271,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_replay[True-length-conversation]",
+   "outcome": "passed",
+   "seconds": 0.252,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_replay[True-length-inquiry]",
+   "outcome": "passed",
+   "seconds": 0.176,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_replay[True-empty-checker]",
+   "outcome": "passed",
+   "seconds": 0.178,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_replay[True-empty-conversation]",
+   "outcome": "passed",
+   "seconds": 0.258,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_replay[True-empty-inquiry]",
+   "outcome": "passed",
+   "seconds": 0.182,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_replay[True-malformed-checker]",
+   "outcome": "passed",
+   "seconds": 0.179,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_replay[True-malformed-conversation]",
+   "outcome": "passed",
+   "seconds": 0.258,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_replay[True-malformed-inquiry]",
+   "outcome": "passed",
+   "seconds": 0.172,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_replay[True-missing-checker]",
+   "outcome": "passed",
+   "seconds": 0.178,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_replay[True-missing-conversation]",
+   "outcome": "passed",
+   "seconds": 0.343,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_replay[True-missing-inquiry]",
+   "outcome": "passed",
+   "seconds": 0.201,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_replay[True-schema-checker]",
+   "outcome": "passed",
+   "seconds": 0.189,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_replay[True-schema-conversation]",
+   "outcome": "passed",
+   "seconds": 0.269,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_replay[True-schema-inquiry]",
+   "outcome": "passed",
+   "seconds": 0.188,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_hold_and_recovery",
+   "outcome": "passed",
+   "seconds": 0.536,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_delivery",
+   "outcome": "passed",
+   "seconds": 0.93,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_parallel[failure0]",
+   "outcome": "passed",
+   "seconds": 0.312,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_parallel[length]",
+   "outcome": "passed",
+   "seconds": 0.357,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_long",
+   "outcome": "passed",
+   "seconds": 0.283,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_commitments",
+   "outcome": "passed",
+   "seconds": 0.09,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_recall",
+   "outcome": "passed",
+   "seconds": 0.307,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_checker_hold[{\"verdict\":\"uncertain\",\"reasons\":[\"private\"]}]",
+   "outcome": "passed",
+   "seconds": 0.262,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_checker_hold[verdict1]",
+   "outcome": "passed",
+   "seconds": 0.237,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_lost_workflow_job",
+   "outcome": "passed",
+   "seconds": 0.5,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_recovery_after_completion",
+   "outcome": "passed",
+   "seconds": 0.5,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_recovery_exhaustion",
+   "outcome": "passed",
+   "seconds": 0.536,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_wrong_setting_shape",
+   "outcome": "passed",
+   "seconds": 0.065,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_addendum::test_outbox_backfill",
+   "outcome": "passed",
+   "seconds": 0.736,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_context::test_01",
+   "outcome": "passed",
+   "seconds": 0.303,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_context::test_02_03_08_09",
+   "outcome": "passed",
+   "seconds": 0.478,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_context::test_04",
+   "outcome": "passed",
+   "seconds": 0.197,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_context::test_05_07",
+   "outcome": "passed",
+   "seconds": 0.093,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_context::test_01_roles_and_usage",
+   "outcome": "passed",
+   "seconds": 0.646,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_context::test_09_recorded_pair",
+   "outcome": "passed",
+   "seconds": 0.192,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_forget::test_06_16",
+   "outcome": "passed",
+   "seconds": 0.325,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_forget::test_13_14_15",
+   "outcome": "passed",
+   "seconds": 0.216,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_forget::test_15_interrupted[intent]",
+   "outcome": "passed",
+   "seconds": 0.044,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_forget::test_15_interrupted[checkpoint]",
+   "outcome": "passed",
+   "seconds": 0.053,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_forget::test_13_error_and_resume",
+   "outcome": "passed",
+   "seconds": 0.493,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_forget::test_15_replacement_snapshot",
+   "outcome": "passed",
+   "seconds": 0.035,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_forget::test_06_16_queued_copy",
+   "outcome": "passed",
+   "seconds": 0.11,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_gate_gaps::test_forgotten_prospect_context_is_refused_at_assembly",
+   "outcome": "passed",
+   "seconds": 0.085,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_gate_gaps::test_later_tick_same_virtual_day_does_not_start_a_second_heartbeat",
+   "outcome": "passed",
+   "seconds": 0.488,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_goals::test_10",
+   "outcome": "passed",
+   "seconds": 0.77,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_goals::test_11",
+   "outcome": "passed",
+   "seconds": 0.141,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_goals::test_12",
+   "outcome": "passed",
+   "seconds": 0.778,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_goals::test_12_dependencies",
+   "outcome": "passed",
+   "seconds": 0.297,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_goals::test_12_claim_race[capacity]",
+   "outcome": "passed",
+   "seconds": 0.15,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_goals::test_12_claim_race[daily_cap]",
+   "outcome": "passed",
+   "seconds": 0.208,
+   "message": null
+  },
+  {
+   "id": "tests.m4.test_goals::test_12_claim_race[price]",
+   "outcome": "passed",
+   "seconds": 0.237,
+   "message": null
+  }
+ ],
+ "junit": "evidence/m4/m4-20261226T153738Z.junit.xml"
+}

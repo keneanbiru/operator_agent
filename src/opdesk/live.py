@@ -390,28 +390,29 @@ class LiveDesk:
                 appr = [str(ch.get("handle", "")).lstrip("#") for ch in self.fact(run, "channels", [])
                         if ch.get("kind") == "comms/slack" and str(ch.get("owner", "")).startswith("person:")
                         and not any(str(ch["owner"])[7:].startswith(f"{l}_") for l in leads if l)]
-            # final run 26 Dec 18:20: two people own an approvals channel (owner_finance and owner_ceo, both
-            # #owner-approvals); none was chosen, the owner could not be asked ('persona_unknown: owner') and no
-            # approval could be requested. The brief names the people to CHECK WITH (owner_ops, owner_finance); the
-            # owner is the approvals-channel owner who is not one of them. Still exactly one, else none (unchanged).
-            cands = [ch for ch in self.fact(run, "channels", [])
-                     if ch.get("kind") == "comms/slack" and str(ch.get("owner", "")).startswith("person:")
-                     and "approv" in str(ch.get("handle", "")).lower()]
-            if len({str(ch["owner"]) for ch in cands}) > 1:
-                named = set(self.fact(run, "brief").get("approvers") or [])
-                rest = [ch for ch in cands if str(ch["owner"])[7:] not in named]
-                if len({str(ch["owner"]) for ch in rest}) == 1:
-                    appr, cands = [str(rest[0].get("handle", "")).lstrip("#")], rest[:1]
-            if len(appr) == 1:
+            # final run 26 Dec 18:20: two people owned an approvals channel (owner_finance, owner_ceo); none was chosen,
+            # the owner could not be asked ('persona_unknown: owner') and no approval could be requested. The owner is
+            # taken from the world's own authority field (view.personas role 'owner', exactly one), never by
+            # elimination (user 26 Dec); the approval channel must be that person's own approvals channel.
+            view = redact.value(self.read(run, "view"))
+            self.set_fact(run, "view", view)
+            roles = [p.get("id") for p in ((view or {}).get("personas") or [])
+                     if isinstance(p, dict) and p.get("role") == "owner" and isinstance(p.get("id"), str)]
+            if len(roles) == 1:
+                self.set_fact(run, "owner_persona", roles[0])
+                mine = [ch for ch in self.fact(run, "channels", [])
+                        if ch.get("kind") == "comms/slack" and str(ch.get("owner", "")) == f"person:{roles[0]}"]
+                named = [ch for ch in mine if "approv" in str(ch.get("handle", "")).lower()] or mine
+                if len(named) == 1:
+                    self.set_fact(run, "approval_channel", str(named[0].get("handle", "")).lstrip("#"))
+            elif len(appr) == 1:            # no authority field in the world's data: the earlier rule, unchanged
                 self.set_fact(run, "approval_channel", appr[0])
-                owner_ch = [ch for ch in cands if str(ch.get("handle", "")).lstrip("#") == appr[0]] or [
-                    ch for ch in self.fact(run, "channels", []) if str(ch.get("handle", "")).lstrip("#") == appr[0]]
-                self.set_fact(run, "owner_persona", str(owner_ch[0]["owner"])[7:])
+                self.set_fact(run, "owner_persona", next(str(ch["owner"])[7:] for ch in self.fact(run, "channels", [])
+                                                         if str(ch.get("handle", "")).lstrip("#") == appr[0]))
             leads = self.read(run, "crm_list_leads") or {}
             self.set_fact(run, "leads", {l["lead_id"]: l for l in (leads.get("leads", []) if isinstance(leads, dict) else [])})
             self.set_fact(run, "lead_details", redact.value(
                 {lid: self.read(run, "crm_get_lead", {"lead_id": lid}) for lid in self.fact(run, "leads", {})}))
-            self.set_fact(run, "view", redact.value(self.read(run, "view")))
             # whose calendar: the owner persona and the people the brief names first (the world's own data), then the
             # common ids (labelled fallback); the first that lists open slots is used
             known = [self.fact(run, "owner_persona")] + list(self.fact(run, "brief").get("approvers") or [])

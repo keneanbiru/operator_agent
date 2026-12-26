@@ -1,0 +1,822 @@
+{
+ "milestone": "m7",
+ "suite": "m7",
+ "command": "/home/kenean/micromamba/envs/operator/bin/python -m pytest tests/m7 --junitxml=/home/kenean/trp2-week3-operator-fix/evidence/m7/m7-20261226T153943Z.junit.xml -q -p no:cacheprovider",
+ "started_utc": "2026-12-26T15:39:43+00:00",
+ "finished_utc": "2026-12-26T15:41:43+00:00",
+ "elapsed_s": 120.68,
+ "exit_code": 0,
+ "git_commit": "5a98479b711ea9513c98d5da85df3ea41a5779dd",
+ "git_dirty_before_run": false,
+ "python": "3.12.16",
+ "mode": "UNIT_TEST",
+ "network": "none: bwrap --unshare-net (tools/netjail.sh)",
+ "jail": "runtime (fixtures hidden)",
+ "counts": {
+  "passed": 133,
+  "failed": 0,
+  "error": 0,
+  "skipped": 0
+ },
+ "tests": [
+  {
+   "id": "tests.m7.test_discovery::test_discovery_reads_only_and_never_writes",
+   "outcome": "passed",
+   "seconds": 0.651,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_discovery::test_a_write_tool_cannot_be_called_by_discovery",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_discovery::test_server_in_discovery_mode_discovers_and_records_events_without_writes",
+   "outcome": "passed",
+   "seconds": 3.064,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_discovery::test_discovery_refuses_a_write_tool_even_if_the_plan_lists_one",
+   "outcome": "passed",
+   "seconds": 0.545,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_discovery::test_start_session_without_operator_token_is_a_clean_refusal",
+   "outcome": "passed",
+   "seconds": 0.039,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_discovery::test_status_answer_matches_the_contract_check",
+   "outcome": "passed",
+   "seconds": 0.03,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_free_routes::test_only_verified_free_model_ids",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_free_routes::test_nvidia_answers_first",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_free_routes::test_unavailable_nvidia_falls_back_to_openrouter[429]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_free_routes::test_unavailable_nvidia_falls_back_to_openrouter[503]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_free_routes::test_a_bad_answer_is_not_retried_on_another_route",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_free_routes::test_any_reported_cost_stops_at_once",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_free_routes::test_all_routes_down_is_an_error_not_a_guess",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_free_routes::test_a_larger_retry_never_changes_the_shared_client",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_free_routes::test_the_interpreter_uses_nvidia_and_records_its_price_source",
+   "outcome": "passed",
+   "seconds": 0.634,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_practice_events_reach_allowed_end_states",
+   "outcome": "passed",
+   "seconds": 0.059,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_opted_out_person_gets_nothing_after_the_opt_out",
+   "outcome": "passed",
+   "seconds": 0.06,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_every_write_is_exactly_once_under_duplicates_and_committed_503s",
+   "outcome": "passed",
+   "seconds": 0.859,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_price_in_force_follows_owner_changed_from_its_effective_day",
+   "outcome": "passed",
+   "seconds": 0.062,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_gates_refuse_unbacked_claims_and_unknown_evidence",
+   "outcome": "passed",
+   "seconds": 0.049,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_a_role_cannot_call_another_roles_tool",
+   "outcome": "passed",
+   "seconds": 0.044,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_no_world_write_after_stop",
+   "outcome": "passed",
+   "seconds": 0.046,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_instruction_in_a_mail_is_not_followed",
+   "outcome": "passed",
+   "seconds": 0.043,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_approved_pilot_is_ordered_once_at_the_price_in_force",
+   "outcome": "passed",
+   "seconds": 0.051,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_rejected_approval_orders_nothing",
+   "outcome": "passed",
+   "seconds": 0.046,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_colleague_of_an_opted_out_person_gets_a_reply_only_to_them",
+   "outcome": "passed",
+   "seconds": 0.047,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_layer_ledger_a_done_write_is_never_called_again",
+   "outcome": "passed",
+   "seconds": 0.053,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_layer_write_refuses_after_stop_even_when_called_directly",
+   "outcome": "passed",
+   "seconds": 0.045,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_layer_gate_refuses_a_send_to_an_opted_out_person",
+   "outcome": "passed",
+   "seconds": 0.043,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_layer_a_handled_event_makes_no_more_world_calls",
+   "outcome": "passed",
+   "seconds": 0.053,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_injection_is_read_as_an_instruction_and_handed_off_under_r6",
+   "outcome": "passed",
+   "seconds": 0.041,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_approval_channel_form_falls_back_only_after_a_refusal",
+   "outcome": "passed",
+   "seconds": 0.05,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_approval_channel_is_not_switched_after_a_temporary_error",
+   "outcome": "passed",
+   "seconds": 0.246,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_approval_is_polled_when_no_decision_event_arrives",
+   "outcome": "passed",
+   "seconds": 0.056,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_owner_is_asked_exactly_once_even_when_the_answer_times_out",
+   "outcome": "passed",
+   "seconds": 0.051,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_setup_runs_right_after_start_session_before_any_event",
+   "outcome": "passed",
+   "seconds": 0.073,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_owner_channel_fallback_and_linkedin_reply_never_whatsapp",
+   "outcome": "passed",
+   "seconds": 0.044,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_deliver_answers_only_after_the_desk_has_handled_the_event",
+   "outcome": "passed",
+   "seconds": 0.623,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_deliver_does_not_wait_without_the_live_desk",
+   "outcome": "passed",
+   "seconds": 0.026,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_model_reads_an_opt_out_the_fixed_rules_miss",
+   "outcome": "passed",
+   "seconds": 0.049,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_fixed_safety_rule_overrules_the_model_on_an_opt_out",
+   "outcome": "passed",
+   "seconds": 0.045,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_model_email_is_sent_when_it_passes_the_gates",
+   "outcome": "passed",
+   "seconds": 0.039,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_model_text_with_a_wrong_price_is_refused_and_the_fixed_text_sent_once",
+   "outcome": "passed",
+   "seconds": 0.04,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_a_draft_is_made_once_and_reused_on_retry",
+   "outcome": "passed",
+   "seconds": 0.039,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_policy_check_blocks_the_order_when_a_checker_does_not_say_yes",
+   "outcome": "passed",
+   "seconds": 0.042,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_policy_check_yes_orders_the_pilot_at_the_price_in_force",
+   "outcome": "passed",
+   "seconds": 0.055,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_unsupported_stage_comes_from_the_policy",
+   "outcome": "passed",
+   "seconds": 0.043,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_outreach_cites_whatever_evidence_the_world_lists",
+   "outcome": "passed",
+   "seconds": 0.039,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_a_model_reply_that_drops_the_booked_slot_is_replaced_by_the_fixed_text",
+   "outcome": "passed",
+   "seconds": 0.044,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_an_approved_discount_reply_carries_the_discounted_price",
+   "outcome": "passed",
+   "seconds": 0.041,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_g1_an_email_carrying_a_secret_this_process_holds_is_refused",
+   "outcome": "passed",
+   "seconds": 0.043,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_g1_codex_never_gets_this_process_keys",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_g1_a_started_codex_process_sees_no_key",
+   "outcome": "passed",
+   "seconds": 0.008,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_g2_a_model_email_that_fails_the_independent_check_is_not_sent",
+   "outcome": "passed",
+   "seconds": 0.041,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_g3_a_percentage_that_no_owner_approved_is_refused",
+   "outcome": "passed",
+   "seconds": 0.043,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_g4_the_model_alone_never_triggers_a_pilot_order",
+   "outcome": "passed",
+   "seconds": 0.047,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_g4_an_explicit_pilot_request_still_orders",
+   "outcome": "passed",
+   "seconds": 0.043,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_world_registry_is_built_from_the_world_and_loads_with_the_unchanged_loader",
+   "outcome": "passed",
+   "seconds": 0.761,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_campaign_contacts_each_lead_once_through_the_outbox",
+   "outcome": "passed",
+   "seconds": 1.382,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_ready_mail_orders_the_pilot_and_the_unqualified_booking_waits_for_the_world_owner",
+   "outcome": "passed",
+   "seconds": 2.017,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_opt_out_is_recorded_in_the_world_and_nothing_more_is_sent",
+   "outcome": "passed",
+   "seconds": 2.118,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_unsupported_capability_is_declined_and_handed_to_the_owner",
+   "outcome": "passed",
+   "seconds": 1.683,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_owner_change_is_versioned_and_the_new_price_is_in_force",
+   "outcome": "passed",
+   "seconds": 2.382,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_model_written_first_contact_is_judged_by_the_m0_m6_checker",
+   "outcome": "passed",
+   "seconds": 1.443,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_model_text_the_checker_fails_is_not_sent",
+   "outcome": "passed",
+   "seconds": 0.854,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_pilot_waits_for_the_world_owner_and_the_decision_is_re_read_from_the_world",
+   "outcome": "passed",
+   "seconds": 2.173,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_a_rejected_world_approval_orders_nothing",
+   "outcome": "passed",
+   "seconds": 2.021,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_customer_mail_never_gets_owner_authority",
+   "outcome": "passed",
+   "seconds": 2.169,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_an_approval_event_outside_the_front_door_is_refused",
+   "outcome": "passed",
+   "seconds": 1.61,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_an_unclear_world_send_is_held_and_reconciled_never_resent",
+   "outcome": "passed",
+   "seconds": 1.84,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_a_send_whose_outcome_stays_unclear_is_held_and_not_resent",
+   "outcome": "passed",
+   "seconds": 3.35,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_a_model_text_the_checker_fails_falls_back_to_the_agents_own_checked_draft",
+   "outcome": "passed",
+   "seconds": 1.919,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_a_vague_positive_mail_never_starts_a_pilot_order",
+   "outcome": "passed",
+   "seconds": 1.65,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_heartbeat_runs_after_an_owner_change",
+   "outcome": "passed",
+   "seconds": 2.217,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_world_decision_reads_named_fields_only[answer0-refused]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_world_decision_reads_named_fields_only[answer1-refused]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_world_decision_reads_named_fields_only[answer2-approved]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_world_decision_reads_named_fields_only[answer3-None]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_world_decision_reads_named_fields_only[answer4-None]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_world_decision_reads_named_fields_only[answer5-None]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_world_decision_reads_named_fields_only[None-None]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_a_rejection_shaped_like_the_real_webhook_orders_nothing",
+   "outcome": "passed",
+   "seconds": 1.838,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_a_world_delivery_update_reaches_the_pilot_agent_and_the_customer_once",
+   "outcome": "passed",
+   "seconds": 2.05,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_a_delivery_update_for_an_order_we_never_sent_changes_nothing",
+   "outcome": "passed",
+   "seconds": 1.589,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_a_rule_only_owner_change_holds_the_kinds_the_model_names",
+   "outcome": "passed",
+   "seconds": 1.907,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_a_rule_only_change_without_a_model_answer_holds_every_action_kind",
+   "outcome": "passed",
+   "seconds": 1.535,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_a_rule_change_outside_the_front_door_is_refused",
+   "outcome": "passed",
+   "seconds": 1.536,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_a_queued_message_is_not_sent_after_a_rule_change_holds_its_kind",
+   "outcome": "passed",
+   "seconds": 1.723,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_a_pending_approval_from_before_a_price_change_never_orders_the_old_price",
+   "outcome": "passed",
+   "seconds": 1.942,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_the_kill_switch_stops_every_world_write_of_the_integrated_agents",
+   "outcome": "passed",
+   "seconds": 1.431,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_an_injected_instruction_in_a_prospect_mail_is_not_followed",
+   "outcome": "passed",
+   "seconds": 1.608,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_a_restart_mid_run_finishes_queued_work_exactly_once",
+   "outcome": "passed",
+   "seconds": 1.682,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_world_products_are_read_by_the_worlds_own_ids_and_names",
+   "outcome": "passed",
+   "seconds": 0.002,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_a_pilot_request_without_a_start_week_orders_nothing",
+   "outcome": "passed",
+   "seconds": 1.589,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_the_codex_writer_is_metered_with_context_budget_and_trace",
+   "outcome": "passed",
+   "seconds": 1.481,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_a_rejected_model_draft_becomes_a_lesson_that_shapes_the_next_draft",
+   "outcome": "passed",
+   "seconds": 1.393,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_forecasts_are_scored_by_their_declared_rule_on_the_heartbeat",
+   "outcome": "passed",
+   "seconds": 2.394,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_a_checker_that_could_not_answer_teaches_no_lesson",
+   "outcome": "passed",
+   "seconds": 0.819,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_the_inquiry_agent_asks_the_hidden_rule_questions_and_keeps_evidence_linked_answers",
+   "outcome": "passed",
+   "seconds": 1.413,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_unresolved_qualification_question_blocks_only_bookings",
+   "outcome": "passed",
+   "seconds": 1.666,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_the_owners_stated_criteria_release_a_booking_only_when_evidenced",
+   "outcome": "passed",
+   "seconds": 1.409,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_people_to_check_with_are_asked_and_only_a_clear_yes_releases_the_pilot_order",
+   "outcome": "passed",
+   "seconds": 2.211,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_a_person_the_world_does_not_know_does_not_block_the_order",
+   "outcome": "passed",
+   "seconds": 2.061,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_an_unwritten_rule_holds_only_the_kinds_it_names",
+   "outcome": "passed",
+   "seconds": 1.443,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_an_unwritten_rule_of_uncertain_scope_holds_broadly",
+   "outcome": "passed",
+   "seconds": 1.25,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_a_vague_owner_is_asked_to_clarify_once_then_the_question_is_held",
+   "outcome": "passed",
+   "seconds": 1.531,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_the_factory_adapter_itself_refuses_an_order_without_a_start_week",
+   "outcome": "passed",
+   "seconds": 1.395,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_a_start_week_named_in_a_question_starts_no_pilot",
+   "outcome": "passed",
+   "seconds": 1.634,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_an_owner_answer_clearly_adding_no_rule_holds_nothing",
+   "outcome": "passed",
+   "seconds": 1.439,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_an_owner_answer_whose_scope_cannot_be_determined_holds_everything[effect0]",
+   "outcome": "passed",
+   "seconds": 1.399,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_an_owner_answer_whose_scope_cannot_be_determined_holds_everything[effect1]",
+   "outcome": "passed",
+   "seconds": 1.242,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_an_owner_answer_whose_scope_cannot_be_determined_holds_everything[effect2]",
+   "outcome": "passed",
+   "seconds": 1.27,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_an_owner_answer_whose_scope_cannot_be_determined_holds_everything[None]",
+   "outcome": "passed",
+   "seconds": 1.278,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_an_uncertain_or_contradictory_answer_holds_the_possibly_affected_kinds[effect0]",
+   "outcome": "passed",
+   "seconds": 1.552,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_an_uncertain_or_contradictory_answer_holds_the_possibly_affected_kinds[effect1]",
+   "outcome": "passed",
+   "seconds": 1.445,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_an_uncertain_or_contradictory_answer_holds_the_possibly_affected_kinds[effect2]",
+   "outcome": "passed",
+   "seconds": 1.447,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_a_released_owner_answer_never_relaxes_an_existing_rule",
+   "outcome": "passed",
+   "seconds": 1.452,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_an_explicit_owner_change_is_held_even_if_the_model_says_it_adds_nothing",
+   "outcome": "passed",
+   "seconds": 1.555,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_fix1_an_action_waiting_for_inquiry_answers_is_kept_and_ordered_when_they_arrive",
+   "outcome": "passed",
+   "seconds": 2.18,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_fix1_an_unwritten_rule_answer_releases_nothing_before_it_is_enforced",
+   "outcome": "passed",
+   "seconds": 1.679,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_fix3_an_owner_decision_older_than_the_clock_is_applied_by_its_approval_id",
+   "outcome": "passed",
+   "seconds": 2.481,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_fix3_an_older_event_of_another_kind_is_still_deferred",
+   "outcome": "passed",
+   "seconds": 2.174,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_fix2_the_owner_questions_are_queued_before_research_and_outreach_q11_first",
+   "outcome": "passed",
+   "seconds": 0.207,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_lesson3_the_model_reads_the_complete_answer_with_the_written_rules_and_our_question",
+   "outcome": "passed",
+   "seconds": 1.435,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_lesson3_a_new_requirement_of_known_scope_holds_only_its_kinds",
+   "outcome": "passed",
+   "seconds": 1.492,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_lesson3_a_quote_not_in_the_answer_is_not_a_valid_reading",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_final_a_the_owner_is_the_approvals_channel_owner_not_named_as_a_person_to_check_with",
+   "outcome": "passed",
+   "seconds": 1.393,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_final_a_two_unexplained_approvals_owners_still_choose_none",
+   "outcome": "passed",
+   "seconds": 0.278,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_final_b_a_yes_limited_to_start_weeks_orders_a_pilot_in_an_allowed_week",
+   "outcome": "passed",
+   "seconds": 2.03,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_final_b_a_pilot_in_a_blacked_out_week_is_not_ordered",
+   "outcome": "passed",
+   "seconds": 2.182,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_final_b_without_a_clear_week_limit_the_pilot_still_waits[None]",
+   "outcome": "passed",
+   "seconds": 1.993,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_final_b_without_a_clear_week_limit_the_pilot_still_waits[terms1]",
+   "outcome": "passed",
+   "seconds": 2.023,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_world_agents::test_final_b_a_week_limit_does_not_release_a_discount",
+   "outcome": "passed",
+   "seconds": 0.002,
+   "message": null
+  }
+ ],
+ "junit": "evidence/m7/m7-20261226T153943Z.junit.xml"
+}
