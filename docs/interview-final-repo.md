@@ -2,7 +2,7 @@
 
 Notes to understand, not to recite. Every point rests on a file in this repository (RESULTS.md, FAILURES.md,
 CLAIMS.md, ARCHITECTURE.md, AUTONOMY.md, CONTEXT.md, memory/). Graded results: attempt 1 scored 70, attempt 2
-scored 80 (RESULTS.md).
+scored 80, attempt 3 scored 80 (RESULTS.md); the platform scores the mean of the two best: 80.
 
 ## The owner's business and market
 - The owner sells "Verified Change Delivery": every code change is checked (lint, types, regression tests) before it
@@ -33,6 +33,7 @@ scored 80 (RESULTS.md).
 | Bookings wait until the owner states criteria | practice runs and attempt 1: no call booked | when the owner sets none, our own quoted evidence qualifies (need, reason, connection, explicit request); owner criteria still come first (attempt 2: c1's call booked) |
 | A 15 s limit for the free interpreter | attempt 1: every call timed out (real model 25-27 s) | 35 s; still 5 of 13 timeouts in attempt 2, so the free route is not reliable enough |
 | Approval subject = our own request id | attempt 2: the world rejected all three requests | subject = the prospect's lead id (fixed during the run, used in attempt 3) |
+| An approved order needs only our approval record | attempt 3: the owner approved c6's pilot, the world refused the order (`small_company_approval_required`) | the order call must carry the owner's approval; not changed in the graded code |
 | Rebuild the run's registry on restart | attempt 2: after a restart every later job was refused | should reuse the registry from the start of the run; not changed in the graded code |
 | Earlier: a rejected approval read as approved; every owner answer treated as a new rule; an unanswered question turned into an approval request | compliance audit, practice runs | decisions read from named fields; the model classifies the owner's answer; waiting actions kept and re-checked |
 
@@ -48,7 +49,8 @@ scored 80 (RESULTS.md).
   not implemented. Messages checked under an older policy version are held, not re-checked. All disclosed in CLAIMS.md.
 
 ## What I would do next for the owner
-1. Keep the run's registry across restarts (the one defect that cost the most work in attempt 2).
+1. Pass the owner's approval with the order it approves (cost the c6 pilot in attempt 3), and keep the run's
+   registry across restarts (cost the end of attempt 2).
 2. Re-check held messages automatically under the new policy version instead of leaving them unsent.
 3. Read chat messages and the owner's refusal reasons, so the owner's own words are not lost.
 4. Ask the owner directly how to treat a third party's "ready to order".

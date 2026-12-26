@@ -240,6 +240,17 @@ Evidence: RESULTS.md, FAILURES.md, memory/attempt2-restart.json, evidence/m7/fin
 - **Cost per simulated day is not computable**: 76 of 89 metered calls carry no virtual day. All calls cost $0.
 - **tools/autonomy_check.py** compares with the local tiers, so it reports world runs as violated; the world check is
   evidence/m7/final-attempt2/world_tiers_check.py.
+
+## M7 graded attempt 3 (score 80, no restart): known gaps
+
+Evidence: RESULTS.md, evidence/m7/final-attempt3/.
+- **An approved pilot order was refused by the world** (`small_company_approval_required`): the owner approved c6's
+  order in the approvals channel, but our order call did not carry that approval. The order was held as uncertain
+  and never resent. No pilot order was placed in any graded run.
+- **A call request from a company that opted out through another person** (c4) was handed to the owner, not booked;
+  the world refuses writes to an opted-out lead. Whether the opt-out should cover the whole company is not settled.
+- **Follow-up runs failed** with a database constraint error (6 times, 3 jobs); the cause is not determined.
+- The approval-subject fix worked: all 3 requests used the lead id; 2 were approved, 1 refused.
 """
 
 

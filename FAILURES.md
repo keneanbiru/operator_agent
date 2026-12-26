@@ -120,6 +120,13 @@ version chain of the owner's recorded changes no longer matched, and the system 
 how changed files and recorded changes combine); the defect is the rebuild. Correct design: reuse the registry built
 at the start of the run. Not changed in the graded code (disclosed in CLAIMS.md).
 
+## Graded attempt 3 (26 Dec 2026, score 80, no restart)
+
+The approval fix worked (2 of 3 requests approved). The owner approved c6's pilot order, but the world refused the
+order itself (`small_company_approval_required`): the order call has to carry the owner's approval and ours did not.
+The outbox held it as uncertain and never resent it (exactly-once held). Six outreach follow-up runs stopped with a
+database constraint error; not determined. Neither is fixed in the graded code (CLAIMS.md).
+
 ## Honest limits
 
 - Four of the five scenarios describe failures this system was designed against from the start, so they have no
