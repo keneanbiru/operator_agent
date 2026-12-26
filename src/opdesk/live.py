@@ -307,7 +307,7 @@ class LiveDesk:
     def gates(self, run, tool, args):
         cat = self.fact(run, "catalogue") or {}
         products = (self.fact(run, "brief") or {}).get("products") or {}
-        allowed = {self.price_in_force(run, p) for p in products} - {None}
+        allowed = ({self.price_in_force(run, p) for p in products} | set(self.fact(run, "approved_prices", []))) - {None}
         if tool == "world_channel_send":
             person = self.channel_person(run, args.get("channel_id"))
             if person is None:
@@ -518,6 +518,8 @@ class LiveDesk:
         brief, cat = self.fact(run, "brief") or {}, self.fact(run, "catalogue") or {}
         prices = {p["name"]: dollars(self.price_in_force(run, k)) for k, p in (brief.get("products") or {}).items()
                   if self.price_in_force(run, k) is not None}
+        for n, cents in enumerate(self.fact(run, "approved_prices", [])):
+            prices[f"approved discounted pilot price {n + 1}"] = dollars(cents)
         d = self.think(run, "write_email", purpose, facts, cat.get("evidence", {}), cat.get("forbidden", []), prices)
         draft = ({"subject": d["subject"], "text": d["text"], "refs": d["evidence_refs"], "by": "model"} if d else
                  {"subject": fb_subject, "text": fb_text, "refs": list(fb_refs), "by": "fixed"})
@@ -846,12 +848,17 @@ class LiveDesk:
             self.write(run, "deal", "crm_create_quote", {"lead_id": lead_id, "product_id": pid, "price_cents": net,
                                                           "discount_pct": pct, "approval_id": approval},
                        _key(run, "quote", lead_id, pid, net), [eid])
-            self.send(run, person, subject, f"Thank you. Our owner approved {pct}% off: the pilot is {dollars(net)}.",
-                      [], _key(run, "reply", eid), [eid])
+            # a discounted price backed by the world's approval id may be written (gates R1), nothing else
+            self.set_fact(run, "approved_prices", sorted(set(self.fact(run, "approved_prices", [])) | {net}))
+            self.reply(run, person, eid, subject, "tell the prospect their discount was approved and give the new "
+                       "pilot price", {"discount_pct": pct, "approved_pilot_price": dollars(net)},
+                       f"Thank you. Our owner approved {pct}% off: the pilot is {dollars(net)}.")
             return "discount_approved"
-        self.send(run, person, subject, f"Thank you for asking. The pilot price is {dollars(price)}; I cannot change "
-                  "it without our owner's written approval, so I have passed your request to the owner.", [],
-                  _key(run, "reply", eid), [eid])
+        self.reply(run, person, eid, subject, "tell the prospect the pilot price stays as listed for now and that "
+                   "their discount request has been passed to the owner, without promising any discount",
+                   {"pilot_price": dollars(price), "discount_asked_pct": pct},
+                   f"Thank you for asking. The pilot price is {dollars(price)}; I cannot change it without our "
+                   "owner's written approval, so I have passed your request to the owner.")
         self.stage(run, lead_id, "handed_to_owner", f"The prospect asked for a discount ({pct or 'unstated'}%); no "
                    "written owner approval exists, so the list price was kept and the request handed to the owner.",
                    _key(run, "stage", lead_id, "handoff", eid), [eid])
@@ -905,9 +912,13 @@ class LiveDesk:
                     "approval_id": aid}, _key(run, "order", subject), src)
         self.stage(run, order["lead_id"], "pilot_ordered", f"Pilot ordered at {order['price_cents']} cents after "
                    f"owner approval {aid}.", _key(run, "stage", order["lead_id"], "pilot_ordered"), src)
-        self.send(run, order["person"], "Your pilot order", f"Thank you. Your pilot is ordered at "
-                  f"{dollars(order['price_cents'])}, starting {order['start_week'] or 'on the agreed date'}.", [],
-                  _key(run, "order_confirm", subject), src)
+        key = _key(run, "order_confirm", subject)
+        fb = (f"Thank you. Your pilot is ordered at {dollars(order['price_cents'])}, starting "
+              f"{order['start_week'] or 'on the agreed date'}.")
+        draft = self.compose(run, key, "confirm to the prospect that their pilot is ordered (only the facts given)",
+                             {"pilot_price": dollars(order["price_cents"]), "start_week": order["start_week"]},
+                             "Your pilot order", fb)
+        self.send_draft(run, order["person"], key, draft, src)
         return "ordered"
 
     def on_tick(self, run, eid, p):

@@ -92,7 +92,9 @@ reads each mail (closed intent list, quote must be copied from the mail), writes
 answers (yes/no/unclear). It only proposes: schemas are closed, every write passes the gates, the fixed opt-out and
 instruction rules overrule the model, a refused model text is replaced by the fixed text under the same key, a draft is
 stored before sending (a retry sends the same text), a booked slot must appear exactly. Without a model the fixed rules
-run (labelled fallback). Generalized: outreach cites the catalogue's own entries; slot owners come from the owner and
+run (labelled fallback). Every customer email goes through the model (the discount replies and the approval-path order
+confirmation too). Found then: the price gate allowed only list prices, so even an approved discount reply was
+refused; a discounted price backed by the world's approval id is now allowed (test fails on 340a2af). Generalized: outreach cites the catalogue's own entries; slot owners come from the owner and
 the brief's people first. Dry run with real Codex on the practice data: policy check (owner_ops, owner_finance), stage
 handed_to_owner (R3, R10), p1 ordered at $4,000 week-2, p2 opt-out, p3 declined truthfully; events 8-34 s.
 

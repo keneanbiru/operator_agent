@@ -555,3 +555,19 @@ def test_a_model_reply_that_drops_the_booked_slot_is_replaced_by_the_fixed_text(
     replies = [a["payload"]["text"] for t, a in world.effects("world_channel_send")
                if a["channel_id"] == "p1_cto_email" and a["payload"]["subject"].startswith("Re:")]
     assert len(replies) == 1 and SLOTS[0] in replies[0] and "Tuesday" not in replies[0]
+
+
+def test_an_approved_discount_reply_carries_the_discounted_price(tmp_path, monkeypatch):
+    """Found 26 Dec while moving the discount replies to the model: the price gate allowed only list prices, so even
+    the fixed 'approved' reply ($3,600 after 10% off $4,000) was refused and the prospect got nothing."""
+    w = FakeWorld()
+    orig = w._answer
+    w._answer = lambda tool, a: ({"approval_id": "d-1", "approved": True} if tool == "crm_request_discount"
+                                 else orig(tool, a))
+    d = Desk(tmp_path, monkeypatch, w)
+    d.deliver("p1-mail", event_id="disc-1", payload={**EV["p1-mail"]["payload"], "subject": "Price",
+                                                     "body": "Could you give us a 10% discount on the pilot?"})
+    replies = [a["payload"]["text"] for t, a in w.effects("world_channel_send") if a["payload"]["subject"].startswith("Re:")]
+    assert len(replies) == 1 and "$3,600" in replies[0]
+    q = [(a["price_cents"], a["discount_pct"], a["approval_id"]) for t, a in w.effects("crm_create_quote")]
+    assert q == [(360000, 10, "d-1")]
