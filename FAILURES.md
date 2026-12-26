@@ -117,8 +117,8 @@ passed (912 tests, break check 69 of 69), applied at 20:23 by a restart, and use
 (memory/attempt2-restart.json), but it rebuilt the run's registry from world facts that can change during a run. The
 version chain of the owner's recorded changes no longer matched, and the system refused every later job: one mail
 (MW-18), one approval decision and one daily tick were lost. The refusal is the designed safe behaviour (never guess
-how changed files and recorded changes combine); the defect is the rebuild. Correct design: reuse the registry built
-at the start of the run. Not changed in the graded code (disclosed in CLAIMS.md).
+how changed files and recorded changes combine); the defect is the rebuild. Fixed after the graded runs: the run's
+first registry is reloaded on restart; the regression test replays attempt 2 and fails on the graded code (memory/README.md).
 
 ## Graded attempt 3 (26 Dec 2026, score 80, no restart)
 

@@ -68,9 +68,9 @@ outcome is reconciled, never resent. The inquiry agent asks the owner's people w
   worker; effects are fenced at the outbox.
 - Memory is our own SQLite tables (src/opdesk/memory.py): scoped, one current value, versions linked, forget is
   owner-only. Real records and the graded restart: memory/.
-- Known defect (graded attempt 2): a restart rebuilds the run's registry from world facts; if it differs from the
-  version the owner's recorded changes were made on, every later job is refused (safe, but the work is lost). The fix
-  is to reuse the run's first registry (FAILURES.md, CLAIMS.md).
+- A world run's registry is written once at the start of the run and reloaded unchanged on restart. Graded attempt 2
+  rebuilt it on restart, the owner's recorded changes no longer chained and later work was lost; fixed after the
+  graded runs (memory/README.md, FAILURES.md).
 
 ## Policy tiers (registries/rules.yaml `action_tiers`)
 

@@ -35,8 +35,11 @@ What failed (disclosed in CLAIMS.md and FAILURES.md):
   The owner's recorded changes had been made on the earlier version, so the version chain no longer matched. The
   system refuses to guess how they combine, so every later job was refused (3 jobs failed: one mail, one approval
   decision, one daily tick). Nothing wrong was sent; the work after the restart was lost.
-- The right design: keep the registry built at the start of the run and reuse it on restart. Not changed in the
-  graded code.
+- Fixed after the graded runs (26 Dec, 22:10): the run's registry is written once at the start of the run and
+  reloaded unchanged on every restart. Regression test `test_a_restart_after_an_owner_change_reloads_the_runs_registry_and_finishes_work_once`
+  replays attempt 2: an owner change (price + rule), a mail accepted but not handled, a restart, then a new mail. On
+  the graded code it fails (the rebuilt registry has a different version); with the fix the queued mail and the new
+  mail are both answered, no job fails and no world write repeats. Not yet run in a graded world.
 
 Local restart evidence: tests/m1/test_m1_03_05_11_recovery.py (killed before the first checkpoint, after durable
 steps, while waiting for the owner, after a world answer was committed), results in evidence/m1/.

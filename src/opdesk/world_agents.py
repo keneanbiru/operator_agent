@@ -115,6 +115,14 @@ def build_registry(desk, run, root=None):
     # written only inside the data folder (paths._data_path refuses anything else)
     out = paths._data_path(Path(root or paths.data_dir()) / "world-registry" / re.sub(r"[^A-Za-z0-9_-]", "_", run))
     tmp = out.with_name(out.name + ".tmp")
+    if out.exists():
+        # graded attempt 2 (26 Dec 20:23): a restart rebuilt this folder from world facts changed during the run, the
+        # owner's recorded changes no longer chained, and every later job was refused. The run's registry is written
+        # once, at the start of the run, and reloaded unchanged on every restart.
+        reg = registry.load(out)            # a damaged folder raises here: nothing is guessed or rebuilt over it
+        if reg.invalid:
+            raise registry.RegistryError(f"world registry has invalid entries: {reg.invalid}")
+        return out
     if tmp.exists():
         shutil.rmtree(tmp)
     for d in ("schemas", "agents", "playbooks"):

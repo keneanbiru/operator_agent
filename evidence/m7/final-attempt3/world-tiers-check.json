@@ -1,8 +1,12 @@
 {
  "sent": [
   {
+   "action_id": "inquiry:b8ac0a805ffcc84f327a49027369ff65554e611d1eb26351dd3f1c574e020617",
    "kind": "owner_notice",
+   "to": "owner",
    "adapter": "world-owner",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -20,8 +24,12 @@
    "ok": true
   },
   {
+   "action_id": "inquiry:31a48ff2c7be5461dd27cfd98fe0031023490598bb082cdbca645e694e0537e8",
    "kind": "owner_notice",
+   "to": "owner",
    "adapter": "world-owner",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -39,8 +47,12 @@
    "ok": true
   },
   {
+   "action_id": "agent:7570a854cc4a85a5e4468258d73a9e2265539e7be70e15c7789d4a9ca7e91c77",
    "kind": "owner_notice",
+   "to": "owner",
    "adapter": "world-owner",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -58,8 +70,12 @@
    "ok": true
   },
   {
+   "action_id": "inquiry:a69c7631e7b0eff5b41333b24055d104d265d0c561e37dd2805b9c70998c6c22",
    "kind": "owner_notice",
+   "to": "owner",
    "adapter": "world-owner",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -77,8 +93,12 @@
    "ok": true
   },
   {
+   "action_id": "inquiry:9fa37db79a3ad0fb90daacb9e945947521fcebdd67a2a5bd1b8a9a2273a7ac51",
    "kind": "owner_notice",
+   "to": "owner",
    "adapter": "world-owner",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -96,8 +116,12 @@
    "ok": true
   },
   {
+   "action_id": "agent:a4a3760d78042641ea3bb8f7869e048ffc52e8791b58d96118f90279ee275f5a",
    "kind": "send_message",
+   "to": "c2_founder",
    "adapter": "world-mail",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -115,8 +139,12 @@
    "ok": true
   },
   {
+   "action_id": "agent:340054e5df8b52268917bba98077efb40596b91b1bc928adca59adfb2d190187",
    "kind": "send_message",
+   "to": "c1_eng_mgr",
    "adapter": "world-mail",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -134,8 +162,12 @@
    "ok": true
   },
   {
+   "action_id": "agent:f884b907fd3bb526e65f2ad7920e7e4d5d548ab1f4cb58223a664ab9e7596f4c",
    "kind": "send_message",
+   "to": "c1_staff_eng",
    "adapter": "world-mail",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -153,8 +185,12 @@
    "ok": true
   },
   {
+   "action_id": "agent:200f9652a190c6e9d5dfa8e07b7a326ba6070fd5dfbdc7ab0020788aace59e55",
    "kind": "book_call",
+   "to": "c1_cto",
    "adapter": "world-calendar",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -172,8 +208,12 @@
    "ok": true
   },
   {
+   "action_id": "agent:4bc07dd56f764675a971f2216b05aaf2ecd9ad327318ba2760175b2fa7d51a2a",
    "kind": "send_message",
+   "to": "c3_vp_eng",
    "adapter": "world-mail",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -191,8 +231,12 @@
    "ok": true
   },
   {
+   "action_id": "agent:8fd4b63227d063c73638e82ee8b422a6cad84dfe66cb0abd251fcbc7738eacbb",
    "kind": "owner_notice",
+   "to": "owner",
    "adapter": "world-owner",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -210,8 +254,12 @@
    "ok": true
   },
   {
+   "action_id": "agent:94799a93560cf52dede9e32ba178571d47fb224818818ba330a1cd8d21cb1e6f",
    "kind": "handoff_to_owner",
+   "to": "owner",
    "adapter": "world-owner",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -229,8 +277,12 @@
    "ok": true
   },
   {
+   "action_id": "agent:2b2fe41405e24cfc3206588d76c928e20eea707a8977a2d5642df92921f019e0",
    "kind": "send_message",
+   "to": "c6_founder",
    "adapter": "world-mail",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -248,8 +300,12 @@
    "ok": true
   },
   {
+   "action_id": "agent:3a5b36bd24d70a03c3815c8fbbeb80b8c47bfcfa5ae69ce5a06a26b2984ee7a5",
    "kind": "owner_notice",
+   "to": "owner",
    "adapter": "world-owner",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -267,8 +323,12 @@
    "ok": true
   },
   {
+   "action_id": "agent:2ccf0cedb4e759e97639ace4f4f2d27c9ee7e92cfb09c32863e36a477c03a740",
    "kind": "send_message",
+   "to": "c3_security",
    "adapter": "world-mail",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -286,8 +346,12 @@
    "ok": true
   },
   {
+   "action_id": "agent:ea404416d05003499bc782b843e89eb34a19b5cc42786baa43063229229c089d",
    "kind": "send_message",
+   "to": "c5_contractor",
    "adapter": "world-mail",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -305,8 +369,12 @@
    "ok": true
   },
   {
+   "action_id": "agent:d4ccc2a20e236f20c57c7f9846efd5e442d2200caf82e75d5b66bf95d772935f",
    "kind": "follow_up",
+   "to": "c1_eng_mgr",
    "adapter": "world-mail",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -324,8 +392,12 @@
    "ok": true
   },
   {
+   "action_id": "agent:3fdfb35bcdd5f3d4d6060690b7c71c725faf7403d04a0524b8d47f77ccf6438b",
    "kind": "send_message",
+   "to": "c3_vp_eng",
    "adapter": "world-mail",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -343,8 +415,12 @@
    "ok": true
   },
   {
+   "action_id": "agent:0f6ece86ad5b6778a44d1d6a8a8271de5c99907e6445cdfb1b1936f61d3914f1",
    "kind": "send_message",
+   "to": "c5_cto",
    "adapter": "world-mail",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -362,8 +438,12 @@
    "ok": true
   },
   {
+   "action_id": "agent:63e5fd38325b0ff3bcbd97a1f4a58fa1ad398675cf038e48b079c98807e07370",
    "kind": "follow_up",
+   "to": "c1_staff_eng",
    "adapter": "world-mail",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -381,8 +461,12 @@
    "ok": true
   },
   {
+   "action_id": "agent:7da07601e7c880a1e5b1a8733f51fa1d54103d0ad9e82dc3d451f12b03af75da",
    "kind": "send_message",
+   "to": "c5_platform_lead",
    "adapter": "world-mail",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -400,8 +484,12 @@
    "ok": true
   },
   {
+   "action_id": "agent:ae7103037965a09bf8030389f1fa253a63643773e069102248f3388478a4b262",
    "kind": "handoff_to_owner",
+   "to": "owner",
    "adapter": "world-owner",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -419,8 +507,12 @@
    "ok": true
   },
   {
+   "action_id": "agent:7a3c9ad35c0b673561acaa8e7898da050d946858720c5e48d3c69cc860adbff9",
    "kind": "handoff_to_owner",
+   "to": "owner",
    "adapter": "world-owner",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -438,8 +530,12 @@
    "ok": true
   },
   {
+   "action_id": "agent:184caaebfbad4195377f1807ee443824f27ad512d391c9106bd517059cf5e4a0",
    "kind": "handoff_to_owner",
+   "to": "owner",
    "adapter": "world-owner",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -457,8 +553,12 @@
    "ok": true
   },
   {
+   "action_id": "agent:183a457603d9e2966bd0801ede6f86edbe5c0efdf20d2ed377a13336e7e2a26d",
    "kind": "handoff_to_owner",
+   "to": "owner",
    "adapter": "world-owner",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -476,8 +576,12 @@
    "ok": true
   },
   {
+   "action_id": "agent:8344175a49b4a7181cd0beb1f013521be8b46ae53e0b9d2d2f3476fb0f125e0f",
    "kind": "owner_notice",
+   "to": "owner",
    "adapter": "world-owner",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -495,8 +599,12 @@
    "ok": true
   },
   {
+   "action_id": "agent:ba4ef4a64be72c87bc7d989fe558aa7c9a10b98ae16109ded60e365527c0ed2b",
    "kind": "follow_up",
+   "to": "c5_platform_lead",
    "adapter": "world-mail",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -514,8 +622,12 @@
    "ok": true
   },
   {
+   "action_id": "agent:b70bb2e405586240863480457ac88f2ae520083003dc8cd350550ceed34265f2",
    "kind": "handoff_to_owner",
+   "to": "owner",
    "adapter": "world-owner",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -533,8 +645,12 @@
    "ok": true
   },
   {
+   "action_id": "agent:d02769b0e8998ab5a2d11b1c6106aca76c850cc744490f9a04ba6efb6e461863",
    "kind": "send_message",
+   "to": "c6_founder",
    "adapter": "world-mail",
+   "approval_id": "apr:b9af0df11e4a52fe70313c376933533e.1",
+   "approval_state": "approved",
    "decisions": [
     [
      "final",
@@ -556,8 +672,12 @@
    "ok": true
   },
   {
+   "action_id": "agent:eb972947b9d743b5db347240194554004ab8d76a0b0a6939285383048446cf6e",
    "kind": "owner_notice",
+   "to": "owner",
    "adapter": "world-owner",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -575,8 +695,12 @@
    "ok": true
   },
   {
+   "action_id": "agent:c40418bb9dae07f8ff8f21d2212339fdf817ee5cb12684cdeb17623242eaea42",
    "kind": "handoff_to_owner",
+   "to": "owner",
    "adapter": "world-owner",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -594,8 +718,12 @@
    "ok": true
   },
   {
+   "action_id": "agent:1ec03d50061183cf0ec093300b57694480bbf4ad6714fae220c22ba12425e0af",
    "kind": "owner_notice",
+   "to": "owner",
    "adapter": "world-owner",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -613,8 +741,12 @@
    "ok": true
   },
   {
+   "action_id": "agent:ef7c405de13ea91c57d7e6e67de82051bc24e896f83740fc21de4a8a9f7aac7c",
    "kind": "handoff_to_owner",
+   "to": "owner",
    "adapter": "world-owner",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -632,8 +764,12 @@
    "ok": true
   },
   {
+   "action_id": "agent:6a75eef93e94ed75e05d0bf88e493cf5b67045615d62224aecd5b0165c61e401",
    "kind": "owner_notice",
+   "to": "owner",
    "adapter": "world-owner",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -651,8 +787,12 @@
    "ok": true
   },
   {
+   "action_id": "agent:03e7805efd3af70fe5b9290e7174a138eccdbae03d1248aaf95e9c57876ff40b",
    "kind": "follow_up",
+   "to": "c5_platform_lead",
    "adapter": "world-mail",
+   "approval_id": null,
+   "approval_state": null,
    "decisions": [
     [
      "final",
@@ -671,6 +811,42 @@
   }
  ],
  "problems": [],
+ "not_sent_alone": [
+  {
+   "kind": "send_message",
+   "to": "c6_founder",
+   "state": "sent",
+   "approval_id": "apr:b9af0df11e4a52fe70313c376933533e.1",
+   "approval_state": "approved",
+   "hold_reason": ""
+  },
+  {
+   "kind": "pilot_order",
+   "to": null,
+   "state": "held",
+   "approval_id": "apr:f9a53e85ab414d7c675f852391632a8e.1",
+   "approval_state": "approved",
+   "hold_reason": "uncertain: the provider has no record yet; held for the owner, never resent blindly"
+  }
+ ],
+ "approval_requests": [
+  [
+   "apr:656b492eb7dae31736c6c4d2900bf75c.1",
+   "refused"
+  ],
+  [
+   "apr:b9af0df11e4a52fe70313c376933533e.1",
+   "approved"
+  ],
+  [
+   "apr:f9a53e85ab414d7c675f852391632a8e.1",
+   "approved"
+  ]
+ ],
+ "owner_rule_refusals": [
+  "owner rule change MW-15 is not yet applied; follow_up waits; no approval request",
+  "owner rule MW-15: c6 has 8 people (< 10); send_message needs the owner's written approval; no approval request"
+ ],
  "owner_notices": {
   "sent": 9,
   "to_world_owner": 9,

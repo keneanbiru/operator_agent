@@ -1415,3 +1415,36 @@ def test_approval_requests_carry_the_lead_id_as_subject(tmp_path, monkeypatch):
     reqs = [a for t, a in w.world.effects("teamchat_request_approval")]
     assert reqs and all(a["subject"] == "p2" for a in reqs)
     assert all(a["reason"].startswith("request apr:") for a in reqs)
+
+
+def test_a_restart_after_an_owner_change_reloads_the_runs_registry_and_finishes_work_once(tmp_path, monkeypatch):
+    """Graded attempt 2 (26 Dec 20:23): after an owner change (price + rule) a restart rebuilt the run's registry from
+    the changed world facts; the recorded changes no longer chained and every later job failed (RegistryError). Now
+    the run's first registry is reloaded: queued and new work completes after the restart, each effect once."""
+    world = FakeWorld()
+    brain = FakeBrain(policy=DIRECT, rule_effect={"affected": ["offer_discount"], "uncertain": False,
+                                                  "adds_requirement": True, "quote": "discount"})
+    w = World(tmp_path, monkeypatch, world, brain=brain)
+    w.open()
+    w.deliver("p-owner-change")                                   # a price change + rule: recorded registry changes
+    ver = w.rt.reg_loader().version
+    assert w.op.conn.execute("SELECT COUNT(*) FROM registry_changes").fetchone()[0] >= 1
+    w.op.call("deliver", {"event_id": "q-before", "kind": "mail.received", "virtual_now": "2026-12-26T10:00:00Z",
+                          "payload": {"from_person": "p3_sec", "lead_id": "p3", "subject": "Q",
+                                      "body": "What does a pilot cost?"}})          # accepted, not yet handled
+    before = len(sends(world, "p3_sec_email"))
+    w2 = World(tmp_path, monkeypatch, world, brain=brain)          # the process restarts on the same data folder
+    w2.app.runner.recover()
+    assert w2.rt.prepare(w2.run) is not None
+    assert w2.rt.reg_loader().version == ver                       # the run's own registry, reloaded unchanged
+    w2.settle()
+    w2.op.call("deliver", {"event_id": "q-after", "kind": "mail.received", "virtual_now": "2026-12-26T11:00:00Z",
+                           "payload": {"from_person": "p1_cto", "lead_id": "p1", "subject": "Q",
+                                       "body": "What does a pilot cost?"}})
+    w2.settle()
+    assert not w2.op.conn.execute("SELECT 1 FROM jobs WHERE state='failed'").fetchone()
+    assert not w2.op.conn.execute("SELECT 1 FROM trace_steps WHERE action='agent_error'").fetchone()
+    assert len(sends(world, "p3_sec_email")) == before + 1         # the queued mail answered once
+    assert sends(world, "p1_cto_email")                            # new work after the restart is done
+    keys = [a["idempotency_key"] for t, a in world.calls if t == "world_channel_send"]
+    assert len(keys) == len(set(keys))                             # no effect repeated

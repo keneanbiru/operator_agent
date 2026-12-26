@@ -223,7 +223,9 @@ attempt 1 respected every owner rule.
 Evidence: RESULTS.md, FAILURES.md, memory/attempt2-restart.json, evidence/m7/final-attempt2/.
 - **Restart loses work.** A mid-run restart rebuilds the run's registry from world facts; when it differs from the
   version the owner's recorded changes were made on, every later job is refused (safe, but nothing more is done).
-  Seen once (attempt 2, 20:23); not fixed in the graded code.
+  Seen once (attempt 2, 20:23). Fixed after the graded runs (the run's first registry is reloaded on restart;
+  regression test replaying attempt 2), not yet run in a graded world. The pushed code is therefore newer than the
+  graded code (tag attempt3) by this one change.
 - **Approval requests used our request id as subject** until 20:23 in attempt 2; the world rejected all three
   (c2 quote, c6 introduction, c6 pilot order). A rejected request is never re-sent on its own (I-52).
 - **Stale checks hold replies.** A message whose independent check passed under an earlier policy version is held at
