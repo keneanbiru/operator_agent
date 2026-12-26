@@ -1403,3 +1403,15 @@ def test_the_condition_reader_and_intent_reader_validate_quotes():
                "quote": "we order the Product A pilot"}) is None
     assert pi({"authorized_order": True, "by_sender": True, "hypothetical": False, "start_week": "week-3",
                "quote": "we sign today"})
+
+
+def test_approval_requests_carry_the_lead_id_as_subject(tmp_path, monkeypatch):
+    """Sim Hours support (attempt 2, 26 Dec 19:51): a request with subject 'apr:...' was rejected; an approval matches
+    only when the subject is the prospect's lead_id. Our request id goes in the reason; a later no-money request for
+    the same lead is not refused by the price check."""
+    w = _cond_world(tmp_path, monkeypatch)
+    _change(w)
+    _ask(w, "q-p2", "p2_ops", "p2")                      # p2 (20 people) is under the owner's 30: approval needed
+    reqs = [a for t, a in w.world.effects("teamchat_request_approval")]
+    assert reqs and all(a["subject"] == "p2" for a in reqs)
+    assert all(a["reason"].startswith("request apr:") for a in reqs)

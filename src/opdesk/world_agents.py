@@ -1151,11 +1151,14 @@ def request_approval(c, aid, p, summary):
         return None
     from .live import _key
     amount = (desk.price_in_force(run, p.product_id) or 0) if p.product_id else 0
-    if p.product_id:        # the live gate (R1) checks the amount against this product's price in force
-        desk.set_fact(run, f"order:{aid[:150]}", {"product_id": p.product_id})
+    # Sim Hours support, attempt 2 (26 Dec 19:51): a world approval matches only when its subject is the prospect's
+    # lead_id exactly; our request id goes in the reason. Decisions are matched by the world's approval_id (unchanged).
+    subject = p.prospect_id if isinstance(p.prospect_id, str) and p.prospect_id else aid[:150]
+    # the live gate (R1) finds the product by subject: set for THIS request (a no-money request clears it)
+    desk.set_fact(run, f"order:{subject}", {"product_id": p.product_id} if p.product_id else {})
     ans = desk.write(run, "deal", "teamchat_request_approval",
-                     {"channel": chan, "subject": aid[:150], "amount": amount,
-                      "reason": f"{p.kind} for {p.prospect_id or 'the owner'}: {summary}"[:2000]},
+                     {"channel": chan, "subject": subject, "amount": amount,
+                      "reason": f"request {aid}: {p.kind} for {p.prospect_id or 'the owner'}: {summary}"[:2000]},
                      _key(run, "apreq", aid))
     waid = ans.get("approval_id") if isinstance(ans, dict) else None
     if isinstance(waid, str):
