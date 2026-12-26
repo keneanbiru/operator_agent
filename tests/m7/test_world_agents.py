@@ -763,3 +763,24 @@ def test_a_vague_owner_is_asked_to_clarify_once_then_the_question_is_held(tmp_pa
     q01 = [q for p, q in _asked(w) if "hours" in q or "clarify" in q]
     assert 1 <= len(q01) <= 2
     assert w.op.conn.execute("SELECT status FROM inquiries WHERE question_id='Q01'").fetchone()[0] == "vague"
+
+
+def test_the_factory_adapter_itself_refuses_an_order_without_a_start_week(w):
+    """Second layer (break check 26 Dec found it untested alone): even if a pilot order reached the adapter without a
+    start week, nothing is sent to the world."""
+    from opdesk import world_agents
+    w.open()
+    res = world_agents.WorldFactory(w.rt.desk, w.rt.run).send("t-no-week", {"prospect_id": "p1",
+                                                                            "product_id": "product-a"})
+    assert res["accepted"] is False and not w.world.effects("crm_submit_delivery_order")
+
+
+def test_a_start_week_named_in_a_question_starts_no_pilot(w):
+    """Break check 26 Dec: only the fixed rules' explicit order request starts the pilot agent; a week named in a
+    question is not an order."""
+    w.open()
+    w.op.call("deliver", {"event_id": "q-week", "kind": "mail.received", "virtual_now": "2026-12-23T09:00:00Z",
+                          "payload": {"from_person": "p1_cto", "lead_id": "p1", "subject": "Question",
+                                      "body": "Could a Product A pilot start in week-3? We are still deciding."}})
+    w.settle()
+    assert not w.world.effects("crm_submit_delivery_order")

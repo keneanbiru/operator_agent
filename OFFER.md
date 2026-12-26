@@ -1,7 +1,7 @@
 # OFFER
 
 Generated from `registries/products/*.yaml` by `tools/gen_offer.py`; do not edit by hand (a test checks it).
-Registry version `rules-v1+630bebe81b0c5685`. Only products with status `live` are offered; every claim links to the evidence file its entry pins by sha256 (paths are relative to `registries/`).
+Registry version `rules-v1+5bb333969d8fe0c3`. Only products with status `live` are offered; every claim links to the evidence file its entry pins by sha256 (paths are relative to `registries/`).
 
 ## Supervised delivery pilot (Week 2 delivery harness) (`delivery-harness`, version 1)
 
