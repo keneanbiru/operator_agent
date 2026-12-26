@@ -12,6 +12,7 @@ control and regression test.
 | Tested locally (M0-M6) | 6 registry agents + LangGraph workflows + policy gate + outbox + checker | suites M0-M6, evals pass^3 |
 | Deployed in Sim Hours | live desk (roles in one process, model layer live_ai.py, own gates) | practice 76 -> 93 (evidence/m7/user-account-practice) |
 | Demonstrated live | front door, relay, webhooks, exactly-once, stop latch, live desk decisions | same; M0-M6 agents never ran in Sim Hours |
+| Integrated (branch integration, 26 Dec) | M0-M6 agents, executor, policy, checker, outbox acting in the world through world_agents.py | tests/m7/test_world_agents.py (16, fake world); 4 local real-model runs (evidence/m7/integration-real-model); NOT yet run in Sim Hours |
 
 ## Integration points the M0-M6 code already marks ("live mapping is M7")
 - server.App.route: mail.received needs {from, company, body}; world sends {from_person, lead_id, subject, body}.
@@ -58,13 +59,16 @@ T8 (about 8-11 h) even with unlimited parallel hands.
 - The world's owner.changed is unsigned; the local registry change path requires a signature (owner authority).
 - The local system has no CRM concept; stage updates need a new mapping (T3).
 
-## Progress log (condition 8: actual elapsed time per step, 26 Dec EAT)
+## Progress log (condition 8: actual elapsed time per step, 26 Dec EAT, from commit times)
+Approval received about 11:05. Estimate given before approval: code 5.5-8 h, with practice rounds 7-10 h.
 | Time | Step | Result |
 |---|---|---|
-| 11:06-11:17 | G1-G4 safety fixes on the live desk (+6 tests, 6 breaks) | 5 of 6 new tests fail on 653caa7 (proved); commit b78c758 |
-| 11:17-11:36 | fallback gate | m0 92, m1 103, m2 170, m3 279, m4 66, m5 29, m6 9, m7 57; break m7 31/31 (one gap found and fixed: G1 real call path); tag fallback-live-desk-safe + verified backup |
-| 11:17-11:37 | S2-S7 integration code + 14 end-to-end tests (worktree, branch integration) | world_agents.py + small hooks; commit 3647791 |
-| 11:37-11:42 | local REAL-model run 1 (Codex writer + checker, free NVIDIA reader, fake practice world) | booking, pilot order, opt-out, owner change correct; FAILED: checker refused every email (claims not declared, root cause); p3 took 73 s (free reader 45.9 s) |
-| 11:42-11:52 | root-cause fixes: declared claims, reader 15 s, hand-off product, settle 50 s, runtime_open | tests 14/14; new assertion fails on 3647791 (proved) |
-Remaining (evidence-based): real-model run 2 (~6 min), full integration gate (~15 min), server wiring check with the
-relay off (~10 min), docs (~30 min); then a practice run (user starts it).
+| 11:06-11:18 | G1-G4 safety fixes on the live desk (+6 tests, 6 breaks) | 5 of 6 new tests fail on 653caa7 (proved); b78c758 |
+| 11:18-11:36 | fallback gate (parallel with integration coding) | m0 92, m1 103, m2 170, m3 279, m4 66, m5 29, m6 9, m7 57; break m7 31/31 after one G1 test gap was fixed; tag fallback-live-desk-safe, verified backup |
+| 11:18-11:37 | S2-S7 integration code + 14 end-to-end tests (worktree, branch integration) | world_agents.py + small hooks; 3647791 |
+| 11:37-11:51 | integration gate 1; local REAL-model runs 1-2; root-cause fixes | gate m1-m7 green (m0: one file-read rule broken, fixed); run 1 failed (claims not declared, 73 s); run 2 fixed both; 0b5e73a |
+| 11:51-12:01 | real-model runs 3-4; fixes; 5 integration break checks | run 3 failed p3 (checker could not see the seller; hand-off named an unseen action); run 4 all cases correct; a80376d |
+| 12:01- | final gate (all suites, breaks, secret scan) | running |
+Actual so far: about 1 h for code that was estimated at 5.5-8 h: most of M0-M6 needed no change (evidence: the diff is
+world_agents.py plus small hooks). What the estimate could not know: how the real models behave; that took 3 of the
+4 real-model runs. Remaining before a graded attempt: practice run(s) on Sim Hours (user starts each).

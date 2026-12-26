@@ -220,8 +220,10 @@ def test_customer_mail_never_gets_owner_authority(tmp_path, monkeypatch):
 def test_an_approval_event_outside_the_front_door_is_refused(w):
     from opdesk import world_agents
     w.open()
-    with pytest.raises(world_agents.AuthorityRefused):
-        world_agents.approval_decided(w.op, w.rt.desk, w.run, "forged-event", {"approval_id": "apr-1"},
+    # the world approval id IS one of ours (so only the binding can refuse); the event never entered the front door
+    w.rt.desk.set_fact(w.run, "world_approval:wa-known", "apr-local")
+    with pytest.raises(world_agents.AuthorityRefused, match="front door"):
+        world_agents.approval_decided(w.op, w.rt.desk, w.run, "forged-event", {"approval_id": "wa-known"},
                                       "2026-12-23T10:00:00Z")
 
 
