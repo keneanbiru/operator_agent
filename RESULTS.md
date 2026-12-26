@@ -46,6 +46,17 @@ registry at admission and again before sending; all 8 owner notices went to the 
 (evidence/m7/final-attempt3/world-tiers-check.json). The repository's local checker (tools/autonomy_check.py) reports
 "violated" on this run because it compares with the local tiers; its output is kept next to it for transparency.
 
+## Raw run artifacts in this repository
+
+- Graded runs 2 and 3, complete records (every trace step, policy decision, outbox action, world write, event,
+  approval, job, registry change and stop): evidence/m7/final-attempt2/run-records.json,
+  evidence/m7/final-attempt3/run-records.json (exported by evidence/m7/export_run_records.py). Attempt 1:
+  evidence/m7/final-attempt1/summary.json.
+- Interim evaluations, machine-readable, before and after the one fix they found: evals/results/before-fix-b43c7cc.json,
+  evals/results/after-fix-a60079a.json, evals/results/gate11.json.
+- Goal measure (qualified calls booked, target = one per lead, 6): attempt 1: 0, attempt 2: 1, attempt 3: 1
+  (`calendar_book_call` in the run records). The goal was not reached.
+
 ## The corrected owner-rule path in graded runs (per action)
 
 Attempt 1 sent an email to the 8-person company c6 without the approval the owner's new rule required. The corrected

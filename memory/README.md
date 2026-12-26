@@ -21,6 +21,9 @@ one; forgetting is an owner-only action (src/opdesk/forget.py). Opt-outs persist
 
 ## attempt2-restart.json: the real restart (20:23 EAT, mid-run)
 
+The full record of that run, including the restart and the three refused jobs (`jobs`, `trace_steps`), is
+evidence/m7/final-attempt2/run-records.json.
+
 The worker was stopped and started again on the same data folder to apply a fix the platform's support asked for.
 
 What held:
