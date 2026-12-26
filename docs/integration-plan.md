@@ -130,7 +130,9 @@ Approval received about 11:05. Estimate given before approval: code 5.5-8 h, wit
 | 13:40-13:54 | gate on b666d5c | m0 92, m1 103, m2 170, m3 279, m4 66, m5 29, m6 9, m7 95 (a44d3ad) |
 | 13:54-14:01 | live learning (I-73) + real-model run 5 (Codex + NVIDIA, fake world) | lesson test fails on a44d3ad (proved); run 5 all cases as designed, every model call metered; b626ba3, 0d051c2 |
 | 14:05-14:28 | qualification verified against decision 5 (I-71: the four criteria are our local design, not owner criteria); option B inquiry agent (I-70); targeted caution (I-72); probe found 2 defects (registry ids sent to the world; endless clarification) and fixed both | 8 new tests fail on 0d051c2 (proved); m7 106/106; a336bfb |
-| 14:28- | gate on a336bfb (running); single vs multi comparison tool (tools/compare_agents.py, in-process single variant, no production change) | m0 failed once: OFFER.md registry hash stale after the schema change (regenerated) |
+| 14:28-14:54 | gate on a336bfb; single vs multi comparison (28 days) | m1-m7 green (m7 106), break 46/48 then 2 test gaps closed; m0 OFFER.md hash regenerated; comparison: identical result, context -5%, scopes 3.53 vs 8 (a4d32b9, eda46dd) |
+| 14:54-15:13 | real-model run 6 FAILED (owner answer held all sending); root cause fixed; user safety correction (contradictions stay held); run 8 correct | 57e1c82 |
+| 15:13-15:47 | gate on 57e1c82 (m0 92 ... m7 114), break 48/50 -> 2 root causes fixed (test measured the wrong path; dead branch); m7 114, break 49/49, secret scan 0; server restarted on a6b644a, agents mode verified | a6b644a |
 Actual so far: about 1 h for code that was estimated at 5.5-8 h: most of M0-M6 needed no change (evidence: the diff is
 world_agents.py plus small hooks). What the estimate could not know: how the real models behave; that took 3 of the
 4 real-model runs. Remaining before a graded attempt: practice run(s) on Sim Hours (user starts each).
