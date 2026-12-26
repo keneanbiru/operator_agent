@@ -462,6 +462,19 @@ BREAKS_M7 = [
      '            elif blockers:\n', '            elif False:\n', "live_desk"),
     ("live: injection mail answered normally", "src/opdesk/live.py",
      '    elif "instruction" in names:\n        out["intent"] = "instruction"\n', "", "live_desk"),
+    ("G1: outgoing writes not scanned for secrets", "src/opdesk/live.py",
+     '        if redact.leaks(args):\n', '        if False:\n', "g1"),
+    ("G1: Codex inherits this process's keys", "src/opdesk/checker.py",
+     'env=codex_env(self.home), cwd="/tmp")', 'env={**os.environ, "CODEX_HOME": self.home}, cwd="/tmp")', "g1"),
+    ("G1: Codex env copies every variable", "src/opdesk/checker.py",
+     '    env = {k: os.environ[k] for k in keep if k in os.environ}\n', '    env = dict(os.environ)\n', "g1"),
+    ("G2: a failed independent check still sends the model text", "src/opdesk/live.py",
+     '            if v is None or v["verdict"] != "pass":\n', '            if False:\n', "g2"),
+    ("G3: percentages not gated", "src/opdesk/live.py",
+     '                if float(m[1]) not in pcts:\n', '                if False:\n', "g3"),
+    ("G4: the model alone may trigger a pilot order", "src/opdesk/live.py",
+     '        if m["pilot"] and price is not None and not m.get("fixed_pilot", m["pilot"]):\n',
+     '        if False:\n', "g4"),
 ]
 BREAKS = {"m1": BREAKS_M1, "m2": BREAKS_M2, "m3": BREAKS_M3, "m4": BREAKS_M4, "m5": BREAKS_M5, "m7": BREAKS_M7}
 

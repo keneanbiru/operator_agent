@@ -36,6 +36,59 @@ def has_secret_text(s) -> bool:
     return bool(SECRET_TEXT.search(s or ""))
 
 
+# G1 (26 Dec): values of the secrets this process holds, so an outgoing text that carries one is refused even when the
+# secret has no known shape. Built once from the environment and the Codex login file; never logged or stored.
+_KNOWN = None
+_WINDOW = 16
+
+
+def _secret_values():
+    import json
+    import os
+    vals = {v for k, v in os.environ.items() if SECRET_KEY.search(k) and isinstance(v, str) and len(v) >= _WINDOW}
+    home = os.environ.get("OPDESK_CODEX_HOME")
+    if home:
+        try:
+            from . import paths          # the runtime's only file reader (fixture area refused)
+            with paths.runtime_open(os.path.join(home, "auth.json"), encoding="utf-8") as f:
+                stack = [json.load(f)]
+        except (OSError, ValueError, PermissionError):
+            stack = []
+        while stack:
+            x = stack.pop()
+            if isinstance(x, dict):
+                stack.extend(x.values())
+            elif isinstance(x, list):
+                stack.extend(x)
+            elif isinstance(x, str) and len(x) >= 24:
+                vals.add(x)
+    return {v[i:i + _WINDOW] for v in vals for i in range(len(v) - _WINDOW + 1)}
+
+
+def leaks(x, depth=0) -> bool:
+    """True when any string in x looks like a credential or holds 16+ characters of a secret this process knows."""
+    global _KNOWN
+    if _KNOWN is None:
+        _KNOWN = _secret_values()
+    if depth > 30:
+        return True
+    if isinstance(x, dict):
+        return any(leaks(k, depth + 1) or leaks(v, depth + 1) for k, v in x.items())
+    if isinstance(x, (list, tuple)):
+        return any(leaks(v, depth + 1) for v in x)
+    if not isinstance(x, str):
+        return False
+    if has_secret_text(x):
+        return True
+    return any(x[i:i + _WINDOW] in _KNOWN for i in range(len(x) - _WINDOW + 1)) if _KNOWN else False
+
+
+def reset_known():
+    """Tests only: rebuild the known-secret set from the current environment."""
+    global _KNOWN
+    _KNOWN = None
+
+
 def print_exc():
     """traceback.print_exc() with the text redacted first (third review H10): exception messages can carry
     credential-shaped text from a request."""

@@ -190,6 +190,14 @@ def is_free_route(client):
     return isinstance(client, (FreeRoute, FreeRoutes))
 
 
+def codex_env(home):
+    """G1 (26 Dec): Codex gets only what it needs to run, never this process's keys (relay, NVIDIA, ...)."""
+    keep = ("PATH", "LANG", "LC_ALL", "TZ", "TMPDIR", "SSL_CERT_FILE", "SSL_CERT_DIR")
+    env = {k: os.environ[k] for k in keep if k in os.environ}
+    env.update(HOME=os.environ.get("HOME", "/tmp"), CODEX_HOME=home)
+    return env
+
+
 class CodexCLI:
     """The existing Codex subscription (cost class 'subscription': no dollar figure). Text in, text out (OI-20)."""
 
@@ -202,7 +210,7 @@ class CodexCLI:
         try:
             r = subprocess.run([self.bin, "exec", "--skip-git-repo-check", "-s", "read-only", "-"], input=prompt,
                                capture_output=True, text=True, timeout=self.timeout_s,
-                               env={**os.environ, "CODEX_HOME": self.home}, cwd="/tmp")
+                               env=codex_env(self.home), cwd="/tmp")
         except (OSError, subprocess.TimeoutExpired) as e:
             raise ClientError(f"codex: {type(e).__name__}") from None
         if r.returncode != 0:

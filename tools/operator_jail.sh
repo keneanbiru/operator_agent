@@ -10,6 +10,14 @@ DATA="${OPDESK_DATA_DIR:-$REPO/data}"
 mkdir -p "$DATA"
 ARGS=(--die-with-parent --ro-bind / / --dev /dev --proc /proc --tmpfs /tmp --bind "$REPO" "$REPO" --bind "$DATA" "$DATA")
 [ -e "$FIX" ] && ARGS+=(--tmpfs "$FIX")
+# G1 (26 Dec): key files are read by tools/run_live.sh BEFORE the jail and passed as environment; inside, the folders
+# and files that hold keys or logins are hidden, so neither the server nor a model tool it starts can read them.
+for d in "$HOME/.config/copperline" "$HOME/.ssh" "$HOME/.config/gh" "$HOME/.codex" "$HOME/.gnupg"; do
+  [ -d "$d" ] && ARGS+=(--tmpfs "$d")
+done
+for f in "$HOME/.git-credentials" "$HOME/.netrc"; do
+  [ -f "$f" ] && ARGS+=(--ro-bind /dev/null "$f")
+done
 # desk mode only (tools/run_live.sh): Codex must write its own session files in its login folder; that one folder is
 # made writable, nothing else. The login file never enters the repository or the data folder.
 if [ -n "${OPDESK_JAIL_CODEX_HOME:-}" ] && [ -d "$OPDESK_JAIL_CODEX_HOME" ]; then

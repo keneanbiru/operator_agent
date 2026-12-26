@@ -308,6 +308,8 @@ class LiveDesk:
         cat = self.fact(run, "catalogue") or {}
         products = (self.fact(run, "brief") or {}).get("products") or {}
         allowed = ({self.price_in_force(run, p) for p in products} | set(self.fact(run, "approved_prices", []))) - {None}
+        if redact.leaks(args):
+            raise GateRefused("credential-like text or a known secret in an outgoing write (R16)")
         if tool == "world_channel_send":
             person = self.channel_person(run, args.get("channel_id"))
             if person is None:
@@ -320,6 +322,11 @@ class LiveDesk:
             for m in re.finditer(r"\$\s?([\d,]+(?:\.\d\d)?)", text):
                 if round(float(m[1].replace(",", "")) * 100) not in allowed:
                     raise GateRefused(f"price {m[0]} is not a price in force (R1)")
+            # G3: a percentage is a price term too; only a discount the owner approved in writing may be written
+            pcts = set(self.fact(run, "approved_discounts", []))
+            for m in re.finditer(r"(\d{1,3}(?:\.\d+)?)\s*(?:%|per\s?cent)", text, re.I):
+                if float(m[1]) not in pcts:
+                    raise GateRefused(f"percentage {m[0]} is not an approved discount (R1)")
             for sentence in re.split(r"(?<=[.!?])\s+", text):
                 if capabilities_named(sentence, cat.get("forbidden", [])) and not sentence.startswith("We do not offer"):
                     raise GateRefused(f"forbidden capability named outside a 'We do not offer' sentence (R2)")
@@ -521,6 +528,14 @@ class LiveDesk:
         for n, cents in enumerate(self.fact(run, "approved_prices", [])):
             prices[f"approved discounted pilot price {n + 1}"] = dollars(cents)
         d = self.think(run, "write_email", purpose, facts, cat.get("evidence", {}), cat.get("forbidden", []), prices)
+        if d is not None:
+            # G2 (R13): a separate model call checks the draft against the facts, evidence and rules before it may go
+            v = self.think(run, "check_email", d["subject"], d["text"], purpose, facts, cat.get("evidence", {}),
+                           cat.get("forbidden", []), prices)
+            if v is None or v["verdict"] != "pass":
+                self._trace(run, "checker", "model_text_failed_check", f"{key}: "
+                            f"{'no verdict' if v is None else '; '.join(v['reasons'])[:300]}; fixed text used")
+                d = None
         draft = ({"subject": d["subject"], "text": d["text"], "refs": d["evidence_refs"], "by": "model"} if d else
                  {"subject": fb_subject, "text": fb_text, "refs": list(fb_refs), "by": "fixed"})
         draft["fallback"] = {"subject": fb_subject, "text": fb_text, "refs": list(fb_refs)}
@@ -685,7 +700,7 @@ class LiveDesk:
             return self.ready(run, eid, person, lead_id, pid, price, m, subject)
         if m["intent"] == "interest":
             self.reply(run, person, eid, subject, "thank the prospect for their interest and invite them to a short "
-                       "discovery call; ask for a time that suits them", {"quote_from_their_email": m.get("quote")},
+                       "discovery call; ask for a time that suits them", {"intent": "interest"},
                        "Thank you for your interest. Would a short discovery call be useful? Reply with a time that "
                        "suits you and I will book it.")
             return "interest"
@@ -701,7 +716,7 @@ class LiveDesk:
             return {**rules, "by": "fixed rules"}
         m = {"intent": d["intent"], "caps": d["capabilities_asked"], "call": d["wants_call"], "pilot": d["wants_pilot"],
              "discount_pct": d["discount_pct"], "product_id": d["product_id"], "start_week": d["start_week"],
-             "quote": d["quote"][:300], "by": "model"}
+             "quote": d["quote"][:300], "by": "model", "fixed_pilot": rules["pilot"]}
         if m["intent"] == "other":
             m["intent"] = "unclear"
         for safe in ("opt_out", "instruction"):
@@ -756,7 +771,15 @@ class LiveDesk:
             self.stage(run, lead_id, "call_booked", f"Discovery call booked at {slots[0]} at the prospect's request.",
                        _key(run, "stage", lead_id, "call_booked"), [eid])
         pilot_line = ""
-        if m["pilot"] and price is not None:
+        if m["pilot"] and price is not None and not m.get("fixed_pilot", m["pilot"]):
+            # G4: an order is the costliest write; the model's reading alone (which crafted text could steer) never
+            # triggers it: the fixed rules must also find an explicit request to order/start a pilot. The owner decides.
+            why = "the fixed rules did not find an explicit request to order/start a pilot"
+            self._trace(run, "deal", "pilot_not_corroborated", f"{lead_id}: {why}; no order", [eid])
+            self.stage(run, lead_id, "handed_to_owner", f"A pilot request from {person} could not be confirmed ({why}); "
+                       "no order was placed and the owner should reply.", _key(run, "stage", lead_id, "handoff", eid), [eid])
+            pilot_line = " Our owner will confirm the pilot with you directly."
+        elif m["pilot"] and price is not None:
             order_id = f"ord-{lead_id}-{pid}"
             week = m["start_week"] or "week-1"
             self.set_fact(run, f"order:{order_id}", {"lead_id": lead_id, "product_id": pid, "price_cents": price,
@@ -850,6 +873,7 @@ class LiveDesk:
                        _key(run, "quote", lead_id, pid, net), [eid])
             # a discounted price backed by the world's approval id may be written (gates R1), nothing else
             self.set_fact(run, "approved_prices", sorted(set(self.fact(run, "approved_prices", [])) | {net}))
+            self.set_fact(run, "approved_discounts", sorted(set(self.fact(run, "approved_discounts", [])) | {float(pct)}))
             self.reply(run, person, eid, subject, "tell the prospect their discount was approved and give the new "
                        "pilot price", {"discount_pct": pct, "approved_pilot_price": dollars(net)},
                        f"Thank you. Our owner approved {pct}% off: the pilot is {dollars(net)}.")

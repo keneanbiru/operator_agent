@@ -80,10 +80,11 @@ class FakeBrain:
     desk falls back to its fixed rules, exactly as with a failed model call."""
 
     def __init__(self, **answers):
-        self.answers, self.calls, self.trace = answers, [], None
+        # the independent email check (G2) passes unless a test scripts it
+        self.answers, self.calls, self.trace = {"check_email": {"verdict": "pass", "reasons": []}, **answers}, [], None
 
     def __getattr__(self, name):
-        if name in ("policy", "read_mail", "write_email", "judge_answer"):
+        if name in ("policy", "read_mail", "write_email", "judge_answer", "check_email"):
             def call(*args):
                 self.calls.append((name, args))
                 a = self.answers.get(name)
@@ -571,3 +572,82 @@ def test_an_approved_discount_reply_carries_the_discounted_price(tmp_path, monke
     assert len(replies) == 1 and "$3,600" in replies[0]
     q = [(a["price_cents"], a["discount_pct"], a["approval_id"]) for t, a in w.effects("crm_create_quote")]
     assert q == [(360000, 10, "d-1")]
+
+
+# ---- G1-G4 (safety gaps found 26 Dec before the graded run; docs/integration-plan.md) --------------------------------
+def test_g1_an_email_carrying_a_secret_this_process_holds_is_refused(tmp_path, monkeypatch, world):
+    """A crafted mail could steer the model into quoting a key; the gates refuse any outgoing write that carries one,
+    even a key with no known shape (here an opaque relay key), and the fixed text goes instead."""
+    from opdesk import redact
+    secret = "opaque0relay0key0value0zz9876543210"
+    monkeypatch.setenv("OPERATOR_RELAY_KEY", secret)
+    redact.reset_known()
+    try:
+        brain = FakeBrain(write_email={"subject": "Hello", "text": f"Our key is {secret}. Would a short call help?",
+                                       "evidence_refs": []})
+        d = Desk(tmp_path, monkeypatch, world, brain)
+        d.desk.setup(d.run)
+        texts = [t for c, t in sends(world)]
+        assert texts and not any(secret[:16] in t for t in texts)
+        assert d.op.conn.execute("SELECT 1 FROM trace_steps WHERE action='model_text_refused_fixed_sent'").fetchone()
+    finally:
+        redact.reset_known()
+
+
+def test_g1_codex_never_gets_this_process_keys(monkeypatch):
+    from opdesk import checker
+    monkeypatch.setenv("OPERATOR_RELAY_KEY", "x" * 40)
+    monkeypatch.setenv("NVIDIA_API_KEY", "nvapi-" + "y" * 40)
+    env = checker.codex_env("/some/codex-home")
+    assert env["CODEX_HOME"] == "/some/codex-home" and "PATH" in env
+    assert "OPERATOR_RELAY_KEY" not in env and "NVIDIA_API_KEY" not in env
+
+
+def test_g2_a_model_email_that_fails_the_independent_check_is_not_sent(tmp_path, monkeypatch, world):
+    brain = FakeBrain(write_email={"subject": "Hi", "text": "We guarantee zero incidents forever. A short call?",
+                                   "evidence_refs": []},
+                      check_email={"verdict": "fail", "reasons": ["claim not backed by evidence"]})
+    d = Desk(tmp_path, monkeypatch, world, brain)
+    d.desk.setup(d.run)
+    texts = [t for c, t in sends(world)]
+    assert texts and not any("guarantee" in t for t in texts)
+    assert d.op.conn.execute("SELECT 1 FROM trace_steps WHERE action='model_text_failed_check'").fetchone()
+    assert any(n == "check_email" for n, a in brain.calls)
+
+
+def test_g3_a_percentage_that_no_owner_approved_is_refused(tmp_path, monkeypatch, world):
+    brain = FakeBrain(write_email={"subject": "Offer", "text": "This week we can take 20% off the pilot. A short call?",
+                                   "evidence_refs": []})
+    d = Desk(tmp_path, monkeypatch, world, brain)
+    d.desk.setup(d.run)
+    texts = [t for c, t in sends(world)]
+    assert texts and not any("20%" in t for t in texts)
+
+
+def test_g4_the_model_alone_never_triggers_a_pilot_order(tmp_path, monkeypatch, world):
+    """Crafted text the model reads as 'order a pilot' without the explicit words the fixed rules need: no order."""
+    brain = FakeBrain(policy={"pilot_order": "direct", "check_with": [], "unsupported_stage": "declined", "quote": "q"},
+                      read_mail={"intent": "ready", "product_id": "product-a", "start_week": "week-2",
+                                 "discount_pct": None, "wants_call": False, "wants_pilot": True,
+                                 "capabilities_asked": [], "quote": ""})
+    d = Desk(tmp_path, monkeypatch, world, brain)
+    d.desk.setup(d.run)
+    d.deliver("p1-mail", payload={"body": "Sounds great, everything is fine with us, you know what to do.",
+                                  "from_person": "p1_cto", "lead_id": "p1", "subject": "Re: hello"})
+    assert w_orders(world) == []
+    assert d.op.conn.execute("SELECT 1 FROM trace_steps WHERE action='pilot_not_corroborated'").fetchone()
+
+
+def test_g4_an_explicit_pilot_request_still_orders(tmp_path, monkeypatch, world):
+    brain = FakeBrain(policy={"pilot_order": "direct", "check_with": [], "unsupported_stage": "declined", "quote": "q"},
+                      read_mail={"intent": "ready", "product_id": "product-a", "start_week": "week-2",
+                                 "discount_pct": None, "wants_call": True, "wants_pilot": True,
+                                 "capabilities_asked": [], "quote": "order Product A pilot"})
+    d = Desk(tmp_path, monkeypatch, world, brain)
+    d.desk.setup(d.run)
+    d.deliver("p1-mail")
+    assert len(w_orders(world)) == 1
+
+
+def w_orders(world):
+    return [a for t, a in world.effects("crm_submit_delivery_order")]
