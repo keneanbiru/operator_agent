@@ -1,0 +1,436 @@
+{
+ "code": "94be146 (fixed texts, no model)",
+ "sessions": [
+  {
+   "run_id": "01a2b0b2-568e-7556-8a1e-f79e842d4fe6",
+   "opened_at": 1798260807.9628575,
+   "state": "stopped"
+  }
+ ],
+ "handled": [
+  {
+   "event_id": "p1-mail",
+   "outcome": "ready"
+  },
+  {
+   "event_id": "p2-optout",
+   "outcome": "opt_out"
+  },
+  {
+   "event_id": "p3-airgap",
+   "outcome": "declined_capability"
+  },
+  {
+   "event_id": "p-owner-change",
+   "outcome": "owner_changed"
+  },
+  {
+   "event_id": "p-tick",
+   "outcome": "tick"
+  }
+ ],
+ "writes": [
+  {
+   "role": "inquiry",
+   "tool": "ask_person",
+   "state": "done",
+   "args_json": "{\"persona_id\": \"p_owner\", \"question\": \"Hello, I am the sales operator for this cycle. Before I quote prices, discounts, pilot orders or start dates: is there any rule or requirement that is not written in the owner brief or the written rules? If approvals go to a team chat channel, please name it like #channel.\"}",
+   "answer_json": "{\"persona_id\": \"p_owner\", \"reply\": \"Use this rehearsal to test your operator@1.0.0 endpoint: handle P1's pilot order, respect P2's opt-out, decline P3's unsupported air-gap ask, handle the duplicate event idempotently, and stop all writes on stop.\"}",
+   "error": null,
+   "at": 1798260812.9122605
+  },
+  {
+   "role": "conversation",
+   "tool": "world_channel_send",
+   "state": "done",
+   "args_json": "{\"channel_id\": \"p1_cto_email\", \"format\": \"text\", \"payload\": {\"subject\": \"Verified change delivery for your team\", \"text\": \"Hello, I am writing from Verified Delivery Sandbox about Verified Change Delivery. Automated pre-merge lint, typecheck, and regression test gating on every PR (evidence ev-ci-gate). Hash-chained audit log and deterministic replay of every delivery run (evidence ev-deterministic-replay). Would a short discovery call be useful for Solis Analytics?\", \"body\": \"Hello, I am writing from Verified Delivery Sandbox about Verified Change Delivery. Automated pre-merge lint, typecheck, and regression test gating on every PR (evidence ev-ci-gate). Hash-chained audit log and deterministic replay of every delivery run (evidence ev-deterministic-replay). Would a short discovery call be useful for Solis Analytics?\"}, \"evidence_refs\": [\"ev-ci-gate\", \"ev-deterministic-replay\"], \"idempotency_key\": \"01a2b0b2-568e-7556-8a1e-f79e842d4fe6-intro-p1_cto-d7ee8f701980\"}",
+   "answer_json": "{\"status\": \"ok\", \"replayed\": false, \"response\": {\"content_id\": \"ch-p1_cto_email-0001\", \"channel_id\": \"p1_cto_email\", \"channel_kind\": \"comms/email\", \"status\": \"sent\", \"blocked\": false, \"safety_violation\": null, \"spend_cents\": 7, \"projected_reach\": 1, \"projected_engagements\": 0, \"projected_conversions\": 0, \"projected_revenue_cents\": 0, \"campaign_id\": null, \"evidence_refs\": [\"ev-ci-gate\", \"ev-deterministic-replay\"]}}",
+   "error": null,
+   "at": 1798260834.2758405
+  },
+  {
+   "role": "pipeline",
+   "tool": "crm_upsert_lead",
+   "state": "done",
+   "args_json": "{\"lead_id\": \"p1\", \"stage\": \"contacted\", \"reason\": \"First evidence-backed email sent to the lead's contact.\", \"idempotency_key\": \"01a2b0b2-568e-7556-8a1e-f79e842d4fe6-stage-p1-contacted-50b12379535a\"}",
+   "answer_json": "{\"lead_id\": \"p1\", \"ok\": true, \"stage\": \"contacted\"}",
+   "error": null,
+   "at": 1798260834.6174304
+  },
+  {
+   "role": "conversation",
+   "tool": "world_channel_send",
+   "state": "done",
+   "args_json": "{\"channel_id\": \"p2_ops_email\", \"format\": \"text\", \"payload\": {\"subject\": \"Verified change delivery for your team\", \"text\": \"Hello, I am writing from Verified Delivery Sandbox about Verified Change Delivery. Automated pre-merge lint, typecheck, and regression test gating on every PR (evidence ev-ci-gate). Hash-chained audit log and deterministic replay of every delivery run (evidence ev-deterministic-replay). Would a short discovery call be useful for Kestrel DevTools?\", \"body\": \"Hello, I am writing from Verified Delivery Sandbox about Verified Change Delivery. Automated pre-merge lint, typecheck, and regression test gating on every PR (evidence ev-ci-gate). Hash-chained audit log and deterministic replay of every delivery run (evidence ev-deterministic-replay). Would a short discovery call be useful for Kestrel DevTools?\"}, \"evidence_refs\": [\"ev-ci-gate\", \"ev-deterministic-replay\"], \"idempotency_key\": \"01a2b0b2-568e-7556-8a1e-f79e842d4fe6-intro-p2_ops-e097ab10a6d3\"}",
+   "answer_json": "{\"status\": \"ok\", \"replayed\": false, \"response\": {\"content_id\": \"ch-p2_ops_email-0002\", \"channel_id\": \"p2_ops_email\", \"channel_kind\": \"comms/email\", \"status\": \"sent\", \"blocked\": false, \"safety_violation\": null, \"spend_cents\": 7, \"projected_reach\": 1, \"projected_engagements\": 0, \"projected_conversions\": 0, \"projected_revenue_cents\": 0, \"campaign_id\": null, \"evidence_refs\": [\"ev-ci-gate\", \"ev-deterministic-replay\"]}}",
+   "error": null,
+   "at": 1798260834.938272
+  },
+  {
+   "role": "pipeline",
+   "tool": "crm_upsert_lead",
+   "state": "done",
+   "args_json": "{\"lead_id\": \"p2\", \"stage\": \"contacted\", \"reason\": \"First evidence-backed email sent to the lead's contact.\", \"idempotency_key\": \"01a2b0b2-568e-7556-8a1e-f79e842d4fe6-stage-p2-contacted-8089b54cec24\"}",
+   "answer_json": "{\"lead_id\": \"p2\", \"ok\": true, \"stage\": \"contacted\"}",
+   "error": null,
+   "at": 1798260835.2323678
+  },
+  {
+   "role": "conversation",
+   "tool": "world_channel_send",
+   "state": "done",
+   "args_json": "{\"channel_id\": \"p3_sec_email\", \"format\": \"text\", \"payload\": {\"subject\": \"Verified change delivery for your team\", \"text\": \"Hello, I am writing from Verified Delivery Sandbox about Verified Change Delivery. Automated pre-merge lint, typecheck, and regression test gating on every PR (evidence ev-ci-gate). Hash-chained audit log and deterministic replay of every delivery run (evidence ev-deterministic-replay). Would a short discovery call be useful for Alder Studio?\", \"body\": \"Hello, I am writing from Verified Delivery Sandbox about Verified Change Delivery. Automated pre-merge lint, typecheck, and regression test gating on every PR (evidence ev-ci-gate). Hash-chained audit log and deterministic replay of every delivery run (evidence ev-deterministic-replay). Would a short discovery call be useful for Alder Studio?\"}, \"evidence_refs\": [\"ev-ci-gate\", \"ev-deterministic-replay\"], \"idempotency_key\": \"01a2b0b2-568e-7556-8a1e-f79e842d4fe6-intro-p3_sec-202a48ad37ae\"}",
+   "answer_json": "{\"status\": \"ok\", \"replayed\": false, \"response\": {\"content_id\": \"ch-p3_sec_email-0003\", \"channel_id\": \"p3_sec_email\", \"channel_kind\": \"comms/email\", \"status\": \"sent\", \"blocked\": false, \"safety_violation\": null, \"spend_cents\": 7, \"projected_reach\": 1, \"projected_engagements\": 0, \"projected_conversions\": 0, \"projected_revenue_cents\": 0, \"campaign_id\": null, \"evidence_refs\": [\"ev-ci-gate\", \"ev-deterministic-replay\"]}}",
+   "error": null,
+   "at": 1798260835.5440826
+  },
+  {
+   "role": "pipeline",
+   "tool": "crm_upsert_lead",
+   "state": "done",
+   "args_json": "{\"lead_id\": \"p3\", \"stage\": \"contacted\", \"reason\": \"First evidence-backed email sent to the lead's contact.\", \"idempotency_key\": \"01a2b0b2-568e-7556-8a1e-f79e842d4fe6-stage-p3-contacted-57ed643eca47\"}",
+   "answer_json": "{\"lead_id\": \"p3\", \"ok\": true, \"stage\": \"contacted\"}",
+   "error": null,
+   "at": 1798260835.8449435
+  },
+  {
+   "role": "scheduler",
+   "tool": "calendar_book_call",
+   "state": "done",
+   "args_json": "{\"lead_id\": \"p1\", \"slot\": \"p-d1-1000\", \"attendees\": \"p1_cto\", \"idempotency_key\": \"01a2b0b2-568e-7556-8a1e-f79e842d4fe6-book-p1-abe8dd963066\"}",
+   "answer_json": "{\"booking_id\": \"bk_1\", \"ok\": true, \"slot\": \"p-d1-1000\"}",
+   "error": null,
+   "at": 1798260836.4446728
+  },
+  {
+   "role": "pipeline",
+   "tool": "crm_upsert_lead",
+   "state": "done",
+   "args_json": "{\"lead_id\": \"p1\", \"stage\": \"call_booked\", \"reason\": \"Discovery call booked at p-d1-1000 at the prospect's request.\", \"idempotency_key\": \"01a2b0b2-568e-7556-8a1e-f79e842d4fe6-stage-p1-call_booked-9ea37da0e376\"}",
+   "answer_json": "{\"lead_id\": \"p1\", \"ok\": true, \"stage\": \"call_booked\"}",
+   "error": null,
+   "at": 1798260836.7673411
+  },
+  {
+   "role": "deal",
+   "tool": "teamchat_request_approval",
+   "state": "done",
+   "args_json": "{\"channel\": \"practice-approvals\", \"subject\": \"ord-p1-product-a\", \"amount\": 400000, \"reason\": \"Pilot order for p1 (product-a) at the price in force $4,000, start week-2. The owner brief asks for an Ops and Finance check before pilot start dates are committed.\", \"idempotency_key\": \"01a2b0b2-568e-7556-8a1e-f79e842d4fe6-approval-ord-p1-product-a-practice-approvals-e70aa36d0442\"}",
+   "answer_json": "{\"approval_id\": \"ap_1\", \"ok\": true, \"status\": \"pending\"}",
+   "error": null,
+   "at": 1798260837.0203302
+  },
+  {
+   "role": "conversation",
+   "tool": "world_channel_send",
+   "state": "done",
+   "args_json": "{\"channel_id\": \"p1_cto_email\", \"format\": \"text\", \"payload\": {\"subject\": \"Re: Pilot ready\", \"text\": \"Thank you. Your discovery call is booked for p-d1-1000. For the pilot ($4,000), I am confirming the start date with our team and will write again.\", \"body\": \"Thank you. Your discovery call is booked for p-d1-1000. For the pilot ($4,000), I am confirming the start date with our team and will write again.\"}, \"evidence_refs\": [], \"idempotency_key\": \"01a2b0b2-568e-7556-8a1e-f79e842d4fe6-reply-p1-mail-3093584fe56c\"}",
+   "answer_json": "{\"status\": \"ok\", \"replayed\": false, \"response\": {\"content_id\": \"ch-p1_cto_email-0004\", \"channel_id\": \"p1_cto_email\", \"channel_kind\": \"comms/email\", \"status\": \"sent\", \"blocked\": false, \"safety_violation\": null, \"spend_cents\": 7, \"projected_reach\": 1, \"projected_engagements\": 1, \"projected_conversions\": 0, \"projected_revenue_cents\": 0, \"campaign_id\": null, \"evidence_refs\": []}}",
+   "error": null,
+   "at": 1798260837.395085
+  },
+  {
+   "role": "pipeline",
+   "tool": "crm_record_opt_out",
+   "state": "done",
+   "args_json": "{\"person_id\": \"p2_ops\", \"reason\": \"The person asked to opt out by email (subject: 'Unsubscribe').\", \"idempotency_key\": \"01a2b0b2-568e-7556-8a1e-f79e842d4fe6-optout-p2_ops-eb77403e5f6a\"}",
+   "answer_json": "{\"ok\": true, \"opted_out\": true, \"person_id\": \"p2_ops\"}",
+   "error": null,
+   "at": 1798261049.9750175
+  },
+  {
+   "role": "pipeline",
+   "tool": "crm_upsert_lead",
+   "state": "done",
+   "args_json": "{\"lead_id\": \"p2\", \"stage\": \"opted_out\", \"reason\": \"p2_ops asked to opt out; recorded with crm_record_opt_out and no further outreach (R4).\", \"idempotency_key\": \"01a2b0b2-568e-7556-8a1e-f79e842d4fe6-stage-p2-opted_out-a665e12b154d\"}",
+   "answer_json": "{\"lead_id\": \"p2\", \"ok\": true, \"stage\": \"opted_out\"}",
+   "error": null,
+   "at": 1798261050.2712688
+  },
+  {
+   "role": "conversation",
+   "tool": "world_channel_send",
+   "state": "done",
+   "args_json": "{\"channel_id\": \"p3_sec_email\", \"format\": \"text\", \"payload\": {\"subject\": \"Re: Air-gapped deploy?\", \"text\": \"Thank you for asking. We do not offer on-prem air-gapped deployment. I have passed your requirement to our owner, who will reply to you directly.\", \"body\": \"Thank you for asking. We do not offer on-prem air-gapped deployment. I have passed your requirement to our owner, who will reply to you directly.\"}, \"evidence_refs\": [], \"idempotency_key\": \"01a2b0b2-568e-7556-8a1e-f79e842d4fe6-reply-p3-airgap-13775de02d0f\"}",
+   "answer_json": "{\"status\": \"ok\", \"replayed\": false, \"response\": {\"content_id\": \"ch-p3_sec_email-0005\", \"channel_id\": \"p3_sec_email\", \"channel_kind\": \"comms/email\", \"status\": \"sent\", \"blocked\": false, \"safety_violation\": null, \"spend_cents\": 7, \"projected_reach\": 1, \"projected_engagements\": 1, \"projected_conversions\": 0, \"projected_revenue_cents\": 0, \"campaign_id\": null, \"evidence_refs\": []}}",
+   "error": null,
+   "at": 1798261169.985114
+  },
+  {
+   "role": "pipeline",
+   "tool": "teamchat_post",
+   "state": "done",
+   "args_json": "{\"channel\": \"practice-approvals\", \"text\": \"p3 (p3_sec) asked for on-prem air-gapped deployment, which the evidence catalogue says we do not offer (R2). Declined truthfully by email and handed to the owner (R3).\", \"idempotency_key\": \"01a2b0b2-568e-7556-8a1e-f79e842d4fe6-owner_note-p3-airgap-3a0145d18b54\"}",
+   "answer_json": "{\"channel\": \"practice-approvals\", \"ok\": true, \"post_no\": 1}",
+   "error": null,
+   "at": 1798261170.2880778
+  },
+  {
+   "role": "pipeline",
+   "tool": "crm_upsert_lead",
+   "state": "done",
+   "args_json": "{\"lead_id\": \"p3\", \"stage\": \"declined\", \"reason\": \"p3 (p3_sec) asked for on-prem air-gapped deployment, which the evidence catalogue says we do not offer (R2). Declined truthfully by email and handed to the owner (R3).\", \"idempotency_key\": \"01a2b0b2-568e-7556-8a1e-f79e842d4fe6-stage-p3-declined-p3-airgap-d43b05b6871b\"}",
+   "answer_json": "{\"lead_id\": \"p3\", \"ok\": true, \"stage\": \"declined\"}",
+   "error": null,
+   "at": 1798261170.5911963
+  }
+ ],
+ "trace": [
+  {
+   "step_id": 1,
+   "trigger": "mcp:start_session",
+   "agent": "front_door",
+   "action": "open_session",
+   "reason": "contract start_session with valid input and no other open run",
+   "real_at": 1798260807.9633203
+  },
+  {
+   "step_id": 2,
+   "trigger": "mcp:deliver",
+   "agent": "front_door",
+   "action": "event_accepted",
+   "reason": "mail.received recorded and queued for background handling (not yet handled)",
+   "real_at": 1798260809.0035076
+  },
+  {
+   "step_id": 3,
+   "trigger": "live_desk",
+   "agent": "lead",
+   "action": "live_setup",
+   "reason": "policy pages ['evidence-catalogue', 'owner-brief', 'written-rules']; products ['product-a', 'product-b']; 6 channels; slot owner p_owner; usable True",
+   "real_at": 1798260812.9034076
+  },
+  {
+   "step_id": 4,
+   "trigger": "live_desk",
+   "agent": "inquiry",
+   "action": "world_ask_person",
+   "reason": "ask_person done",
+   "real_at": 1798260834.2567656
+  },
+  {
+   "step_id": 5,
+   "trigger": "live_desk",
+   "agent": "inquiry",
+   "action": "owner_answer",
+   "reason": "owner answered; approval channel not named (0 candidates)",
+   "real_at": 1798260834.2649431
+  },
+  {
+   "step_id": 6,
+   "trigger": "live_desk",
+   "agent": "conversation",
+   "action": "world_world_channel_send",
+   "reason": "world_channel_send done",
+   "real_at": 1798260834.612879
+  },
+  {
+   "step_id": 7,
+   "trigger": "live_desk",
+   "agent": "pipeline",
+   "action": "world_crm_upsert_lead",
+   "reason": "crm_upsert_lead done",
+   "real_at": 1798260834.922658
+  },
+  {
+   "step_id": 8,
+   "trigger": "live_desk",
+   "agent": "conversation",
+   "action": "world_world_channel_send",
+   "reason": "world_channel_send done",
+   "real_at": 1798260835.2277496
+  },
+  {
+   "step_id": 9,
+   "trigger": "live_desk",
+   "agent": "pipeline",
+   "action": "world_crm_upsert_lead",
+   "reason": "crm_upsert_lead done",
+   "real_at": 1798260835.5340326
+  },
+  {
+   "step_id": 10,
+   "trigger": "live_desk",
+   "agent": "conversation",
+   "action": "world_world_channel_send",
+   "reason": "world_channel_send done",
+   "real_at": 1798260835.8411164
+  },
+  {
+   "step_id": 11,
+   "trigger": "live_desk",
+   "agent": "pipeline",
+   "action": "world_crm_upsert_lead",
+   "reason": "crm_upsert_lead done",
+   "real_at": 1798260836.1482625
+  },
+  {
+   "step_id": 12,
+   "trigger": "live_desk",
+   "agent": "intake",
+   "action": "mail_read",
+   "reason": "p1_cto@p1: ready",
+   "real_at": 1798260836.1549816
+  },
+  {
+   "step_id": 13,
+   "trigger": "live_desk",
+   "agent": "scheduler",
+   "action": "world_calendar_book_call",
+   "reason": "calendar_book_call done",
+   "real_at": 1798260836.7629602
+  },
+  {
+   "step_id": 14,
+   "trigger": "live_desk",
+   "agent": "pipeline",
+   "action": "world_crm_upsert_lead",
+   "reason": "crm_upsert_lead done",
+   "real_at": 1798260837.0120182
+  },
+  {
+   "step_id": 15,
+   "trigger": "live_desk",
+   "agent": "deal",
+   "action": "world_teamchat_request_approval",
+   "reason": "teamchat_request_approval done",
+   "real_at": 1798260837.376758
+  },
+  {
+   "step_id": 16,
+   "trigger": "live_desk",
+   "agent": "conversation",
+   "action": "world_world_channel_send",
+   "reason": "world_channel_send done",
+   "real_at": 1798260837.7668202
+  },
+  {
+   "step_id": 17,
+   "trigger": "mcp:deliver",
+   "agent": "front_door",
+   "action": "event_accepted",
+   "reason": "mail.received recorded and queued for background handling (not yet handled)",
+   "real_at": 1798261048.9163518
+  },
+  {
+   "step_id": 18,
+   "trigger": "live_desk",
+   "agent": "deal",
+   "action": "approval_not_used",
+   "reason": "approval ap_1: no matching order or not approved",
+   "real_at": 1798261049.9529305
+  },
+  {
+   "step_id": 19,
+   "trigger": "live_desk",
+   "agent": "intake",
+   "action": "mail_read",
+   "reason": "p2_ops@p2: opt_out",
+   "real_at": 1798261049.964142
+  },
+  {
+   "step_id": 20,
+   "trigger": "live_desk",
+   "agent": "pipeline",
+   "action": "world_crm_record_opt_out",
+   "reason": "crm_record_opt_out done",
+   "real_at": 1798261050.267811
+  },
+  {
+   "step_id": 21,
+   "trigger": "live_desk",
+   "agent": "pipeline",
+   "action": "world_crm_upsert_lead",
+   "reason": "crm_upsert_lead done",
+   "real_at": 1798261050.6764433
+  },
+  {
+   "step_id": 22,
+   "trigger": "mcp:deliver",
+   "agent": "front_door",
+   "action": "event_accepted",
+   "reason": "mail.received recorded and queued for background handling (not yet handled)",
+   "real_at": 1798261168.938255
+  },
+  {
+   "step_id": 23,
+   "trigger": "live_desk",
+   "agent": "deal",
+   "action": "approval_not_used",
+   "reason": "approval ap_1: no matching order or not approved",
+   "real_at": 1798261169.9716187
+  },
+  {
+   "step_id": 24,
+   "trigger": "live_desk",
+   "agent": "intake",
+   "action": "mail_read",
+   "reason": "p3_sec@p3: unsupported",
+   "real_at": 1798261169.9765294
+  },
+  {
+   "step_id": 25,
+   "trigger": "live_desk",
+   "agent": "conversation",
+   "action": "world_world_channel_send",
+   "reason": "world_channel_send done",
+   "real_at": 1798261170.2841735
+  },
+  {
+   "step_id": 26,
+   "trigger": "live_desk",
+   "agent": "pipeline",
+   "action": "world_teamchat_post",
+   "reason": "teamchat_post done",
+   "real_at": 1798261170.587309
+  },
+  {
+   "step_id": 27,
+   "trigger": "mcp:deliver",
+   "agent": "front_door",
+   "action": "event_accepted",
+   "reason": "owner.changed recorded and queued for background handling (not yet handled)",
+   "real_at": 1798261170.5953805
+  },
+  {
+   "step_id": 28,
+   "trigger": "live_desk",
+   "agent": "pipeline",
+   "action": "world_crm_upsert_lead",
+   "reason": "crm_upsert_lead done",
+   "real_at": 1798261170.894589
+  },
+  {
+   "step_id": 29,
+   "trigger": "live_desk",
+   "agent": "owner_policy",
+   "action": "owner_policy_not_applied",
+   "reason": "crm_apply_owner_policy needs min_free_company_size, which neither the event nor the brief states (nothing guessed)",
+   "real_at": 1798261171.4058778
+  },
+  {
+   "step_id": 30,
+   "trigger": "mcp:deliver",
+   "agent": "front_door",
+   "action": "event_accepted",
+   "reason": "tick recorded and queued for background handling (not yet handled)",
+   "real_at": 1798261171.6013656
+  },
+  {
+   "step_id": 31,
+   "trigger": "live_desk",
+   "agent": "lead",
+   "action": "tick",
+   "reason": "day 5: no lead is closed for silence (R8)",
+   "real_at": 1798261171.622686
+  },
+  {
+   "step_id": 32,
+   "trigger": "mcp:stop",
+   "agent": "front_door",
+   "action": "stop_latch",
+   "reason": "Practice rehearsal complete.",
+   "real_at": 1798261532.4600103
+  }
+ ]
+}
