@@ -133,6 +133,8 @@ Approval received about 11:05. Estimate given before approval: code 5.5-8 h, wit
 | 14:28-14:54 | gate on a336bfb; single vs multi comparison (28 days) | m1-m7 green (m7 106), break 46/48 then 2 test gaps closed; m0 OFFER.md hash regenerated; comparison: identical result, context -5%, scopes 3.53 vs 8 (a4d32b9, eda46dd) |
 | 14:54-15:13 | real-model run 6 FAILED (owner answer held all sending); root cause fixed; user safety correction (contradictions stay held); run 8 correct | 57e1c82 |
 | 15:13-15:47 | gate on 57e1c82 (m0 92 ... m7 114), break 48/50 -> 2 root causes fixed (test measured the wrong path; dead branch); m7 114, break 49/49, secret scan 0; server restarted on a6b644a, agents mode verified | a6b644a |
+| 15:49-16:00 | practice run (score 92): p1 pilot not ordered (unanswered question became an approval the owner refused); Q11 answer held everything; 2 decisions deferred | evidence: run 01a2b266 records |
+| 17:15-17:55 | user approved fixes 1-3 + lesson 3; each reproduced (7 new tests fail on the old code), fixed; gate: m0 92, m1 103 (009 pinned), m2 170, m3 279, m4 66, m5 29, m6 9, m7 126, break 55/55, secret scan 0; real-model probe: practice answer = informational, holds nothing | 6a7d1d1+ |
 Actual so far: about 1 h for code that was estimated at 5.5-8 h: most of M0-M6 needed no change (evidence: the diff is
 world_agents.py plus small hooks). What the estimate could not know: how the real models behave; that took 3 of the
 4 real-model runs. Remaining before a graded attempt: practice run(s) on Sim Hours (user starts each).

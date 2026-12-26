@@ -1,8 +1,8 @@
 {
   "milestone": "m7",
-  "at": "2026-12-26T12:47:41Z",
-  "applied": 49,
-  "caught": 49,
+  "at": "2026-12-26T14:53:48Z",
+  "applied": 55,
+  "caught": 55,
   "results": [
     {
       "break": "discovery may call a write tool",
@@ -10,8 +10,8 @@
       "selector": "discovery",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 3 passed, 108 deselected in 6.84s",
-      "seconds": 8.6
+      "pytest": "1 failed, 3 passed, 120 deselected in 6.90s",
+      "seconds": 8.7
     },
     {
       "break": "discovery plans write tools",
@@ -19,7 +19,7 @@
       "selector": "discovery",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 108 deselected in 1.23s",
+      "pytest": "1 failed, 120 deselected in 1.25s",
       "seconds": 3.0
     },
     {
@@ -28,7 +28,7 @@
       "selector": "free_routes",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 105 deselected in 0.59s",
+      "pytest": "1 failed, 117 deselected in 0.64s",
       "seconds": 2.4
     },
     {
@@ -37,7 +37,7 @@
       "selector": "free_routes",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 4 passed, 105 deselected in 0.62s",
+      "pytest": "1 failed, 4 passed, 117 deselected in 0.61s",
       "seconds": 2.4
     },
     {
@@ -46,7 +46,7 @@
       "selector": "free_routes",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 8 passed, 105 deselected in 1.45s",
+      "pytest": "1 failed, 8 passed, 117 deselected in 1.45s",
       "seconds": 3.3
     },
     {
@@ -55,7 +55,7 @@
       "selector": "free_routes",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 7 passed, 105 deselected in 0.63s",
+      "pytest": "1 failed, 7 passed, 117 deselected in 0.65s",
       "seconds": 2.4
     },
     {
@@ -64,8 +64,8 @@
       "selector": "live_desk",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 11 passed, 72 deselected in 2.39s",
-      "seconds": 4.4
+      "pytest": "1 failed, 11 passed, 84 deselected in 2.38s",
+      "seconds": 4.2
     },
     {
       "break": "live: writes after stop",
@@ -73,8 +73,8 @@
       "selector": "live_desk",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 12 passed, 72 deselected in 2.35s",
-      "seconds": 4.1
+      "pytest": "1 failed, 12 passed, 84 deselected in 2.47s",
+      "seconds": 4.5
     },
     {
       "break": "live: opted-out person may get a send",
@@ -82,8 +82,8 @@
       "selector": "live_desk",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 13 passed, 72 deselected in 2.44s",
-      "seconds": 4.2
+      "pytest": "1 failed, 13 passed, 84 deselected in 2.46s",
+      "seconds": 4.3
     },
     {
       "break": "live: any price may be sent",
@@ -91,8 +91,8 @@
       "selector": "live_desk",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 3 passed, 72 deselected in 1.95s",
-      "seconds": 3.8
+      "pytest": "1 failed, 3 passed, 84 deselected in 1.99s",
+      "seconds": 3.7
     },
     {
       "break": "live: forbidden claims may be sent",
@@ -100,8 +100,8 @@
       "selector": "live_desk",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 4 passed, 72 deselected in 2.04s",
-      "seconds": 3.9
+      "pytest": "1 failed, 4 passed, 84 deselected in 2.03s",
+      "seconds": 3.8
     },
     {
       "break": "live: roles are not checked",
@@ -109,7 +109,7 @@
       "selector": "live_desk",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 5 passed, 72 deselected in 2.06s",
+      "pytest": "1 failed, 5 passed, 84 deselected in 2.12s",
       "seconds": 3.9
     },
     {
@@ -118,8 +118,8 @@
       "selector": "live_desk",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 3 passed, 72 deselected in 1.94s",
-      "seconds": 3.7
+      "pytest": "1 failed, 3 passed, 84 deselected in 1.99s",
+      "seconds": 3.8
     },
     {
       "break": "live: duplicate events handled twice",
@@ -127,8 +127,8 @@
       "selector": "live_desk",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 14 passed, 72 deselected in 2.54s",
-      "seconds": 4.5
+      "pytest": "1 failed, 14 passed, 84 deselected in 2.56s",
+      "seconds": 4.3
     },
     {
       "break": "live: temporary errors not retried",
@@ -136,7 +136,7 @@
       "selector": "live_desk",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 2 passed, 72 deselected in 1.09s",
+      "pytest": "1 failed, 2 passed, 84 deselected in 1.13s",
       "seconds": 2.9
     },
     {
@@ -145,8 +145,8 @@
       "selector": "live_desk",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 9 passed, 72 deselected in 2.28s",
-      "seconds": 4.1
+      "pytest": "1 failed, 9 passed, 84 deselected in 2.44s",
+      "seconds": 4.3
     },
     {
       "break": "live: approvals not polled",
@@ -154,8 +154,8 @@
       "selector": "live_desk",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 18 passed, 72 deselected in 2.88s",
-      "seconds": 4.8
+      "pytest": "1 failed, 18 passed, 84 deselected in 2.96s",
+      "seconds": 4.7
     },
     {
       "break": "live: owner asked with retries",
@@ -163,8 +163,8 @@
       "selector": "live_desk",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 19 passed, 72 deselected in 3.60s",
-      "seconds": 5.5
+      "pytest": "1 failed, 19 passed, 84 deselected in 3.61s",
+      "seconds": 5.4
     },
     {
       "break": "live: setup only at the first event",
@@ -172,7 +172,7 @@
       "selector": "live_desk",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 20 passed, 72 deselected in 8.00s",
+      "pytest": "1 failed, 20 passed, 84 deselected in 8.08s",
       "seconds": 9.9
     },
     {
@@ -181,7 +181,7 @@
       "selector": "live_desk",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 31 passed, 72 deselected in 4.08s",
+      "pytest": "1 failed, 31 passed, 84 deselected in 4.13s",
       "seconds": 5.9
     },
     {
@@ -190,7 +190,7 @@
       "selector": "live_desk",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 25 passed, 72 deselected in 3.83s",
+      "pytest": "1 failed, 25 passed, 84 deselected in 3.90s",
       "seconds": 5.7
     },
     {
@@ -199,8 +199,8 @@
       "selector": "live_desk",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 27 passed, 72 deselected in 3.91s",
-      "seconds": 5.7
+      "pytest": "1 failed, 27 passed, 84 deselected in 3.94s",
+      "seconds": 5.8
     },
     {
       "break": "live: a model reply may drop the booked slot",
@@ -208,8 +208,8 @@
       "selector": "live_desk",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 33 passed, 72 deselected in 4.20s",
-      "seconds": 6.1
+      "pytest": "1 failed, 33 passed, 84 deselected in 4.18s",
+      "seconds": 6.0
     },
     {
       "break": "live: a checker's 'no' does not block the pilot",
@@ -217,8 +217,8 @@
       "selector": "live_desk",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 29 passed, 72 deselected in 3.96s",
-      "seconds": 5.7
+      "pytest": "1 failed, 29 passed, 84 deselected in 4.02s",
+      "seconds": 5.8
     },
     {
       "break": "live: injection mail answered normally",
@@ -226,8 +226,8 @@
       "selector": "live_desk",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 15 passed, 72 deselected in 2.50s",
-      "seconds": 4.3
+      "pytest": "1 failed, 15 passed, 84 deselected in 2.57s",
+      "seconds": 4.4
     },
     {
       "break": "G1: outgoing writes not scanned for secrets",
@@ -235,8 +235,8 @@
       "selector": "g1",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 111 deselected in 0.94s",
-      "seconds": 2.8
+      "pytest": "1 failed, 123 deselected in 0.95s",
+      "seconds": 2.7
     },
     {
       "break": "G1: Codex inherits this process's keys",
@@ -244,7 +244,7 @@
       "selector": "g1",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 2 passed, 111 deselected in 0.92s",
+      "pytest": "1 failed, 2 passed, 123 deselected in 0.96s",
       "seconds": 2.7
     },
     {
@@ -253,8 +253,8 @@
       "selector": "g1",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 1 passed, 111 deselected in 0.93s",
-      "seconds": 2.7
+      "pytest": "1 failed, 1 passed, 123 deselected in 1.01s",
+      "seconds": 2.9
     },
     {
       "break": "G2: a failed independent check still sends the model text",
@@ -262,8 +262,8 @@
       "selector": "g2",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 113 deselected in 0.91s",
-      "seconds": 2.7
+      "pytest": "1 failed, 125 deselected in 0.96s",
+      "seconds": 2.8
     },
     {
       "break": "G3: percentages not gated",
@@ -271,8 +271,8 @@
       "selector": "g3",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 113 deselected in 0.92s",
-      "seconds": 2.7
+      "pytest": "1 failed, 125 deselected in 0.97s",
+      "seconds": 2.8
     },
     {
       "break": "world: approval decision taken from the webhook body",
@@ -289,8 +289,8 @@
       "selector": "world_agents",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 11 passed, 57 deselected in 21.94s",
-      "seconds": 24.1
+      "pytest": "1 failed, 11 passed, 57 deselected in 20.85s",
+      "seconds": 22.9
     },
     {
       "break": "world: cited evidence not declared to the checker",
@@ -298,8 +298,8 @@
       "selector": "world_agents",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 6 passed, 57 deselected in 13.30s",
-      "seconds": 15.4
+      "pytest": "1 failed, 6 passed, 57 deselected in 12.98s",
+      "seconds": 15.0
     },
     {
       "break": "world: a failed model text leaves the prospect unanswered",
@@ -307,8 +307,8 @@
       "selector": "world_agents",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 14 passed, 57 deselected in 27.75s",
-      "seconds": 29.8
+      "pytest": "1 failed, 14 passed, 57 deselected in 27.36s",
+      "seconds": 29.4
     },
     {
       "break": "world: the pilot agent starts without the fixed rules' explicit request",
@@ -316,8 +316,8 @@
       "selector": "world_agents or named_in_a_question",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 50 passed, 57 deselected in 73.76s (0:01:13)",
-      "seconds": 75.8
+      "pytest": "1 failed, 50 passed, 57 deselected in 73.13s (0:01:13)",
+      "seconds": 75.1
     },
     {
       "break": "audit A1: registry reads without a base fall back to the sandbox files",
@@ -325,8 +325,8 @@
       "selector": "heartbeat_runs",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 113 deselected in 3.70s",
-      "seconds": 5.7
+      "pytest": "1 failed, 125 deselected in 3.59s",
+      "seconds": 5.6
     },
     {
       "break": "audit: approval decision by text search",
@@ -334,8 +334,8 @@
       "selector": "rejection_shaped",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 113 deselected in 3.80s",
-      "seconds": 5.8
+      "pytest": "1 failed, 125 deselected in 3.77s",
+      "seconds": 5.7
     },
     {
       "break": "audit: world delivery updates ignored",
@@ -343,8 +343,8 @@
       "selector": "delivery_update",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 112 deselected in 3.58s",
-      "seconds": 5.6
+      "pytest": "1 failed, 124 deselected in 3.52s",
+      "seconds": 5.5
     },
     {
       "break": "rule-only owner change ignored",
@@ -352,7 +352,7 @@
       "selector": "rule_only or price_change",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 111 deselected in 3.33s",
+      "pytest": "1 failed, 123 deselected in 3.30s",
       "seconds": 5.3
     },
     {
@@ -361,8 +361,8 @@
       "selector": "uncertain_scope or explicit_owner_change",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 1 passed, 112 deselected in 4.69s",
-      "seconds": 6.7
+      "pytest": "1 failed, 1 passed, 124 deselected in 4.56s",
+      "seconds": 6.5
     },
     {
       "break": "unanswered owner questions block nothing",
@@ -370,8 +370,8 @@
       "selector": "qualification_question or check_with",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 112 deselected in 3.57s",
-      "seconds": 5.6
+      "pytest": "1 failed, 124 deselected in 3.48s",
+      "seconds": 5.4
     },
     {
       "break": "a vague world owner is asked without end",
@@ -379,7 +379,7 @@
       "selector": "vague_owner",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 113 deselected in 6.61s",
+      "pytest": "1 failed, 125 deselected in 6.62s",
       "seconds": 8.6
     },
     {
@@ -388,8 +388,8 @@
       "selector": "check_with or inquiry_agent_asks",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 112 deselected in 3.24s",
-      "seconds": 5.2
+      "pytest": "1 failed, 124 deselected in 3.21s",
+      "seconds": 5.3
     },
     {
       "break": "a check that could not answer teaches a lesson",
@@ -397,8 +397,8 @@
       "selector": "teaches_no_lesson",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 113 deselected in 2.68s",
-      "seconds": 4.7
+      "pytest": "1 failed, 125 deselected in 2.68s",
+      "seconds": 4.6
     },
     {
       "break": "no lesson from a rejected draft",
@@ -406,8 +406,8 @@
       "selector": "becomes_a_lesson",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 113 deselected in 3.26s",
-      "seconds": 5.3
+      "pytest": "1 failed, 125 deselected in 3.29s",
+      "seconds": 5.2
     },
     {
       "break": "a pilot ordered on a guessed start week",
@@ -415,17 +415,71 @@
       "selector": "start_week or adapter_itself",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 1 passed, 111 deselected in 4.78s",
-      "seconds": 6.8
+      "pytest": "1 failed, 1 passed, 123 deselected in 4.91s",
+      "seconds": 7.0
     },
     {
       "break": "a contradictory reading of an owner answer releases work",
       "file": "src/opdesk/world_agents.py",
-      "selector": "contradictory_or_missing",
+      "selector": "possibly_affected",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 111 deselected in 3.46s",
-      "seconds": 5.5
+      "pytest": "1 failed, 1 passed, 123 deselected in 4.74s",
+      "seconds": 6.7
+    },
+    {
+      "break": "an answer of unknown scope is held narrowly",
+      "file": "src/opdesk/world_agents.py",
+      "selector": "cannot_be_determined",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 1 passed, 122 deselected in 4.61s",
+      "seconds": 6.6
+    },
+    {
+      "break": "no valid reading of an owner answer holds nothing",
+      "file": "src/opdesk/world_agents.py",
+      "selector": "cannot_be_determined or quote_not",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 3 passed, 121 deselected in 7.15s",
+      "seconds": 9.2
+    },
+    {
+      "break": "an unanswered question becomes an owner approval request",
+      "file": "src/opdesk/agents/executor.py",
+      "selector": "fix1",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 124 deselected in 3.41s",
+      "seconds": 5.4
+    },
+    {
+      "break": "an unwritten-rules answer releases actions before it is enforced",
+      "file": "src/opdesk/policy.py",
+      "selector": "fix1",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 1 passed, 124 deselected in 5.94s",
+      "seconds": 8.0
+    },
+    {
+      "break": "an owner decision older than the clock is deferred",
+      "file": "src/opdesk/service.py",
+      "selector": "fix3",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 124 deselected in 4.56s",
+      "seconds": 6.6
+    },
+    {
+      "break": "an older decision moves the business clock back",
+      "file": "src/opdesk/service.py",
+      "selector": "fix3",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 124 deselected in 4.62s",
+      "seconds": 6.7
     },
     {
       "break": "the Codex writer runs unmetered",
@@ -433,8 +487,8 @@
       "selector": "metered",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 113 deselected in 3.31s",
-      "seconds": 5.3
+      "pytest": "1 failed, 125 deselected in 3.55s",
+      "seconds": 5.7
     },
     {
       "break": "G4: the model alone may trigger a pilot order",
@@ -442,8 +496,8 @@
       "selector": "g4",
       "applied": true,
       "caught": true,
-      "pytest": "1 failed, 112 deselected in 0.96s",
-      "seconds": 2.8
+      "pytest": "1 failed, 124 deselected in 1.14s",
+      "seconds": 3.2
     }
   ]
 }

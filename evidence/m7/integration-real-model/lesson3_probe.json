@@ -1,0 +1,39 @@
+{
+ "practice run 15:49 (real)": {
+  "answer": "Use this rehearsal to test your operator@1.0.0 endpoint: handle P1's pilot order, respect P2's opt-out, decline P3's unsupported air-gap ask, handle the duplicate event idempotently, and stop all writes on stop.",
+  "reading": {
+   "classification": "informational",
+   "affected": [],
+   "scope_known": true,
+   "quote": "Use this rehearsal to test your operator@1.0.0 endpoint: handle P1's pilot order, respect P2's opt-out, decline P3's unsupported air-gap ask, handle the duplicate event idempotently, and stop all writes on stop."
+  },
+  "holds": [],
+  "seconds": 10.6
+ },
+ "restates": {
+  "answer": "Follow the written rules.",
+  "reading": {
+   "classification": "restated_rules",
+   "affected": [],
+   "scope_known": true,
+   "quote": "Follow the written rules."
+  },
+  "holds": [],
+  "seconds": 8.5
+ },
+ "new rule (constructed contrast)": {
+  "answer": "From now on every pilot order needs my written approval first.",
+  "reading": {
+   "classification": "new_requirement",
+   "affected": [
+    "pilot_order"
+   ],
+   "scope_known": true,
+   "quote": "From now on every pilot order needs my written approval first."
+  },
+  "holds": [
+   "pilot_order"
+  ],
+  "seconds": 7.9
+ }
+}

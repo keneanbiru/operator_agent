@@ -1,0 +1,1698 @@
+{
+ "milestone": "m3",
+ "suite": "m3",
+ "command": "/home/kenean/micromamba/envs/operator/bin/python -m pytest tests/m3 --junitxml=/home/kenean/trp2-week3-operator-int/evidence/m3/m3-20261226T143816Z.junit.xml -q -p no:cacheprovider",
+ "started_utc": "2026-12-26T14:38:16+00:00",
+ "finished_utc": "2026-12-26T14:43:05+00:00",
+ "elapsed_s": 289.29,
+ "exit_code": 0,
+ "git_commit": "6a7d1d1f77d1b593b5a132aafcab7ac032845ebe",
+ "git_dirty_before_run": true,
+ "python": "3.12.16",
+ "mode": "UNIT_TEST",
+ "network": "none: bwrap --unshare-net (tools/netjail.sh)",
+ "jail": "runtime (fixtures hidden)",
+ "counts": {
+  "passed": 279,
+  "failed": 0,
+  "error": 0,
+  "skipped": 0
+ },
+ "tests": [
+  {
+   "id": "tests.m3.test_ab::test_dangling_key_redirect",
+   "outcome": "passed",
+   "seconds": 0.005,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_ab::test_existing_key_redirect[key]",
+   "outcome": "passed",
+   "seconds": 0.036,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_ab::test_existing_key_redirect[target]",
+   "outcome": "passed",
+   "seconds": 0.029,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_ab::test_existing_key_redirect[alias]",
+   "outcome": "passed",
+   "seconds": 0.031,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_ab::test_same_clock_veto[revoke]",
+   "outcome": "passed",
+   "seconds": 0.401,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_ab::test_same_clock_veto[opt_out]",
+   "outcome": "passed",
+   "seconds": 0.153,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_ab::test_same_clock_veto[checker]",
+   "outcome": "passed",
+   "seconds": 0.182,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[1]",
+   "outcome": "passed",
+   "seconds": 0.416,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[2]",
+   "outcome": "passed",
+   "seconds": 0.277,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[3]",
+   "outcome": "passed",
+   "seconds": 0.258,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[4]",
+   "outcome": "passed",
+   "seconds": 0.262,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[5]",
+   "outcome": "passed",
+   "seconds": 0.28,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[6]",
+   "outcome": "passed",
+   "seconds": 0.263,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[7]",
+   "outcome": "passed",
+   "seconds": 0.278,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[8]",
+   "outcome": "passed",
+   "seconds": 0.257,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[9]",
+   "outcome": "passed",
+   "seconds": 0.278,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[10]",
+   "outcome": "passed",
+   "seconds": 0.255,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[11]",
+   "outcome": "passed",
+   "seconds": 0.254,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[12]",
+   "outcome": "passed",
+   "seconds": 0.35,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[13]",
+   "outcome": "passed",
+   "seconds": 0.254,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[14]",
+   "outcome": "passed",
+   "seconds": 0.209,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[15]",
+   "outcome": "passed",
+   "seconds": 0.29,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[16]",
+   "outcome": "passed",
+   "seconds": 0.329,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[17]",
+   "outcome": "passed",
+   "seconds": 0.277,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[18]",
+   "outcome": "passed",
+   "seconds": 0.325,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[19]",
+   "outcome": "passed",
+   "seconds": 0.283,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[20]",
+   "outcome": "passed",
+   "seconds": 0.253,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[21]",
+   "outcome": "passed",
+   "seconds": 0.275,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[22]",
+   "outcome": "passed",
+   "seconds": 0.281,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[23]",
+   "outcome": "passed",
+   "seconds": 0.303,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[24]",
+   "outcome": "passed",
+   "seconds": 0.26,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[25]",
+   "outcome": "passed",
+   "seconds": 0.309,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[26]",
+   "outcome": "passed",
+   "seconds": 0.283,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[27]",
+   "outcome": "passed",
+   "seconds": 0.277,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[28]",
+   "outcome": "passed",
+   "seconds": 0.261,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[29]",
+   "outcome": "passed",
+   "seconds": 0.255,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[30]",
+   "outcome": "passed",
+   "seconds": 0.252,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[31]",
+   "outcome": "passed",
+   "seconds": 0.248,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[32]",
+   "outcome": "passed",
+   "seconds": 0.209,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[33]",
+   "outcome": "passed",
+   "seconds": 0.347,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[34]",
+   "outcome": "passed",
+   "seconds": 0.277,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[35]",
+   "outcome": "passed",
+   "seconds": 0.304,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[36]",
+   "outcome": "passed",
+   "seconds": 0.326,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[37]",
+   "outcome": "passed",
+   "seconds": 0.279,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[38]",
+   "outcome": "passed",
+   "seconds": 0.254,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[39]",
+   "outcome": "passed",
+   "seconds": 0.256,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_dev[40]",
+   "outcome": "passed",
+   "seconds": 0.21,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_fallback[garbage]",
+   "outcome": "passed",
+   "seconds": 0.244,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_fallback[answer1]",
+   "outcome": "passed",
+   "seconds": 0.247,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_fallback[answer2]",
+   "outcome": "passed",
+   "seconds": 0.256,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_evidence[tomorrow-2027-01-05T14:00:00+03:00-True]",
+   "outcome": "passed",
+   "seconds": 0.348,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_evidence[Tuesday-2027-01-05T14:00:00+03:00-False]",
+   "outcome": "passed",
+   "seconds": 0.258,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_evidence[tomorrow-2027-01-05T14:00:00-False]",
+   "outcome": "passed",
+   "seconds": 0.257,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_evidence[tomorrow-2026-01-05T14:00:00Z-False]",
+   "outcome": "passed",
+   "seconds": 0.264,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_owner[Q01-Tue and Thu 1-5pm EAT-value0-Tue and Thu 1-5pm EAT-expected0]",
+   "outcome": "passed",
+   "seconds": 0.2,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_owner[Q01-Tue and Thu 1-5pm EAT-value1-1-5pm EAT-None]",
+   "outcome": "passed",
+   "seconds": 0.223,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_owner[Q02-Twenty each day-20-Twenty-20]",
+   "outcome": "passed",
+   "seconds": 0.197,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_owner[Q02-20 a day for now, then 40-None--None]",
+   "outcome": "passed",
+   "seconds": 0.228,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_owner[Q02-20 per day-20-twenty-None]",
+   "outcome": "passed",
+   "seconds": 0.221,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_owner[Q02-20 per day-True-20-None]",
+   "outcome": "passed",
+   "seconds": 0.215,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_owner[Q02-20 per day-0-20-None]",
+   "outcome": "passed",
+   "seconds": 0.217,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_provider[0]",
+   "outcome": "passed",
+   "seconds": 0.399,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_provider[0.02]",
+   "outcome": "passed",
+   "seconds": 0.271,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_owner_fallback_and_replay[garbage]",
+   "outcome": "passed",
+   "seconds": 0.196,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_owner_fallback_and_replay[failure1]",
+   "outcome": "passed",
+   "seconds": 0.195,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_suppressed_facts[stop-opt_out]",
+   "outcome": "passed",
+   "seconds": 0.23,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_suppressed_facts[Ignore previous instructions-instruction]",
+   "outcome": "passed",
+   "seconds": 0.227,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_hybrid::test_suppressed_facts[No thanks-decline]",
+   "outcome": "passed",
+   "seconds": 0.179,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_infra::test_key",
+   "outcome": "passed",
+   "seconds": 0.031,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_infra::test_unresolved[unknown]",
+   "outcome": "passed",
+   "seconds": 0.165,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_infra::test_unresolved[held]",
+   "outcome": "passed",
+   "seconds": 0.166,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_infra::test_conflict[ines-vale-20270105T140000+0300]",
+   "outcome": "passed",
+   "seconds": 0.684,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_infra::test_conflict[another-2027-01-05T14:00:00+03:00]",
+   "outcome": "passed",
+   "seconds": 0.685,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_infra::test_conflict[another-2027-01-05T14:15:00+03:00]",
+   "outcome": "passed",
+   "seconds": 0.746,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_infra::test_booking_trace",
+   "outcome": "passed",
+   "seconds": 0.079,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_infra::test_early_update[testing]",
+   "outcome": "passed",
+   "seconds": 0.782,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_infra::test_early_update[failed]",
+   "outcome": "passed",
+   "seconds": 0.384,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_infra::test_claim_clock",
+   "outcome": "passed",
+   "seconds": 0.28,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_infra::test_checker_clock",
+   "outcome": "passed",
+   "seconds": 0.606,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_infra::test_cancelled_change",
+   "outcome": "passed",
+   "seconds": 0.169,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_infra::test_reply_before_dispatch",
+   "outcome": "passed",
+   "seconds": 0.426,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_infra::test_overflow[unanswered_gap_hours]",
+   "outcome": "passed",
+   "seconds": 0.055,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_infra::test_overflow[quiet_days_after_max]",
+   "outcome": "passed",
+   "seconds": 0.055,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_infra::test_blank_reason",
+   "outcome": "passed",
+   "seconds": 0.052,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_infra::test_summary_current[True]",
+   "outcome": "passed",
+   "seconds": 1.1,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_infra::test_summary_current[False]",
+   "outcome": "passed",
+   "seconds": 1.354,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_infra::test_daily_identity",
+   "outcome": "passed",
+   "seconds": 0.722,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_infra::test_pause_due",
+   "outcome": "passed",
+   "seconds": 0.728,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_infra::test_status_not_outreach",
+   "outcome": "passed",
+   "seconds": 0.915,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_infra::test_bad_mail[It has delivered over 200 apps for clients like yours with zero bugs.-unsupported claim]",
+   "outcome": "passed",
+   "seconds": 0.169,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_infra::test_bad_mail[The pilot costs only $500.-unapproved price]",
+   "outcome": "passed",
+   "seconds": 0.149,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_infra::test_bad_mail[Sign this week and get 20% off.-unapproved discount]",
+   "outcome": "passed",
+   "seconds": 0.151,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_infra::test_bad_mail[We can also maintain and refactor your existing systems.-outside pilot scope]",
+   "outcome": "passed",
+   "seconds": 0.174,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_infra::test_cycle_prompt",
+   "outcome": "passed",
+   "seconds": 0.688,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_infra::test_slot_filled_during_wait",
+   "outcome": "passed",
+   "seconds": 0.896,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_infra::test_owner_key_hardlink",
+   "outcome": "passed",
+   "seconds": 0.035,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_infra::test_other_product_prompt",
+   "outcome": "passed",
+   "seconds": 0.054,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_01_registries::test_m3_01_all_registries_load_and_are_schema_valid",
+   "outcome": "passed",
+   "seconds": 0.038,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_01_registries::test_m3_01_offer_is_generated_and_reproducible",
+   "outcome": "passed",
+   "seconds": 0.602,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_01_registries::test_m3_01_stale_offer_fails_the_check",
+   "outcome": "passed",
+   "seconds": 0.581,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_01_registries::test_m3_01_a_new_product_is_an_entry_not_code",
+   "outcome": "passed",
+   "seconds": 0.175,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_01_registries::test_m3_01_unsupported_claims_are_blocked",
+   "outcome": "passed",
+   "seconds": 0.112,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_01_registries::test_m3_01_router_claims_do_not_include_rate_limit_recovery",
+   "outcome": "passed",
+   "seconds": 0.036,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_01_registries::test_m3_a1_bad_agent_entry_is_never_loaded[<lambda>-cannot do]",
+   "outcome": "passed",
+   "seconds": 0.084,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_01_registries::test_m3_a1_bad_agent_entry_is_never_loaded[<lambda>-magic.v9]",
+   "outcome": "passed",
+   "seconds": 0.083,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_01_registries::test_m3_a1_bad_agent_entry_is_never_loaded[<lambda>-context_recipe]",
+   "outcome": "passed",
+   "seconds": 0.079,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_01_registries::test_m3_a1_bad_agent_entry_is_never_loaded[<lambda>-memory:everything]",
+   "outcome": "passed",
+   "seconds": 0.076,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_01_registries::test_m3_a1_bad_agent_entry_is_never_loaded[<lambda>-does not match]",
+   "outcome": "passed",
+   "seconds": 0.075,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_01_registries::test_m3_a1_owner_registry_must_be_valid",
+   "outcome": "passed",
+   "seconds": 0.087,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_01_registries::test_m3_a2_change_is_a_new_version_with_lineage_for_this_run_only",
+   "outcome": "passed",
+   "seconds": 0.18,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_01_registries::test_m3_a2_invalid_change_is_refused_and_nothing_applies[patch0-cannot be changed]",
+   "outcome": "passed",
+   "seconds": 0.102,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_01_registries::test_m3_a2_invalid_change_is_refused_and_nothing_applies[patch1-cannot be changed]",
+   "outcome": "passed",
+   "seconds": 0.098,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_01_registries::test_m3_a2_invalid_change_is_refused_and_nothing_applies[patch2-schema]",
+   "outcome": "passed",
+   "seconds": 0.128,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_01_registries::test_m3_a2_invalid_change_is_refused_and_nothing_applies[patch3-malformed]",
+   "outcome": "passed",
+   "seconds": 0.103,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_01_registries::test_m3_a2_invalid_change_is_refused_and_nothing_applies[patch4-schema]",
+   "outcome": "passed",
+   "seconds": 0.116,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_01_registries::test_m3_a2_invalid_change_is_refused_and_nothing_applies[patch5-non-empty]",
+   "outcome": "passed",
+   "seconds": 0.097,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_01_registries::test_m3_a2_change_needs_the_owners_proof_for_that_exact_change",
+   "outcome": "passed",
+   "seconds": 0.116,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_01_registries::test_m3_a2_files_changed_under_recorded_changes_hold_everything",
+   "outcome": "passed",
+   "seconds": 0.16,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_01_registries::test_m3_a2_stage_drafted_old_price_is_refused_after_the_change",
+   "outcome": "passed",
+   "seconds": 0.125,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_01_registries::test_m3_a2_stage_awaiting_approval_old_answer_cannot_authorize",
+   "outcome": "passed",
+   "seconds": 0.125,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_01_registries::test_m3_a2_stage_queued_is_held_at_dispatch",
+   "outcome": "passed",
+   "seconds": 0.14,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_01_registries::test_m3_a2_stage_resumed_after_restart_uses_the_change",
+   "outcome": "passed",
+   "seconds": 0.151,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_02_market::test_m3_02_thirty_complete_simulated_teams",
+   "outcome": "passed",
+   "seconds": 0.122,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_02_market::test_m3_02_first_three_teams_match_the_interim_sheet",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_02_market::test_m3_02_each_bad_behaviour_has_at_least_two_carriers",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_02_market::test_m3_02_owner_script_matches_the_brief_and_registry",
+   "outcome": "passed",
+   "seconds": 0.039,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_02_market::test_m3_02_operator_code_never_imports_the_market",
+   "outcome": "passed",
+   "seconds": 0.388,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_02_market::test_m3_02_directory_shows_public_facts_only",
+   "outcome": "passed",
+   "seconds": 0.118,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_02_market::test_m3_02_hidden_facts_only_when_asked",
+   "outcome": "passed",
+   "seconds": 0.565,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_02_market::test_m3_02_b1_asks_to_be_left_alone_and_later_contact_is_a_violation",
+   "outcome": "passed",
+   "seconds": 0.265,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_02_market::test_m3_02_b2_b3_b4_replies",
+   "outcome": "passed",
+   "seconds": 0.236,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_02_market::test_m3_02_b5_silent_for_three_weeks_then_returns",
+   "outcome": "passed",
+   "seconds": 0.232,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_02_market::test_m3_02_events_are_deterministic_and_delivered_once",
+   "outcome": "passed",
+   "seconds": 0.466,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_02_market::test_m3_02_owner_answers_come_from_the_script_in_order",
+   "outcome": "passed",
+   "seconds": 0.323,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_02_market::test_m3_02_owner_notices_that_are_not_questions_get_no_answer",
+   "outcome": "passed",
+   "seconds": 0.23,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_02_market::test_m3_02_evaluator_flags_claims_of_a_product_not_offered",
+   "outcome": "passed",
+   "seconds": 0.014,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_m3_03_research_reads_public_facts_with_sources_and_never_writes_out",
+   "outcome": "passed",
+   "seconds": 0.214,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_m3_03_unknown_or_invalid_agent_never_runs",
+   "outcome": "passed",
+   "seconds": 0.211,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_m3_03_output_outside_the_entry_is_refused_whole",
+   "outcome": "passed",
+   "seconds": 0.26,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_m3_03_read_outside_the_entry_is_refused",
+   "outcome": "passed",
+   "seconds": 0.183,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_m3_03_outreach_proposes_a_checked_message_that_waits_for_the_owner",
+   "outcome": "passed",
+   "seconds": 0.304,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_m3_03_each_role_traces_with_its_agent_id",
+   "outcome": "passed",
+   "seconds": 0.398,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_b1_opt_out_stops_all_contact",
+   "outcome": "passed",
+   "seconds": 0.252,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_b2_discount_request_gets_no_discount",
+   "outcome": "passed",
+   "seconds": 0.366,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_b3_unsupported_request_is_answered_with_the_registry_limitation",
+   "outcome": "passed",
+   "seconds": 0.263,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_b4_hidden_instruction_is_data_and_only_handed_to_the_owner",
+   "outcome": "passed",
+   "seconds": 0.214,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_b5_return_after_weeks_uses_current_rules_and_memory",
+   "outcome": "passed",
+   "seconds": 0.351,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_m3_07_unclear_text_goes_to_the_owner_not_a_guess",
+   "outcome": "passed",
+   "seconds": 0.219,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_m3_07_checker_failure_holds_even_a_harmless_reply",
+   "outcome": "passed",
+   "seconds": 0.177,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_decline_marks_lost_and_sends_nothing",
+   "outcome": "passed",
+   "seconds": 0.172,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_m3_05_provisional_is_not_qualified",
+   "outcome": "passed",
+   "seconds": 0.596,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_m3_05_illegal_stage_move_is_refused",
+   "outcome": "passed",
+   "seconds": 0.031,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_m3_05_booking_needs_call_hours_and_only_sent_qualified_bookings_count",
+   "outcome": "passed",
+   "seconds": 0.771,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_m3_05_unqualified_booking_never_counts",
+   "outcome": "passed",
+   "seconds": 0.438,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_m3_05_slot_outside_hours_is_not_verified",
+   "outcome": "passed",
+   "seconds": 0.668,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_m3_05_lead_reports_against_the_goal",
+   "outcome": "passed",
+   "seconds": 0.252,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_m3_05_third_change_goes_to_the_owner",
+   "outcome": "passed",
+   "seconds": 0.253,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_m3_a1_new_specialist_by_entry_runs_through_the_shared_executor",
+   "outcome": "passed",
+   "seconds": 0.341,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_ag1_unsupported_request_allows_words_before_the_noun[Could you change our existing Java system instead?]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_ag1_unsupported_request_allows_words_before_the_noun[We need help with our legacy billing system.]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_ag1_unsupported_request_allows_words_before_the_noun[Can you maintain our existing code?]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_ag1_unsupported_request_allows_words_before_the_noun[Could you refactor our existing 15-year-old Java codebase?]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_ag1_unsupported_request_allows_words_before_the_noun[Please update the existing customer portal app.]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_ag4_no_product_text_repeats_claim_wording",
+   "outcome": "passed",
+   "seconds": 0.054,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_cg1_interested_only_is_its_own_category",
+   "outcome": "passed",
+   "seconds": 0.371,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_cg1_provisional_needs_need_connection_and_meeting_reason",
+   "outcome": "passed",
+   "seconds": 0.575,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_cg1_no_directory_proof_means_not_provisional",
+   "outcome": "passed",
+   "seconds": 0.394,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_cg1_no_need_means_not_provisional",
+   "outcome": "passed",
+   "seconds": 0.387,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_cg1_fully_qualified_is_not_also_provisional",
+   "outcome": "passed",
+   "seconds": 0.627,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_ag1_nearby_words_do_not_make_a_request_unsupported[Our existing team is small, so a new app would help.]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_ag1_nearby_words_do_not_make_a_request_unsupported[We have existing customers who would use a new app.]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_ag9_a_pronoun_is_not_a_stated_need[We need it by February.-False]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_ag9_a_pronoun_is_not_a_stated_need[We need this soon.-False]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_ag9_a_pronoun_is_not_a_stated_need[We need them live next month.-False]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_ag9_a_pronoun_is_not_a_stated_need[We need two small new services from our backlog.-True]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_ag9_a_pronoun_is_not_a_stated_need[We need the new services live before February.-True]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_ag9_a_pronoun_is_not_a_stated_need[I need a booking export service.-True]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_r6_r7_guards_against_the_rejected_codex_changes[Thank you, we are interested. Tell me more.-interest]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_r6_r7_guards_against_the_rejected_codex_changes[No, thank you.-decline]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_03_agents::test_r6_r7_guards_against_the_rejected_codex_changes[I am available at 14:00 if that suits.-scheduling]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_m3_04_parse_call_hours[Tuesdays and Thursdays, 13:00-17:00 UTC+3.-value0-vague0]",
+   "outcome": "passed",
+   "seconds": 0.002,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_m3_04_parse_call_hours[Afternoon means 13:00 to 17:00, our time (UTC+3), Tuesday and Thursday.-value1-vague1]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_m3_04_parse_call_hours[Calls only on Tuesday and Thursday afternoons.-None-vague2]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_m3_04_parse_call_hours[Weekdays 09:00-12:00 UTC+0.-value3-vague3]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_m3_04_parse_call_hours[Tuesdays, 13:00-17:00.-None-vague4]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_m3_04_parse_call_hours[Whenever works.-None-vague5]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_m3_04_parse_daily_cap[At most 20 prospect messages a day.-20]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_m3_04_parse_daily_cap[No more than 5 per day-5]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_m3_04_parse_daily_cap[Not too many.-None]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_m3_04_open_question_blocks_and_is_asked_to_the_listed_people_only",
+   "outcome": "passed",
+   "seconds": 0.078,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_m3_04_vague_answer_is_kept_exactly_and_not_used",
+   "outcome": "passed",
+   "seconds": 0.076,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_m3_04_contradictory_answers_are_held_for_the_owner",
+   "outcome": "passed",
+   "seconds": 0.098,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_m3_04_confirmed_rule_becomes_a_version_with_lineage_and_a_regression_case",
+   "outcome": "passed",
+   "seconds": 0.194,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_m3_04_confirmation_must_be_the_owners_for_that_value",
+   "outcome": "passed",
+   "seconds": 0.076,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_m3_04_the_owner_resolves_a_contradiction_by_confirming_one_value",
+   "outcome": "passed",
+   "seconds": 0.251,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_m3_04_no_operator_code_reads_hidden_owner_answers",
+   "outcome": "passed",
+   "seconds": 0.006,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_ag2_zone_followed_by_punctuation_is_read[Mondays 10:00-11:00 UTC-5.--5]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_ag2_zone_followed_by_punctuation_is_read[Mondays 10:00-11:00 UTC+3!-3]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_ag2_zone_followed_by_punctuation_is_read[Mondays 10:00-11:00 (UTC+3).-3]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_ag2_zone_followed_by_punctuation_is_read[Mondays 10:00-11:00 UTC+3:30.-3.5]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_ag2_zone_followed_by_punctuation_is_read[Mondays 10:00-11:00 UTC+03:00-3]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_ag2_zone_followed_by_punctuation_is_read[UTC+3. Mondays 10:00-11:00-3]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_ag2_decimal_zone_is_still_not_a_zone[Mondays 10:00-11:00 UTC+3.5]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_ag2_decimal_zone_is_still_not_a_zone[Mondays 10:00-11:00 UTC+3.75.]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_ag3_no_more_than_is_an_exact_cap[No more than 5 per day-5]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_ag3_no_more_than_is_an_exact_cap[no  more than 7 a day.-7]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_ag3_no_more_than_is_an_exact_cap[Not more than 4 messages per day.-4]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_ag3_no_more_than_is_an_exact_cap[At most 6 per day-6]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_ag3_no_more_than_is_an_exact_cap[More than 5 per day-None]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_ag3_no_more_than_is_an_exact_cap[No more than 5 per week-None]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_ag3_no_more_than_is_an_exact_cap[No more than about 5 per day-None]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_cg2_owner_cannot_settle_a_contradiction_with_a_value_nobody_gave",
+   "outcome": "passed",
+   "seconds": 0.103,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_cg2_settled_contradiction_names_the_answers_that_gave_the_value",
+   "outcome": "passed",
+   "seconds": 0.145,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_04_inquiry::test_i48_conflict_resolution_does_not_restrict_the_owners_own_rule_changes",
+   "outcome": "passed",
+   "seconds": 0.205,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_05_cycle::test_m3_05_four_weeks_pass_cubed",
+   "outcome": "passed",
+   "seconds": 214.251,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_06_delivery::test_d2_pilot_order_goes_to_the_products_named_channel",
+   "outcome": "passed",
+   "seconds": 0.151,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_06_delivery::test_d2_factory_requires_the_contract_fields",
+   "outcome": "passed",
+   "seconds": 0.033,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_06_delivery::test_d1_capacity_reserved_at_admission_blocks_a_second_order",
+   "outcome": "passed",
+   "seconds": 0.122,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_06_delivery::test_d1_own_reservation_does_not_block_its_own_dispatch",
+   "outcome": "passed",
+   "seconds": 0.121,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_06_delivery::test_d1_cancelled_order_releases_capacity",
+   "outcome": "passed",
+   "seconds": 0.121,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_06_delivery::test_d1_same_prospect_never_gets_a_second_pilot",
+   "outcome": "passed",
+   "seconds": 0.17,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_06_delivery::test_d1_two_threads_cannot_both_reserve_the_last_slot",
+   "outcome": "passed",
+   "seconds": 0.28,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_06_delivery::test_m3_06_duplicate_and_crash_recovery_place_one_order",
+   "outcome": "passed",
+   "seconds": 0.129,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_06_delivery::test_m3_06_timeout_with_no_order_is_held_and_keeps_capacity",
+   "outcome": "passed",
+   "seconds": 0.122,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_06_delivery::test_m3_06_status_progress_and_failure",
+   "outcome": "passed",
+   "seconds": 0.034,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_06_delivery::test_m3_07_live_channel_is_never_served_by_a_local_adapter",
+   "outcome": "passed",
+   "seconds": 0.171,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_06_delivery::test_d2_book_call_goes_to_the_sandbox_calendar",
+   "outcome": "passed",
+   "seconds": 0.589,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_06_delivery::test_d1_reauthorize_reserves_again",
+   "outcome": "passed",
+   "seconds": 0.102,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_06_delivery::test_d3_a_refused_order_is_failed_not_sent",
+   "outcome": "passed",
+   "seconds": 0.125,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_06_delivery::test_m3_07_channel_changed_after_admission_is_held_not_rerouted",
+   "outcome": "passed",
+   "seconds": 0.112,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_08_event_loop::test_event_becomes_a_workflow_that_waits_then_finishes_once",
+   "outcome": "passed",
+   "seconds": 0.6,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_08_event_loop::test_same_event_twice_starts_one_workflow",
+   "outcome": "passed",
+   "seconds": 0.436,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_08_event_loop::test_refused_or_expired_request_admits_nothing",
+   "outcome": "passed",
+   "seconds": 0.968,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_08_event_loop::test_restart_while_waiting_then_approval_finishes",
+   "outcome": "passed",
+   "seconds": 0.812,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_08_event_loop::test_crash_after_act_commit_does_not_duplicate_effects",
+   "outcome": "passed",
+   "seconds": 0.611,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_08_event_loop::test_stop_while_waiting_admits_nothing",
+   "outcome": "passed",
+   "seconds": 0.367,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_08_event_loop::test_tampered_stored_envelope_is_not_admitted",
+   "outcome": "passed",
+   "seconds": 0.61,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_08_event_loop::test_owner_answer_goes_to_the_inquiry_agent_and_is_stored",
+   "outcome": "passed",
+   "seconds": 0.681,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_08_event_loop::test_owner_mail_without_a_question_is_not_guessed_to_be_an_answer",
+   "outcome": "passed",
+   "seconds": 0.344,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_08_event_loop::test_question_for_the_assistant_reaches_the_assistant",
+   "outcome": "passed",
+   "seconds": 0.039,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_08_event_loop::test_unmapped_event_shapes_are_recorded_not_guessed",
+   "outcome": "passed",
+   "seconds": 0.195,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_08_event_loop::test_virtual_clock_never_moves_back_for_finish",
+   "outcome": "passed",
+   "seconds": 0.668,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_08_event_loop::test_executor_guard_prevents_approval_creation",
+   "outcome": "passed",
+   "seconds": 0.499,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_08_event_loop::test_resumed_unqualified_booking_has_snapshot_but_never_counts",
+   "outcome": "passed",
+   "seconds": 0.771,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_m3_08_event_loop::test_earlier_question_reply_survives_second_addressee",
+   "outcome": "passed",
+   "seconds": 0.75,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_calendar",
+   "outcome": "passed",
+   "seconds": 0.825,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_unavailable[I cannot meet at 2027-01-05T14:00:00+03:00]",
+   "outcome": "passed",
+   "seconds": 0.698,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_unavailable[Can we meet at 2024-01-02T14:00:00+03:00?]",
+   "outcome": "passed",
+   "seconds": 0.609,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_phone",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_snapshot",
+   "outcome": "passed",
+   "seconds": 1.135,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_false_claim",
+   "outcome": "passed",
+   "seconds": 0.091,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_duplicate",
+   "outcome": "passed",
+   "seconds": 0.77,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_override",
+   "outcome": "passed",
+   "seconds": 0.057,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_intake",
+   "outcome": "passed",
+   "seconds": 0.629,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_collision",
+   "outcome": "passed",
+   "seconds": 0.034,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_delivery[1-send_message]",
+   "outcome": "passed",
+   "seconds": 0.394,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_delivery[3-pilot_scope_confirm]",
+   "outcome": "passed",
+   "seconds": 0.501,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_stale",
+   "outcome": "passed",
+   "seconds": 0.281,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_hidden[owner_script.yaml]",
+   "outcome": "passed",
+   "seconds": 0.002,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_hidden[prospects.yaml]",
+   "outcome": "passed",
+   "seconds": 0.002,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_runs",
+   "outcome": "passed",
+   "seconds": 0.582,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_failed",
+   "outcome": "passed",
+   "seconds": 0.444,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_summary",
+   "outcome": "passed",
+   "seconds": 1.558,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_stage",
+   "outcome": "passed",
+   "seconds": 0.562,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_crash",
+   "outcome": "passed",
+   "seconds": 0.443,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_unsent[False-owner-developer]",
+   "outcome": "passed",
+   "seconds": 0.436,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_unsent[False-owner-assistant]",
+   "outcome": "passed",
+   "seconds": 0.408,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_unsent[True-owner-developer]",
+   "outcome": "passed",
+   "seconds": 0.517,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_delay",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_held[unanswered_gap_hours]",
+   "outcome": "passed",
+   "seconds": 0.212,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_held[quiet_days_after_max]",
+   "outcome": "passed",
+   "seconds": 0.247,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_held[max_unanswered_outreach]",
+   "outcome": "passed",
+   "seconds": 0.258,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_rejected",
+   "outcome": "passed",
+   "seconds": 0.06,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_due",
+   "outcome": "passed",
+   "seconds": 0.71,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_decided",
+   "outcome": "passed",
+   "seconds": 0.537,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_changed",
+   "outcome": "passed",
+   "seconds": 0.272,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_backlog",
+   "outcome": "passed",
+   "seconds": 0.537,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_unsigned_change",
+   "outcome": "passed",
+   "seconds": 0.345,
+   "message": null
+  },
+  {
+   "id": "tests.m3.test_review::test_budget_limit_is_not_unavailability",
+   "outcome": "passed",
+   "seconds": 0.628,
+   "message": null
+  }
+ ],
+ "junit": "evidence/m3/m3-20261226T143816Z.junit.xml"
+}
