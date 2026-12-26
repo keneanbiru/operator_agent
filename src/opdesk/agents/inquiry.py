@@ -26,6 +26,12 @@ _ZONE = re.compile(
 )
 
 
+# M7 (user 26 Dec, option B): world questions about hidden owner rules. Their answers are read by these parsers (set by
+# world_agents); such a question has affects == ["inquiry"]: no parameter, the gate reads the answer itself.
+PARSERS = {}
+WORLD = ["inquiry"]
+
+
 def _transaction(c):
     return nullcontext(c) if c.in_transaction else tx(c)
 
@@ -138,6 +144,10 @@ def open_questions(c, run_id, reg):
             continue
         if not any(k in reg.tiers for k in q["blocks"]):
             continue
+        if q["affects"] == WORLD:
+            if status(c, run_id, q["id"]) not in ("answered", "contradictory"):
+                result.append(dict(q))
+            continue
         affected = q["affects"][0]
         if not affected.startswith("params."):
             continue
@@ -217,6 +227,8 @@ def parse_event(c, run_id, reg, event, client):
     ).fetchone()
     if old:
         return json.loads(old[0] or "null"), json.loads(old[1] or "[]")
+    if question["kind"] in PARSERS:
+        return PARSERS[question["kind"]](question, body)
     if client is not None:
         result = interpreter.inquiry(client, c, run_id, qid, body, ref, event["virtual_now"], reg)
         if result is not None:

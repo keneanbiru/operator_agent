@@ -414,9 +414,11 @@ class LiveDesk:
             self.set_fact(run, "setup_done", ok)
             if not ok:
                 return
-            self.inquire(run)
+            if act:
+                self.inquire(run)
             self.learn_policy(run)
-            self.check_with(run)
+            if act:     # M7 option B: in the integrated build the M0-M6 inquiry agent asks (world_agents.questions)
+                self.check_with(run)
             if act:
                 self.outreach(run)
 

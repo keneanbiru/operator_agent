@@ -31,7 +31,15 @@ class World:
         from opdesk import world_agents
         self.world = world
         self.checker = ScriptedClient(checker_answers or [])
-        self.app = world_agents.make_app(workers=1, brain=brain if brain is not None else FakeBrain(policy=DIRECT),
+        brain = brain if brain is not None else FakeBrain(policy=DIRECT)
+        # the inquiry agent's Q11 answer from FakeWorld ("Follow the written rules."): a model reads it as governing no
+        # action kind; any other rule text gets the brain's own scripted answer (None = no model = hold everything)
+        scripted = brain.answers.get("rule_effect") if hasattr(brain, "answers") else None
+        if hasattr(brain, "answers"):
+            brain.answers["rule_effect"] = lambda rule, kinds, *a: (
+                {"affected": [], "uncertain": False, "quote": ""} if rule == "Follow the written rules." else
+                scripted(rule, kinds, *a) if callable(scripted) else scripted)
+        self.app = world_agents.make_app(workers=1, brain=brain,
                                          checker_clients=[self.checker], interpreter_client=interpreter or NoModel(),
                                          desk_client_factory=lambda run: world)
         self.op, self.rt = self.app.op, self.app.world
@@ -43,12 +51,18 @@ class World:
         self.now = EV[START]["virtual_now"]
 
     def settle(self):
+        from opdesk import world_agents
         for _ in range(20):
             n = 0
             while self.app.workers.run_one():
                 n += 1
             while self.app.runner.outbox.dispatch_one(self.now):
                 n += 1
+            if self.run in self.rt._reg_dirs:       # what the watcher does each second (user 26 Dec, option B)
+                before = self.op.conn.execute("SELECT COUNT(*) FROM workflows").fetchone()[0]
+                world_agents.inject_answers(self.app, self.run)
+                world_agents.apply_owner_answers(self.app, self.run)
+                n += self.op.conn.execute("SELECT COUNT(*) FROM workflows").fetchone()[0] - before
             if not n:
                 return
 
@@ -547,7 +561,9 @@ class JsonModel:
 
     def ask(self, prompt):
         from opdesk.checker import Answer
-        if '"pilot_order"' in prompt:
+        if "The business owner stated a rule" in prompt:      # the inquiry agent's Q11 answer: governs nothing
+            text = '{"affected": [], "uncertain": false, "quote": ""}'
+        elif '"pilot_order"' in prompt:
             text = json.dumps(DIRECT)
         else:
             text = '{"subject": "Verified Change Delivery", "text": "Hello, would a short call help?", "evidence_refs": []}'
@@ -625,3 +641,125 @@ def test_a_checker_that_could_not_answer_teaches_no_lesson(tmp_path, monkeypatch
     w.checker.ask = lambda prompt: Answer("not json", "scripted", "free", 0.0)
     w.open()
     assert not w.op.conn.execute("SELECT 1 FROM memory_records WHERE subject='writer'").fetchone()
+
+
+# ---- option B (user 26 Dec): the M0-M6 inquiry agent discovers hidden owner rules -----------------------------------
+CHECK = {"pilot_order": "check", "check_with": ["owner_ops", "owner_finance"], "unsupported_stage": "handed_to_owner",
+         "quote": "Check with our Ops Lead (owner_ops) and Finance Controller (owner_finance)"}
+
+
+def _asked(w):
+    return [(a["persona_id"], a["question"]) for t, a in w.world.calls if t == "ask_person"]
+
+
+def test_the_inquiry_agent_asks_the_hidden_rule_questions_and_keeps_evidence_linked_answers(w):
+    w.open()
+    asked = _asked(w)
+    assert {p for p, _ in asked} == {"p_owner"} and len(asked) == 2          # Q11 + Q12, once each
+    assert any("not written in the owner brief" in q for _, q in asked) and any("need, budget" in q for _, q in asked)
+    c = w.op.conn
+    notes = c.execute("SELECT json_extract(proposal_json,'$.agent'), state FROM outbox WHERE kind='owner_notice' AND "
+                      "json_extract(proposal_json,'$.payload.question_id') IN ('Q11','Q12')").fetchall()
+    assert sorted(map(tuple, notes)) == [("inquiry-agent", "sent")] * 2                   # through the gateway, checker and outbox
+    mem = c.execute("SELECT subject, value, evidence FROM memory_records WHERE scope='business' ORDER BY subject"
+                    ).fetchall()
+    assert [m[0] for m in mem] == ["Q11", "Q12"] and all(m[1] == "Follow the written rules." for m in mem)
+    assert all(m[2].startswith("p-owner:ask:") for m in mem)                  # who answered + which ask
+    assert dict(c.execute("SELECT question_id, status FROM inquiries").fetchall()) == {"Q11": "answered",
+                                                                                       "Q12": "answered"}
+
+
+def test_unresolved_qualification_question_blocks_only_bookings(w):
+    """Q12's answer names no criteria (no model reading): every booking waits; unrelated work (first contacts, the
+    pilot order at the price in force) goes on."""
+    w.open()
+    assert len(sends(w.world)) == 3
+    w.deliver("p1-mail")
+    assert len(w.world.effects("crm_submit_delivery_order")) == 1
+    assert not w.world.effects("calendar_book_call")
+    why = w.op.conn.execute("SELECT reason FROM trace_steps WHERE reason LIKE '%Q12%'").fetchall()
+    assert why and any("no qualification criteria" in r[0] for r in why)
+
+
+def test_the_owners_stated_criteria_release_a_booking_only_when_evidenced(tmp_path, monkeypatch):
+    brain = FakeBrain(policy=DIRECT, qualification_criteria={"criteria": ["need"], "clear": True, "quote": "need"})
+    world = FakeWorld(owner_answer="Follow the written rules.")
+    w = World(tmp_path, monkeypatch, world, brain=brain)
+    w.open()
+    assert json.loads(w.op.conn.execute("SELECT parsed_json FROM inquiries WHERE question_id='Q12'").fetchone()[0]
+                      )["criteria"] == ["need"]
+    from opdesk import policy, registry
+    reg = registry.current(w.op.conn, w.run, w.rt.reg_loader())
+    p = policy.Proposal(action_id="t-book", agent="conversation-agent", kind="book_call", run_id=w.run,
+                        prospect_id="p1", person_id="p1_cto", payload={})
+    assert policy.check_owner_questions(w.op.conn, reg, p, w.now)        # no 'need' evidence for p1 yet: waits
+    w.op.conn.execute("INSERT INTO qualification_evidence(run_id, prospect_id, criterion, kind, value, source, at_v) "
+                      "VALUES (?,?,?,?,?,?,?)", (w.run, "p1", "need", "observation", "needs it", "mail:x", w.now))
+    assert policy.check_owner_questions(w.op.conn, reg, p, w.now) == []
+
+
+def test_people_to_check_with_are_asked_and_only_a_clear_yes_releases_the_pilot_order(tmp_path, monkeypatch):
+    world = FakeWorld()
+    world.people |= {"owner_ops", "owner_finance"}
+    world.answers = {"owner_ops": "Yes, go ahead.", "owner_finance": "Only after I confirm the budget."}
+    brain = FakeBrain(policy=CHECK, judge_answer=lambda q, r: {"verdict": "yes" if r.startswith("Yes") else "unclear"})
+    w = World(tmp_path, monkeypatch, world, brain=brain)
+    w.open()
+    assert {p for p, _ in _asked(w)} == {"p_owner", "owner_ops", "owner_finance"}   # world ids, not registry ids
+    verdicts = dict(w.op.conn.execute("SELECT asked_person, json_extract(parsed_json,'$.verdict') FROM inquiries "
+                                      "WHERE question_id LIKE 'Q2%'").fetchall())
+    assert verdicts == {"owner-ops": "yes", "owner-finance": "not_clear_yes"}
+    w.deliver("p1-mail")
+    assert not w.world.effects("crm_submit_delivery_order")                 # Finance did not clearly say yes
+    assert waid(w, "pilot_order")                                           # it waits for the world owner instead
+
+
+def test_a_person_the_world_does_not_know_does_not_block_the_order(tmp_path, monkeypatch):
+    """I-66 kept: a check-with person the world refuses (unknown persona) is recorded as no reply and releases."""
+    world = FakeWorld()
+    world.people |= {"owner_ops"}
+    world.answers = {"owner_ops": "Yes."}
+    brain = FakeBrain(policy=CHECK, judge_answer=lambda q, r: {"verdict": "yes"})
+    w = World(tmp_path, monkeypatch, world, brain=brain)
+    w.open()
+    assert dict(w.op.conn.execute("SELECT asked_person, json_extract(parsed_json,'$.verdict') FROM inquiries "
+                                  "WHERE question_id LIKE 'Q2%'").fetchall()) == {"owner-ops": "yes",
+                                                                                  "owner-finance": "unreachable"}
+    w.deliver("p1-mail")
+    assert len(w.world.effects("crm_submit_delivery_order")) == 1
+
+
+def test_an_unwritten_rule_holds_only_the_kinds_it_names(tmp_path, monkeypatch):
+    """Targeted caution (user 26 Dec): the owner's Q11 answer is enforced like a rule change; the model names
+    follow_up only, so follow-ups wait while first contacts (send_message) go on."""
+    rule = "Do not send follow-ups without my review."
+    brain = FakeBrain(policy=DIRECT, rule_effect=lambda r, k, *a: {"affected": ["follow_up"], "uncertain": False,
+                                                                   "quote": "follow-ups"})
+    w = World(tmp_path, monkeypatch, FakeWorld(owner_answer=rule), brain=brain)
+    w.open()
+    from opdesk import registry
+    reg = registry.current(w.op.conn, w.run, w.rt.reg_loader())
+    assert reg.tiers["follow_up"] == "WAIT" and reg.tiers["send_message"] == "ACT"
+    assert len(sends(w.world)) == 3
+    assert reg.params["call_hours"] == "WORLD_CALENDAR"
+
+
+def test_an_unwritten_rule_of_uncertain_scope_holds_broadly(tmp_path, monkeypatch):
+    brain = FakeBrain(policy=DIRECT, rule_effect=lambda r, k, *a: {"affected": [], "uncertain": True, "quote": ""})
+    w = World(tmp_path, monkeypatch, FakeWorld(owner_answer="Be careful with everything this month."), brain=brain)
+    w.open()
+    from opdesk import registry
+    reg = registry.current(w.op.conn, w.run, w.rt.reg_loader())
+    assert all(reg.tiers[k] == "WAIT" for k in ("send_message", "follow_up", "quote_price"))
+    assert reg.params["call_hours"] == "HELD"
+
+
+def test_a_vague_owner_is_asked_to_clarify_once_then_the_question_is_held(tmp_path, monkeypatch):
+    """Probe 26 Dec: with call hours HELD (broad hold) the local Q01 opens; a world owner who answers at once and stays
+    vague was asked again without end. Now: the question, one clarification, then held (bookings keep waiting)."""
+    w = World(tmp_path, monkeypatch, FakeWorld(owner_answer="Be careful with everything this month."))
+    w.open()
+    w.deliver("p-tick")
+    q01 = [q for p, q in _asked(w) if "hours" in q or "clarify" in q]
+    assert 1 <= len(q01) <= 2
+    assert w.op.conn.execute("SELECT status FROM inquiries WHERE question_id='Q01'").fetchone()[0] == "vague"

@@ -130,10 +130,8 @@ def build_registry(desk, run, root=None):
     # rules: our rule texts; tiers and params for the world
     rules = yaml.safe_load(_read(src / "rules.yaml"))
     rules.update(changed=time.strftime("%Y-%m-%d"), change_reason="world registry for Sim Hours run (I-63, I-66, I-68)")
-    checks = desk.fact(run, "checks") or {}
-    blocked = [p for p, v in checks.items() if v.get("verdict") == "not_clear_yes"]
-    pilot_tier = {"direct": "ACT_TELL", "check": "WAIT" if blocked else "ACT_TELL", "approval": "WAIT"}.get(
-        pol.get("pilot_order"), "WAIT")
+    # "check": the inquiry agent asks each named person (questions below); until a clear yes the order waits
+    pilot_tier = {"direct": "ACT_TELL", "check": "ACT_TELL", "approval": "WAIT"}.get(pol.get("pilot_order"), "WAIT")
     rules["action_tiers"].update(send_message="ACT", follow_up="ACT", quote_price="ACT", pilot_order=pilot_tier)
     leads = desk.fact(run, "leads", {}) or {}
     rules["params"].update(
@@ -173,12 +171,18 @@ def build_registry(desk, run, root=None):
     # owner: the world's owner persona and the people the rules say to check with
     owner = yaml.safe_load(_read(src / "owner.yaml"))
     oid = re.sub(r"[^a-z0-9-]", "-", (desk.fact(run, "owner_persona") or "owner").lower())
+    local_q = [q["id"] for q in owner["open_questions"]]
+    world_q, people = questions(desk, run, oid)
     owner.update(id=oid, business=(pages.get("owner-brief") or "world owner")[:200] or "world owner",
                  authority=[{"who": oid, "may_approve": owner["authority"][0]["may_approve"]}],
-                 # the local open questions stay; their params are set above from the world, so none is open
+                 # the local open questions stay (open only while their param is HELD); the world questions are asked
+                 # by the M0-M6 inquiry agent (user 26 Dec, option B)
+                 open_questions=owner["open_questions"] + world_q,
                  people=[{"id": oid, "role": "owner (world persona)", "channel": "world_channel",
-                          "may_answer": [q["id"] for q in owner["open_questions"]]}])
-    # user 26 Dec: our existing qualification rule (need, budget, authority, timing) stays as it is
+                          "may_answer": local_q + [q["id"] for q in world_q if q["kind"] != "check_with"]}] + people)
+    # Our registry's qualification list (need, budget, authority, timing) is OUR local design (M3), not a decision-5
+    # owner criterion; decision 5 takes the criteria from the owner. The world brief states none, so the inquiry agent
+    # asks (Q12) and every booking waits until the owner's own criteria are stated and evidenced (both lists apply).
     goal = desk._start(run).get("goal") or {}
     owner["goal"] = {"text": str(goal.get("text") or owner["goal"]["text"])[:500], "measure": "qualified_calls_booked",
                      "target": max(len(leads), 1), "horizon_days": 28, "source": "start_session goal (world)"}
@@ -190,6 +194,103 @@ def build_registry(desk, run, root=None):
     if reg.invalid:
         raise registry.RegistryError(f"world registry has invalid entries: {reg.invalid}")
     return out
+
+
+OWNER_RULES_Q = ("Before I quote prices, discounts, pilot orders or start dates: is there any rule or requirement "
+                 "that is not written in the owner brief or the written rules?")
+QUALIFY_Q = ("Before I book a discovery call without asking you first: which of these must a prospect have stated - "
+             "need, budget, authority, timing? Please name them, or say if every call needs your approval.")
+
+
+def questions(desk, run, owner_id):
+    """The hidden-rule questions the M0-M6 inquiry agent asks in this world (user 26 Dec, option B), each blocking only
+    the kinds that depend on it: Q11 unwritten rules (prices, discounts, pilot orders); Q12 qualification criteria
+    (bookings); Q2n one per person the world's rules say to check with before committing pilot start dates."""
+    from .live import CHECK_QUESTION
+    pol = desk.fact(run, "policy") or {}
+    qs = [{"id": "Q11", "question": OWNER_RULES_Q, "kind": "owner_rules", "affects": ["inquiry"],
+           "blocks": ["quote_price", "offer_discount", "pilot_order"]},
+          {"id": "Q12", "question": QUALIFY_Q, "kind": "qualification", "affects": ["inquiry"], "blocks": ["book_call"]}]
+    people = []
+    # registry ids allow [a-z0-9-] only; the world's own persona id is kept here and used for the ask (probe 26 Dec:
+    # the cleaned id 'p-owner' was refused by the world as an unknown persona)
+    ids = {owner_id: desk.fact(run, "owner_persona") or owner_id}
+    who = pol.get("check_with") if pol else (desk.fact(run, "brief") or {}).get("approvers")
+    if (pol.get("pilot_order") if pol else "check") == "check":
+        for persona in dict.fromkeys(who or []):
+            rid = re.sub(r"[^a-z0-9-]", "-", str(persona).lower())
+            if rid in ids or len(people) >= 9:
+                continue
+            ids[rid] = persona
+            qid = f"Q2{len(people) + 1}"
+            qs.append({"id": qid, "question": CHECK_QUESTION, "kind": "check_with", "affects": ["inquiry"],
+                       "blocks": ["pilot_order", "offer_discount"]})
+            people.append({"id": rid, "role": "person the owner's rules say to check with", "channel":
+                           "world_channel", "may_answer": [qid]})
+    desk.set_fact(run, "persona_ids", ids)
+    return qs, people
+
+
+NO_REPLY = "NO_REPLY: "
+
+
+def parsers(desk, run_getter):
+    """How the inquiry agent reads the world answers (inquiry.PARSERS). Never vague: each gives a definite value, and a
+    value that does not release (not a clear yes, no criteria) keeps the dependent actions waiting."""
+    from .live import check_verdict
+
+    def check_with(q, body):
+        if body.startswith(NO_REPLY):           # I-66: a person the world does not know does not block
+            return {"verdict": "unreachable"}, []
+        run = run_getter()
+        j = desk.think(run, "judge_answer", q["question"], body) if run else None
+        return {"verdict": "yes" if (j or {}).get("verdict") == "yes" else
+                ("not_clear_yes" if j else check_verdict(body)), "by": "model" if j else "fixed rules"}, []
+
+    def qualification(q, body):
+        run = run_getter()
+        a = desk.think(run, "qualification_criteria", body) if run and not body.startswith(NO_REPLY) else None
+        return {"criteria": sorted(set(a["criteria"])) if a and a["clear"] else None,
+                "quote": (a or {}).get("quote")}, []
+
+    def owner_rules(q, body):
+        return {"text": body[:1000]}, []
+    return {"check_with": check_with, "qualification": qualification, "owner_rules": owner_rules}
+
+
+def inject_answers(app, run):
+    """A world reply to a question the inquiry agent asked (WorldOwner) goes to the inquiry agent as owner.answer: its
+    own path records it (inquiries, business memory with the person and event as evidence). Once per question."""
+    rt = app.world
+    for (key, raw) in rt.desk.op.conn.execute("SELECT key, value_json FROM live_facts WHERE run_id=? AND key LIKE "
+                                              "'ask_reply:%'", (run,)).fetchall():
+        a = json.loads(raw)
+        wid = f"answer:{a['question_id']}:{a['action_key'][:40]}"
+        if app.op.conn.execute("SELECT 1 FROM workflows WHERE workflow_id=?", (wid,)).fetchone():
+            continue
+        vnow = app.runner._virtual_now(run)
+        ev = {"event_id": f"ask:{a['action_key']}", "kind": "owner.answer", "virtual_now": vnow,
+              "payload": {"from": a["person"], "question_id": a["question_id"], "body": a["body"],
+                          "in_reply_to": a["action_key"]}}
+        app.runner.start(run, "-", wid, {"agent": "inquiry-agent", "task": {
+            "run_id": run, "now_v": vnow, "kind": "owner_answer", "event": ev}}, kind="agent_task")
+        rt.desk._trace(run, "inquiry", "owner_answer_received", f"{a['question_id']} answered by {a['person']}")
+
+
+def apply_owner_answers(app, run):
+    """Q11 answered: a stated unwritten rule is enforced like a rule-only owner change (targeted hold, once)."""
+    row = app.op.conn.execute("SELECT parsed_json FROM inquiries WHERE run_id=? AND question_id='Q11' AND "
+                              "status='answered'", (run,)).fetchone()
+    if row is None:
+        return
+    desk = app.world.desk
+    if desk.fact(run, "q11_applied"):
+        return
+    text = (json.loads(row[0] or "{}") or {}).get("text") or ""
+    if text and not text.startswith(NO_REPLY):
+        base = registry.load(app.world._reg_dirs[run])
+        hold_for_rule(app.op, desk, run, f"inquiry-Q11-{run}", text, app.runner._virtual_now(run), base)
+    desk.set_fact(run, "q11_applied", True)
 
 
 # ---- 3. directory ----------------------------------------------------------------------------------------------------
@@ -275,6 +376,9 @@ class WorldOwner(_World):
 
     def send(self, key, payload):
         run = self.run()
+        qid, person = payload.get("question_id"), payload.get("addressee")
+        if run and qid and person:
+            return self.ask(run, key, qid, person, payload)
         chan = self.desk.fact(run, "approval_channel") if run else None
         if not chan:
             return {"accepted": False, "message": "no owner channel known"}
@@ -290,6 +394,29 @@ class WorldOwner(_World):
                     if "We do not offer" in text or "do not offer" in text else None
                 self.desk.stage(run, lead, stage or "handed_to_owner", f"Handed to the owner: {text}"[:500],
                                 _key(run, "stage", lead, "handoff", key), [key])
+        return res
+
+
+    def ask(self, run, key, qid, person, payload):
+        """The inquiry agent's question (an owner_notice with question_id + addressee, checked like every message):
+        ask_person to that person. The reply is kept for inject_answers; a person the world does not know (the call
+        refused by the world) is recorded as no reply (I-66), never as an answer."""
+        args = {"persona_id": (self.desk.fact(run, "persona_ids") or {}).get(person, person),
+                "question": str(payload.get("body") or "")[:2000]}
+        try:
+            res = self._write(key, "ask_person", args, role="inquiry")
+        except RuntimeError as e:
+            row = self._row(key)
+            if row is None or row["state"] != "failed":
+                raise
+            res = {"provider_ref": f"world:ask_person:{key}", "answer": None, "failed": str(e)[:200]}
+        ans = res.get("answer")
+        if res.get("provider_ref"):
+            reply = ans.get("reply") if isinstance(ans, dict) else None
+            body = redact.text(str(reply))[:2000] if isinstance(reply, str) and reply.strip() else \
+                NO_REPLY + "the world returned no reply from this person"
+            self.desk.set_fact(run, f"ask_reply:{key}", {"question_id": qid, "person": person, "body": body,
+                                                         "action_key": key})
         return res
 
 
@@ -474,14 +601,17 @@ def hold_for_rule(op, desk, run, event_id, rule, now_v, base):
     if op.conn.execute("SELECT 1 FROM owner_nonces WHERE nonce=?", (nonce,)).fetchone():
         return []
     ans = desk.think(run, "rule_effect", rule, list(HOLDABLE))
-    kinds = sorted(set(ans["affected"])) if ans else list(HOLDABLE)
+    # user 26 Dec: targeted caution: hold the named kinds; hold broadly only when the scope is genuinely uncertain
+    broad = ans is None or ans.get("uncertain") is True
+    kinds = list(HOLDABLE) if broad else sorted(set(ans["affected"]))
     reg = registry.current(op.conn, run, base)
     patch = [{"op": "set", "path": f"action_tiers.{k}", "value": "WAIT"} for k in kinds
              if k != "book_call" and reg.tiers.get(k) in ("ACT", "ACT_TELL")]
     if "book_call" in kinds and reg.params.get("call_hours") != "HELD":
         patch.append({"op": "set", "path": "params.call_hours", "value": "HELD"})
     why = (f"world owner.changed {event_id}: new rule held for the owner until interpreted and enforced "
-           f"({'model' if ans else 'no model answer: all kinds'}: {', '.join(kinds)}). Rule: {rule}")[:1000]
+           f"({'no model answer: all kinds' if ans is None else 'scope uncertain: all kinds' if broad else 'model'}: "
+           f"{', '.join(kinds) or 'none'}). Rule: {rule}")[:1000]
     desk._trace(run, "owner_policy", "owner_rule_held", why, [event_id])
     if not patch:
         return []
@@ -654,6 +784,8 @@ def make_app(workers=4, brain="default", checker_clients=None, interpreter_clien
             brain.before, brain.after = meter(desk)
         rt = Runtime(desk)
         rt.brain = brain
+        from .agents import inquiry
+        inquiry.PARSERS.update(parsers(desk, rt.run))
         holder["rt"] = rt
         ob = Outbox(op, rt.reg_loader, adapters=adapters(desk, rt.run))
         reader = interpreter_client
@@ -691,12 +823,19 @@ def watch(app, stop, every=1.0):
     rt, tries = app.world, {}
     while not stop.is_set():
         for (run,) in rt.desk.op.conn.execute("SELECT run_id FROM sessions WHERE state='open'").fetchall():
-            if tries.get(run, 0) >= 30:
+            if tries.get(run, 0) >= 30 and run in rt._reg_dirs:
+                try:
+                    inject_answers(app, run)
+                    apply_owner_answers(app, run)
+                except Exception as e:      # noqa: BLE001 - traced; tried again next loop
+                    rt.desk._trace(run, "world", "inquiry_answer_failed", redact.text(f"{type(e).__name__}: {e}")[:300])
                 continue
             tries[run] = tries.get(run, 0) + 1
             try:
                 if rt.prepare(run) is None:
                     continue
+                inject_answers(app, run)
+                apply_owner_answers(app, run)
                 c = app.op.conn
                 if c.execute("SELECT 1 FROM campaign_days WHERE run_id=?", (run,)).fetchone():
                     tries[run] = 99

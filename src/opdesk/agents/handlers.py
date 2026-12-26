@@ -497,12 +497,17 @@ def inquiry_handler(ctx):
         qid = payload["question_id"]
         # Ask the respondent first. If their clarification is still incomplete, ask the owner.
         addressee = ctx.view.read("registry:owner")["id"] if answer["followup"] else payload["from"]
-        body = f"{qid}: " + book["clarify"].format(parts=", ".join(answer["vague"]))
-        out.proposals.append(ctx.proposal(
-            "owner_notice", {**_message("owner", book["subject"], body), "question_id": qid,
-                             "addressee": addressee},
-            refs=answer["refs"], basis="owner",
-        ))
+        if answer["followup"] and addressee == payload["from"]:
+            # this person was already asked to clarify (M7 probe 26 Dec: a world owner who answers at once and stays
+            # vague was asked again without end). The question stays open; what it blocks keeps waiting.
+            out.notes.append(f"{qid}: still vague after one clarification; held for the owner.")
+        else:
+            body = f"{qid}: " + book["clarify"].format(parts=", ".join(answer["vague"]))
+            out.proposals.append(ctx.proposal(
+                "owner_notice", {**_message("owner", book["subject"], body), "question_id": qid,
+                                 "addressee": addressee},
+                refs=answer["refs"], basis="owner",
+            ))
     elif status == "contradictory":
         # The inquiry entry cannot grant handoff_to_owner. Its authorized
         # owner_notice carries the escalation to the same owner destination.

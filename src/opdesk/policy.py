@@ -537,6 +537,34 @@ def check_controls(conn, reg, p, now_v):
     return out
 
 
+def check_owner_questions(conn, reg, p, now_v):
+    """M7 (user 26 Dec, option B): a world question about a hidden owner rule that is not answered blocks ONLY the
+    action kinds it names (unrelated work goes on). check_with: only a clear yes (or a person the world does not know,
+    I-66) releases; qualification: only the owner's stated criteria, each with evidence for this prospect, release
+    (our own R09 qualification still applies on top); owner_rules: released once answered (the answer's own effect is
+    a held rule change, world_agents.apply_owner_answers)."""
+    out = []
+    for q in reg.owner.get("open_questions", []):
+        if q["affects"] != ["inquiry"] or p.kind not in q["blocks"]:
+            continue
+        row = conn.execute("SELECT status, parsed_json FROM inquiries WHERE run_id=? AND question_id=?",
+                           (p.run_id, q["id"])).fetchone()
+        val = json.loads(row["parsed_json"]) if row is not None and row["parsed_json"] else None
+        if row is None or row["status"] != "answered" or not isinstance(val, dict):
+            out.append(("WAIT", "R05", f"owner question {q['id']} ({q['kind']}) is not answered yet; {p.kind} waits"))
+        elif q["kind"] == "check_with" and val.get("verdict") not in ("yes", "unreachable"):
+            out.append(("WAIT", "R05", f"{q['id']}: the person checked with did not clearly say yes; {p.kind} waits"))
+        elif q["kind"] == "qualification":
+            crit = val.get("criteria")
+            if not isinstance(crit, list):
+                out.append(("WAIT", "R09", f"{q['id']}: the owner stated no qualification criteria; the booking waits"))
+            elif crit:
+                from .agents import pipeline
+                if not (p.prospect_id and pipeline.qualified(conn, p.run_id, p.prospect_id, crit)):
+                    out.append(("WAIT", "R09", f"{q['id']}: the owner's criteria {crit} are not all evidenced"))
+    return out
+
+
 def check_recipient(conn, reg, p, now_v):
     if p.kind in OWNER_KINDS and (p.payload or {}).get("addressee"):
         person = p.payload["addressee"]
@@ -587,7 +615,7 @@ def implied_kinds(p):
 
 
 CHECKS = (check_controls, check_recipient, check_opt_out, check_injection, check_prices, check_discounts, check_claims,
-          check_pilot, check_declined, check_unresolved, check_contact_cadence, check_booking)
+          check_pilot, check_declined, check_unresolved, check_contact_cadence, check_booking, check_owner_questions)
 
 
 def decide(conn, reg, p: Proposal, now_v) -> Decision:

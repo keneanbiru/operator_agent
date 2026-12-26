@@ -88,7 +88,8 @@ class FakeBrain:
         self.answers, self.calls, self.trace = {"check_email": {"verdict": "pass", "reasons": []}, **answers}, [], None
 
     def __getattr__(self, name):
-        if name in ("policy", "read_mail", "write_email", "judge_answer", "check_email", "rule_effect"):
+        if name in ("policy", "read_mail", "write_email", "judge_answer", "check_email", "rule_effect",
+                    "qualification_criteria"):
             def call(*args):
                 self.calls.append((name, args))
                 a = self.answers.get(name)

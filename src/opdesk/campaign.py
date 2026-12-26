@@ -72,7 +72,7 @@ def plan(runner, run, reg, now):
                 break
     done["scored"] = score_due(c, run, now)
     done["strategy"] = learn(c, run, reg, now)
-    if open_q:
+    if any(q["affects"] != inquiry.WORLD for q in open_q):
         return done                    # first contacts wait for the owner rules they depend on (as before M5)
     day = policy.utc_iso(now)[:10]
     st = strategy(c, run)
