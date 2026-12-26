@@ -332,8 +332,7 @@ def conversation(ctx):
             # M7 (I-68): the world lists the owner's open slots; the router passed the first one with the task
             slots = t.data.get("world_slots") or []
             out.facts.append(Fact(t.prospect_id, "meeting_request", body, ref))
-            # I-68: in the world the qualifying need is the prospect's own written request for a call (observed)
-            out.qualification["need"] = Fact(t.prospect_id, "need", body[:300], ref)
+            # user 26 Dec: qualification evidence comes only from the existing rules (interpreter facts), not the request
             if not slots:
                 handoff("unclear")
                 return out

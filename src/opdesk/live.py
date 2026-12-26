@@ -336,6 +336,8 @@ class LiveDesk:
         if tool in ("crm_create_quote", "crm_submit_delivery_order", "teamchat_request_approval"):
             pid = args.get("product_id") or self.fact(run, f"order:{args.get('subject')}", {}).get("product_id")
             cents = args.get("price_cents", args.get("amount"))
+            if tool == "teamchat_request_approval" and pid is None and cents == 0:
+                return          # an approval request with no money in it (e.g. a booking): no price to check (R1)
             want = self.price_in_force(run, pid)
             disc = args.get("discount_pct") or 0
             if want is None or cents != round(want * (100 - disc) / 100):

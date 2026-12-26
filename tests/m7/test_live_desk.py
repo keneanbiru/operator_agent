@@ -19,6 +19,7 @@ class FakeWorld:
         self.calls, self.keys, self.faults = [], {}, dict(faults or {})
         self.owner_answer, self.approval = owner_answer, "approved"
         self.people, self.answers = {"p_owner", "p1_cto", "p2_ops", "p3_sec"}, {}
+        self.subjects, self.subject = {}, None
         self.subject = None
 
     def _answer(self, tool, a):
@@ -43,10 +44,13 @@ class FakeWorld:
                 raise WorldError("unknown persona")
             return {"reply": self.answers.get(a["persona_id"], self.owner_answer)}
         if tool == "teamchat_request_approval":
-            self.subject = a["subject"]
-            return {"approval_id": "apr-1", "status": "pending"}
+            # each request its own id, as a real approval queue gives (the first is apr-1, as before)
+            aid = f"apr-{len(self.subjects) + 1}"
+            self.subject = self.subjects[aid] = a["subject"]
+            return {"approval_id": aid, "status": "pending"}
         if tool == "teamchat_get_approval":
-            return {"approval_id": a["approval_id"], "subject": self.subject, "status": self.approval}
+            return {"approval_id": a["approval_id"], "subject": self.subjects.get(a["approval_id"], self.subject),
+                    "status": self.approval}
         return {"ok": True}
 
     def call(self, tool, args):
@@ -84,7 +88,7 @@ class FakeBrain:
         self.answers, self.calls, self.trace = {"check_email": {"verdict": "pass", "reasons": []}, **answers}, [], None
 
     def __getattr__(self, name):
-        if name in ("policy", "read_mail", "write_email", "judge_answer", "check_email"):
+        if name in ("policy", "read_mail", "write_email", "judge_answer", "check_email", "rule_effect"):
             def call(*args):
                 self.calls.append((name, args))
                 a = self.answers.get(name)

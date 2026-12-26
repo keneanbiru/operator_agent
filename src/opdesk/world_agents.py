@@ -65,6 +65,31 @@ def _contacts(desk, run, lead_id):
     return [x for x in emails if f'"{x}"' in details] or [x for x in emails if x.startswith(lead_id + "_")]
 
 
+def world_send_cap(desk, run):
+    """The daily send limit the WORLD states: each reachable email channel's own daily quota (used_today +
+    remaining_today, channel list). Nothing stated -> HELD (sends wait for the owner), never a guessed number."""
+    leads = desk.fact(run, "leads", {}) or {}
+    mine = {f"person:{x}" for lid in leads for x in _contacts(desk, run, lid)}
+    total = 0
+    for ch in desk.fact(run, "channels", []) or []:
+        if ch.get("owner") in mine and ch.get("kind") == "comms/email":
+            u, r = ch.get("used_today"), ch.get("remaining_today")
+            if isinstance(u, int) and isinstance(r, int) and not isinstance(u, bool) and not isinstance(r, bool):
+                total += u + r
+    return total if total > 0 else "HELD"
+
+
+def world_product(text, products):
+    """The product a mail names, by the WORLD's own product ids and names (audit fix 4: no 'product-x' pattern).
+    None when no product or more than one is named."""
+    low = f" {(text or '').lower()} "
+    found = {pid for pid, prod in (products or {}).items()
+             if re.search(rf"(?<![\w-]){re.escape(pid.lower())}(?![\w-])", low)
+             or (isinstance(prod, dict) and isinstance(prod.get("name"), str) and len(prod["name"]) >= 4
+                 and re.search(rf"(?<!\w){re.escape(prod['name'].lower())}(?!\w)", low))}
+    return found.pop() if len(found) == 1 else None
+
+
 def _read(path):
     with paths.runtime_open(path, encoding="utf-8") as f:       # the runtime's only file reader
         return f.read()
@@ -111,16 +136,19 @@ def build_registry(desk, run, root=None):
         pol.get("pilot_order"), "WAIT")
     rules["action_tiers"].update(send_message="ACT", follow_up="ACT", quote_price="ACT", pilot_order=pilot_tier)
     leads = desk.fact(run, "leads", {}) or {}
-    reach = sum(len(_contacts(desk, run, lid)) for lid in leads)
     rules["params"].update(
-        # I-68: the owner's calendar lists only bookable slots; a listed open slot is inside the owner's call hours
+        # I-68 (user 26 Dec): calendar availability determines valid slots, subject to explicit owner restrictions
+        # (an owner rule change about calls holds every booking: hold_for_rule)
         call_hours="WORLD_CALENDAR",
-        # I-68: no cap is written in the world's rules; derived: each reachable contact may get one message a day
-        global_daily_send_cap=max(reach, 1))
+        global_daily_send_cap=world_send_cap(desk, run))
     (tmp / "rules.yaml").write_text(yaml.safe_dump(rules, sort_keys=False, allow_unicode=True))
     # products: the brief's products at the price in force; claims = the catalogue's evidence ids
     (tmp / "products").mkdir()
     forbidden = cat.get("forbidden") or []
+    # user 26 Dec: pilot capacity is NOT invented from the number of leads. The world states none, so the owner's own
+    # existing rule in our product registry applies (pilots_at_once of our registered products; the strictest).
+    own = registry.load(src).products.values()
+    capacity = min(int(p["capacity"]["pilots_at_once"]) for p in own)
     for pid, prod in (brief.get("products") or {}).items():
         cents = desk.price_in_force(run, pid)
         entry = {
@@ -129,7 +157,7 @@ def build_registry(desk, run, root=None):
             "prices": [{"name": "pilot", "amount_usd": cents / 100, "currency": "USD", "unit": "pilot"}] if cents else [],
             "approved_discounts": [],
             "claims": [{"id": eid, "text": text, "evidence": pin} for eid, text in (cat.get("evidence") or {}).items()],
-            "capacity": {"pilots_at_once": max(len(leads), 1)},     # I-68: the world states no capacity limit
+            "capacity": {"pilots_at_once": capacity},       # our owner's existing rule (registries/products), not invented
             "pilot": {"max_changes": 0},
             "delivers": _describe(pages.get("owner-brief") or "", pid, prod["name"]),
             # the seller's name is in the checker's product description (real-model run 3: a decline naming the
@@ -149,9 +177,8 @@ def build_registry(desk, run, root=None):
                  authority=[{"who": oid, "may_approve": owner["authority"][0]["may_approve"]}],
                  # the local open questions stay; their params are set above from the world, so none is open
                  people=[{"id": oid, "role": "owner (world persona)", "channel": "world_channel",
-                          "may_answer": [q["id"] for q in owner["open_questions"]]}],
-                 qualification={"criteria": ["need"], "source": "I-68: in the world a prospect's own request for a "
-                                "call or pilot is the qualifying need (owner brief MEASURE: booked call)"})
+                          "may_answer": [q["id"] for q in owner["open_questions"]]}])
+    # user 26 Dec: our existing qualification rule (need, budget, authority, timing) stays as it is
     goal = desk._start(run).get("goal") or {}
     owner["goal"] = {"text": str(goal.get("text") or owner["goal"]["text"])[:500], "measure": "qualified_calls_booked",
                      "target": max(len(leads), 1), "horizon_days": 28, "source": "start_session goal (world)"}
@@ -294,7 +321,9 @@ class WorldFactory(_World):
         client = ((self.desk.fact(run, "leads", {}) or {}).get(lead) or {}).get("company", lead)
         pid = payload.get("product_id")
         cents = self.desk.price_in_force(run, pid)
-        week = payload.get("start_week") or "week-1"
+        week = payload.get("start_week")
+        if not week:                    # never a guessed start week (audit): nothing is sent
+            return {"accepted": False, "message": "pilot order without the prospect's start week"}
         return self._write(key, "crm_submit_delivery_order", {
             "order_id": f"ord-{lead}-{pid}", "lead_id": lead, "product_id": pid, "client_name": client,
             "request_text": str(payload.get("request_text") or payload.get("spec") or "")[:1000],
@@ -413,14 +442,54 @@ def approval_decided(op, desk, run, event_id, payload, now_v):
 def owner_changed(op, desk, run, event_id, payload, now_v, base):
     """owner.changed -> the live desk records the price change (it gates the world writes) and, when the change is in
     force, the run's registry gets a versioned change through the unchanged owner path (registry.record_change)."""
-    from . import owner
     _bound(op, run, event_id)
     pid, cents, day = payload.get("product_id"), payload.get("new_pilot_price_cents"), payload.get("effective_day")
+    rule = payload.get("new_rule")
+    if "new_pilot_price_cents" not in payload:
+        # user 26 Dec: an authenticated RULE-only change is accepted; the actions it could affect are held for the
+        # owner until the rule is interpreted and enforced
+        if not (isinstance(rule, str) and rule.strip()):
+            raise AuthorityRefused("owner.changed without a price or a rule")
+        desk.on_owner_changed(run, event_id, payload)        # R11: the brief is re-read
+        return hold_for_rule(op, desk, run, event_id, rule.strip()[:4000], now_v, base)
     if not (isinstance(pid, str) and isinstance(cents, int) and not isinstance(cents, bool) and cents > 0
             and isinstance(day, int) and not isinstance(day, bool) and day >= 0):
         raise AuthorityRefused("owner.changed needs product_id, new_pilot_price_cents (>0) and effective_day")
     desk.on_owner_changed(run, event_id, payload)            # proven: price_changes + brief re-read + owner policy
     return apply_due(op, desk, run, now_v, base)
+
+
+# action kinds an owner rule can restrict: everything the agents may do toward prospects or the world on their own
+HOLDABLE = ("send_message", "follow_up", "quote_price", "offer_discount", "book_call", "pilot_order",
+            "pilot_scope_confirm")
+
+
+def hold_for_rule(op, desk, run, event_id, rule, now_v, base):
+    """A rule-only owner change: the model names the kinds the rule could restrict (it can only ADD holds); without a
+    model answer EVERY holdable kind is held. Held = tier WAIT (each such action goes to the world owner's approval
+    queue); bookings are held through call_hours=HELD because R09 may otherwise relax them. Recorded once (nonce) as
+    a versioned registry change through the unchanged owner path."""
+    from . import owner
+    nonce = f"world:{event_id}:rule"
+    if op.conn.execute("SELECT 1 FROM owner_nonces WHERE nonce=?", (nonce,)).fetchone():
+        return []
+    ans = desk.think(run, "rule_effect", rule, list(HOLDABLE))
+    kinds = sorted(set(ans["affected"])) if ans else list(HOLDABLE)
+    reg = registry.current(op.conn, run, base)
+    patch = [{"op": "set", "path": f"action_tiers.{k}", "value": "WAIT"} for k in kinds
+             if k != "book_call" and reg.tiers.get(k) in ("ACT", "ACT_TELL")]
+    if "book_call" in kinds and reg.params.get("call_hours") != "HELD":
+        patch.append({"op": "set", "path": "params.call_hours", "value": "HELD"})
+    why = (f"world owner.changed {event_id}: new rule held for the owner until interpreted and enforced "
+           f"({'model' if ans else 'no model answer: all kinds'}: {', '.join(kinds)}). Rule: {rule}")[:1000]
+    desk._trace(run, "owner_policy", "owner_rule_held", why, [event_id])
+    if not patch:
+        return []
+    who = reg.owner["authority"][0]["who"]
+    proof = owner.sign(op.dir, registry.change_action(run, patch, why), nonce=nonce)
+    with tx(op.conn):
+        return [registry.record_change(op.conn, op.dir, run, patch, why, who, now_v, proof, f"world:{event_id}",
+                                       base=base)]
 
 
 def apply_due(op, desk, run, now_v, base):
@@ -513,11 +582,15 @@ class Runtime:
             fixed = live.read_mail(payload.get("subject"), payload.get("body"), cat.get("forbidden", []),
                                    set(brief.get("products") or {}))
             offered = [p for p in (self.desk._start(run_id).get("products") or []) if p in (brief.get("products") or {})]
-            pid = fixed["product_id"] or (offered[0] if len(offered) == 1 else None)
+            named = world_product(f"{payload.get('subject') or ''} {payload.get('body') or ''}", brief.get("products"))
+            pid = named or fixed["product_id"] or (offered[0] if len(offered) == 1 else None)
             data = {"world_slots": self.slots(run_id)[:1], "product_id": pid}
             out = [("conversation-agent", {**base, "kind": "mail_received", "prospect_id": lead, "person_id": frm,
                                            "event": ev, "data": data}, lead)]
-            if fixed["pilot"] and fixed["intent"] == "ready" and pid:
+            if fixed["pilot"] and fixed["intent"] == "ready" and pid and not fixed["start_week"]:
+                # no start week named: no order is placed on a guessed week (the conversation agent answers)
+                self.desk._trace(run_id, "pilot", "pilot_without_start_week", f"{lead}: pilot asked, no start week")
+            if fixed["pilot"] and fixed["intent"] == "ready" and pid and fixed["start_week"]:
                 # G4 rule kept: only the fixed rules' explicit order/start request starts the pilot agent
                 quote = (payload.get("body") or "")[:500]
                 out.append(("pilot-agent", {**base, "kind": "pilot_signed", "prospect_id": lead, "person_id": frm,
@@ -577,6 +650,8 @@ def make_app(workers=4, brain="default", checker_clients=None, interpreter_clien
     def factory(op):
         owner.init_key(op.dir) if not (op.dir / "owner" / "owner.key").exists() else None
         desk = live.LiveDesk(op, client_factory=desk_client_factory, brain=brain)
+        if brain is not None and hasattr(brain, "before"):
+            brain.before, brain.after = meter(desk)
         rt = Runtime(desk)
         rt.brain = brain
         holder["rt"] = rt
@@ -647,15 +722,33 @@ def compose(p, task):
     key = f"draft:{p.action_id}"
     d = desk.fact(run, key)
     if d is None:
+        from . import context
         brief, cat = desk.fact(run, "brief") or {}, desk.fact(run, "catalogue") or {}
         lead = ((desk.fact(run, "leads", {}) or {}).get(p.prospect_id) or {})
         prices = {pr["name"]: _dollars(desk.price_in_force(run, k)) for k, pr in (brief.get("products") or {}).items()
                   if desk.price_in_force(run, k) is not None}
+        # audit fix 5: the writer's context is built by the M0-M6 context assembly (the conversation-agent recipe:
+        # this prospect's memory and history only, current rules and prices, protected commitments, compaction,
+        # measured size against the recipe's cap); a refused context (opted out, forgotten, over budget) = no model
+        try:
+            reg = registry.current(desk.op.conn, run)
+            ctx_text, metrics = context.assemble(desk.op.conn, reg, "conversation-agent", run, p.prospect_id,
+                                                 f"Write the {p.kind} for action {p.action_id}.",
+                                                 person=p.person_id, ref=p.action_id)
+        except (context.ContextOverBudget, registry.RegistryError) as e:
+            desk._trace(run, "conversation", "writer_context_refused", f"{p.action_id}: {e}")
+            desk.set_fact(run, key, {"by": "fixed", "why": f"context refused: {e}"})
+            return p
         facts = {"what_our_agent_decided_to_say": (p.payload or {}).get("body"), "prospect_company": lead.get("company"),
-                 "seller": desk._start(run).get("client_name")}
+                 "seller": desk._start(run).get("client_name"), "assembled_context": ctx_text}
         purpose = (f"a {p.kind.replace('_', ' ')} to a prospect: say what our agent decided to say, truthfully, as a "
                    "natural email; add a capability only if an evidence file backs it")
-        ans = desk.think(run, "write_email", purpose, facts, cat.get("evidence", {}), cat.get("forbidden", []), prices)
+        METER.who = (p.agent, p.prospect_id, {**metrics, "recipe": "conversation-agent", "action_id": p.action_id})
+        try:
+            ans = desk.think(run, "write_email", purpose, facts, cat.get("evidence", {}), cat.get("forbidden", []),
+                             prices)
+        finally:
+            METER.who = None
         d = {"subject": ans["subject"], "text": ans["text"], "refs": ans["evidence_refs"], "by": "model"} if ans else \
             {"by": "fixed"}
         desk.set_fact(run, key, d)
@@ -666,6 +759,44 @@ def compose(p, task):
     # the cited evidence ids ARE the product's claim ids (build_registry): declared, so the checker judges the text
     # against those claim texts (checker.build_prompt shows only declared, verified claims)
     return dataclasses.replace(p, payload=payload, claims=sorted(set(p.claims or ()) | set(d["refs"])))
+
+
+METER = threading.local()       # who the next model call is for: (agent, prospect, context metrics) or None
+
+
+def meter(desk):
+    """Brain hooks: a budget reservation BEFORE each model call and a settled one + a trace step after it, with the
+    model that answered, its latency and the context metrics (audit fix 5: writer and rule reader were unmetered)."""
+    from . import budget
+
+    def before(purpose, prompt):
+        run = desk._brain_run
+        agent, prospect, _ = getattr(METER, "who", None) or ("lead-agent", None, None)
+        try:
+            return budget.reserve(desk.op.conn, scope="models", purpose=purpose.split(":", 1)[0][:200],
+                                  model="codex-cli|nvidia-free",
+                                  cost_class="subscription", agent=agent, run_id=run, prospect_id=prospect,
+                                  price_source="existing Codex subscription allowance (no per-call charge); "
+                                               "free NVIDIA route $0 if Codex fails")
+        except budget.BudgetRefused:
+            return None
+
+    def after(res, last):
+        run = desk._brain_run
+        agent, prospect, metrics = getattr(METER, "who", None) or ("lead-agent", None, None)
+        if res:
+            budget.settle(desk.op.conn, res, None, evidence=f"latency {last['latency_s']:.2f}s; model {last['model']}; "
+                                                             f"ok {last['ok']}")
+        ctx = dict(metrics or {"input_estimate": last["prompt_chars"] // 4, "method": "estimate:chars/4"},
+                   prompt_chars=last["prompt_chars"], latency_s=last["latency_s"], usage=last["usage"])
+        free = "nvidia" in str(last["model"]).lower() or str(last["model"]).endswith(":free")
+        name = str(last["purpose"]).split(":", 1)[0]
+        trace.record(desk.op.conn, trigger=f"model:{name}", agent=agent, action=f"model_{name}",
+                     reason=f"{last['purpose']}: {'answer' if last['ok'] else 'no usable answer'} in "
+                            f"{last['latency_s']:.1f} s", model=str(last["model"]),
+                     cost_class="free" if free else "subscription", cost_usd=0.0 if free else None,
+                     context=ctx, run_id=run, prospect_id=prospect)
+    return before, after
 
 
 def _dollars(cents):
