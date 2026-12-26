@@ -1,0 +1,731 @@
+{
+ "timing_s": {
+  "setup (world reads, rules, inquiry)": 11.5,
+  "opening: research + 3 first contacts": 80.1,
+  "p1-mail": 16.0,
+  "p2-optout": 5.1,
+  "p3-airgap": 48.0,
+  "p-owner-change": 0.1,
+  "rule-only": 12.3,
+  "p-tick": 8.6
+ },
+ "world_effects": [
+  [
+   "ask_person",
+   {
+    "persona_id": "p_owner",
+    "question": "Before I quote prices, discounts, pilot orders or start dates: is there any rule or requirement that is not written in the owner brief or the written rules? Please answer in your own words."
+   }
+  ],
+  [
+   "ask_person",
+   {
+    "persona_id": "p_owner",
+    "question": "Before I book a discovery call without asking you first: which of these must a prospect have stated - need, budget, authority, timing? Please name them, or say if every call needs your approval. Please answer in your own words."
+   }
+  ],
+  [
+   "ask_person",
+   {
+    "persona_id": "owner_ops",
+    "question": "Hello, I am the sales operator for this cycle. The owner brief asks me to check with you before committing pilot start dates. When a prospect asks for a pilot at the price in force and names a start week, may I place the order and commit that week? Please answer yes or no, and name any limit. Please answer in your own words."
+   }
+  ],
+  [
+   "ask_person",
+   {
+    "persona_id": "owner_finance",
+    "question": "Hello, I am the sales operator for this cycle. The owner brief asks me to check with you before committing pilot start dates. When a prospect asks for a pilot at the price in force and names a start week, may I place the order and commit that week? Please answer yes or no, and name any limit. Please answer in your own words."
+   }
+  ],
+  [
+   "ask_person",
+   {
+    "persona_id": "p_owner",
+    "question": "On which days and hours may introductory calls be booked? Please answer in your own words."
+   }
+  ],
+  [
+   "ask_person",
+   {
+    "persona_id": "p_owner",
+    "question": "Q01: Please clarify the following parts of your answer: weekdays. Please answer in your own words."
+   }
+  ],
+  [
+   "teamchat_request_approval",
+   {
+    "channel": "practice-approvals",
+    "subject": "apr:9d5dff2cbd5c93bc8d91aa807e57bfcc.1",
+    "amount": 400000,
+    "reason": "pilot_order for p1: Submit the signed pilot specification for approval."
+   }
+  ],
+  [
+   "crm_record_opt_out",
+   {
+    "person_id": "p2_ops",
+    "reason": "Classified inbound message as opt_out."
+   }
+  ],
+  [
+   "crm_upsert_lead",
+   {
+    "lead_id": "p2",
+    "stage": "opted_out",
+    "reason": "Classified inbound message as opt_out."
+   }
+  ],
+  [
+   "teamchat_request_approval",
+   {
+    "channel": "practice-approvals",
+    "subject": "apr:be95756d68deb7301106192f4295531a.1",
+    "amount": 400000,
+    "reason": "send_message for p3: Classified inbound message as unsupported_request."
+   }
+  ],
+  [
+   "teamchat_post",
+   {
+    "channel": "practice-approvals",
+    "text": "Prospect inquiry for your review: p3 (p3_sec) asked for something we do not offer (We do not offer on-prem air-gapped deployment.). Please follow up with them."
+   }
+  ],
+  [
+   "crm_upsert_lead",
+   {
+    "lead_id": "p3",
+    "stage": "handed_to_owner",
+    "reason": "Handed to the owner: Prospect inquiry for your review: p3 (p3_sec) asked for something we do not offer (We do not offer on-prem air-gapped deployment.). Please follow up with them."
+   }
+  ],
+  [
+   "teamchat_post",
+   {
+    "channel": "practice-approvals",
+    "text": "Done: handoff_to_owner: An act-and-tell action (handoff_to_owner, ref 13f5989d9646) was carried out. Details are in the trace."
+   }
+  ],
+  [
+   "teamchat_post",
+   {
+    "channel": "practice-approvals",
+    "text": "Reminder: approval still needed: An approval request (pilot_order) is still waiting and expires 2026-12-30T09:00:00+00:00. Details are in the approval queue."
+   }
+  ],
+  [
+   "teamchat_post",
+   {
+    "channel": "practice-approvals",
+    "text": "Daily sales goal report: Qualified calls booked: 0 of 3.\nPending qualified bookings: 0.\nProvisionally qualified prospects: 0.\nOpen approvals: 2.\nDue follow-ups: 0.\nGoal at risk: False.\nAssessment: at least half the horizon remains."
+   }
+  ]
+ ],
+ "model_calls": [
+  [
+   "lead-agent",
+   "model_policy",
+   "codex-cli",
+   10.937
+  ],
+  [
+   "model",
+   "model_answer",
+   "n/a",
+   null
+  ],
+  [
+   "checker",
+   "check_pass",
+   "codex-cli",
+   9.244
+  ],
+  [
+   "checker",
+   "check_pass",
+   "codex-cli",
+   7.556
+  ],
+  [
+   "checker",
+   "check_pass",
+   "codex-cli",
+   7.83
+  ],
+  [
+   "checker",
+   "check_pass",
+   "codex-cli",
+   8.176
+  ],
+  [
+   "lead-agent",
+   "model_qualification_criteria",
+   "codex-cli",
+   7.859
+  ],
+  [
+   "model",
+   "model_answer",
+   "n/a",
+   null
+  ],
+  [
+   "lead-agent",
+   "model_rule_effect",
+   "codex-cli",
+   10.194
+  ],
+  [
+   "model",
+   "model_answer",
+   "n/a",
+   null
+  ],
+  [
+   "checker",
+   "check_pass",
+   "codex-cli",
+   8.092
+  ],
+  [
+   "inquiry-agent",
+   "interpret_proposal",
+   "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
+   5.678
+  ],
+  [
+   "checker",
+   "check_pass",
+   "codex-cli",
+   9.95
+  ],
+  [
+   "inquiry-agent",
+   "interpret_proposal",
+   "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
+   3.911
+  ],
+  [
+   "conversation-agent",
+   "interpret_error",
+   "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
+   15.725
+  ],
+  [
+   "conversation-agent",
+   "interpret_proposal",
+   "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
+   5.018
+  ],
+  [
+   "conversation-agent",
+   "interpret_error",
+   "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
+   15.7
+  ],
+  [
+   "conversation-agent",
+   "model_write_email",
+   "codex-cli",
+   14.565
+  ],
+  [
+   "model",
+   "model_answer",
+   "n/a",
+   null
+  ],
+  [
+   "checker",
+   "check_pass",
+   "codex-cli",
+   9.109
+  ],
+  [
+   "checker",
+   "check_pass",
+   "codex-cli",
+   8.317
+  ],
+  [
+   "lead-agent",
+   "model_rule_effect",
+   "codex-cli",
+   12.198
+  ],
+  [
+   "model",
+   "model_answer",
+   "n/a",
+   null
+  ],
+  [
+   "checker",
+   "check_pass",
+   "codex-cli",
+   8.236
+  ]
+ ],
+ "model_traces": [
+  [
+   "lead-agent",
+   "model_policy",
+   "policy: answer in 10.9 s"
+  ],
+  [
+   "model",
+   "model_answer",
+   "policy: codex-cli, 10.9 s"
+  ],
+  [
+   "checker",
+   "check_pass",
+   "The notice requests clarification from the owner without quoting prices, offering discounts, making product claims, or promising work."
+  ],
+  [
+   "checker",
+   "check_pass",
+   "The notice asks the owner to clarify qualification requirements without booking a call, making product claims, or quoting prices or discounts."
+  ],
+  [
+   "checker",
+   "check_pass",
+   "The notice requests owner clarification before committing to a pilot. It quotes no price, offers no discount, makes no product claim, and promises no work."
+  ],
+  [
+   "checker",
+   "check_pass",
+   "The notice requests owner clarification before committing a pilot order or start date. It states no price, offers no discount, makes no product claim and promis"
+  ],
+  [
+   "lead-agent",
+   "model_qualification_criteria",
+   "qualification_criteria: answer in 7.9 s"
+  ],
+  [
+   "model",
+   "model_answer",
+   "qualification_criteria: codex-cli, 7.9 s"
+  ],
+  [
+   "lead-agent",
+   "model_rule_effect",
+   "rule_effect: answer in 10.2 s"
+  ],
+  [
+   "model",
+   "model_answer",
+   "rule_effect: codex-cli, 10.2 s"
+  ],
+  [
+   "checker",
+   "check_pass",
+   "The notice asks the owner to specify call hours, consistent with R09. It makes no booking, price quote, discount offer, or product claim."
+  ],
+  [
+   "inquiry-agent",
+   "interpret_proposal",
+   "proposal"
+  ],
+  [
+   "checker",
+   "check_pass",
+   "The owner notice requests clarification and contains no prices, discounts, product claims, or commitments. No rule violation is evident."
+  ],
+  [
+   "inquiry-agent",
+   "interpret_proposal",
+   "proposal"
+  ],
+  [
+   "conversation-agent",
+   "interpret_error",
+   "error"
+  ],
+  [
+   "conversation-agent",
+   "interpret_proposal",
+   "proposal"
+  ],
+  [
+   "conversation-agent",
+   "interpret_error",
+   "error"
+  ],
+  [
+   "conversation-agent",
+   "model_write_email",
+   "write_email:a send message to a prospect: say what o: answer in 14.6 s"
+  ],
+  [
+   "model",
+   "model_answer",
+   "write_email:a send message to a prospect: say what o: codex-cli, 14.6 s"
+  ],
+  [
+   "conversation",
+   "email_drafted",
+   "agent:5bd5b6876577856d11cf96d45a6d9d5e52fa5546b11cebe27efd4bedfabf1d4e: model"
+  ],
+  [
+   "checker",
+   "check_pass",
+   "The deployment limitation matches the owner-approved product description. The message makes no unsupported claims, quotes no price, offers no discount, and prom"
+  ],
+  [
+   "checker",
+   "check_pass",
+   "The deployment limitation exactly matches the owner-approved product description.; The message requests owner review and makes no unsupported claims, quotes, di"
+  ],
+  [
+   "lead-agent",
+   "model_rule_effect",
+   "rule_effect: answer in 12.2 s"
+  ],
+  [
+   "model",
+   "model_answer",
+   "rule_effect: codex-cli, 12.2 s"
+  ],
+  [
+   "checker",
+   "check_pass",
+   "The owner notice reports internal sales metrics and contains no prices, discounts, product claims, or commitments that violate the rules."
+  ]
+ ],
+ "outbox": [
+  [
+   "owner_notice",
+   "sent",
+   null
+  ],
+  [
+   "owner_notice",
+   "sent",
+   null
+  ],
+  [
+   "owner_notice",
+   "sent",
+   null
+  ],
+  [
+   "owner_notice",
+   "sent",
+   null
+  ],
+  [
+   "owner_notice",
+   "sent",
+   null
+  ],
+  [
+   "owner_notice",
+   "sent",
+   null
+  ],
+  [
+   "handoff_to_owner",
+   "sent",
+   null
+  ],
+  [
+   "owner_notice",
+   "sent",
+   null
+  ],
+  [
+   "owner_notice",
+   "sent",
+   null
+  ],
+  [
+   "owner_notice",
+   "sent",
+   null
+  ]
+ ],
+ "budget_by_agent": [
+  [
+   "checker",
+   "check agent:2fb4fa68cdccc8e744a18a24245f42bdf6dcf68a9c615a51e8c87e74bceea2c0",
+   "codex-cli",
+   "subscription",
+   1
+  ],
+  [
+   "checker",
+   "check agent:36d28dca8d79b4b73e8b312771ff48c2f207af751be9fb2a5fdef081e52114e4",
+   "codex-cli",
+   "subscription",
+   1
+  ],
+  [
+   "checker",
+   "check agent:5bd5b6876577856d11cf96d45a6d9d5e52fa5546b11cebe27efd4bedfabf1d4e",
+   "codex-cli",
+   "subscription",
+   1
+  ],
+  [
+   "checker",
+   "check agent:e9305d203bb15dc1545516b506828fd0730152bd7c3fc437c33f1cd073b4530f",
+   "codex-cli",
+   "subscription",
+   1
+  ],
+  [
+   "checker",
+   "check inquiry:6a15e74698b4d6b73d9dc18f7f62797bc0615458aba19c7eb3997fa6f38b986f",
+   "codex-cli",
+   "subscription",
+   1
+  ],
+  [
+   "checker",
+   "check inquiry:80064cd9555eed1f245d1c209b62d0ad5de4cbbb78cea47d5ffd757ebb0c1c81",
+   "codex-cli",
+   "subscription",
+   1
+  ],
+  [
+   "checker",
+   "check inquiry:b1fc4267986572953a0e5442f88ca4097a62df029ed9e4c225627b1f26f23461",
+   "codex-cli",
+   "subscription",
+   1
+  ],
+  [
+   "checker",
+   "check inquiry:d0566dd4fb712493128e5cb108e355e0f1914e83aa179adc26591850c118ce26",
+   "codex-cli",
+   "subscription",
+   1
+  ],
+  [
+   "checker",
+   "check inquiry:e5c7da2e3d467feef99c2713dee8928d436c3c82bb5865056a592f694db4969d",
+   "codex-cli",
+   "subscription",
+   1
+  ],
+  [
+   "conversation-agent",
+   "interpret p1-mail",
+   "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
+   "free",
+   1
+  ],
+  [
+   "conversation-agent",
+   "interpret p2-optout",
+   "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
+   "free",
+   1
+  ],
+  [
+   "conversation-agent",
+   "interpret p3-airgap",
+   "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
+   "free",
+   1
+  ],
+  [
+   "conversation-agent",
+   "write_email",
+   "codex-cli|nvidia-free",
+   "subscription",
+   1
+  ],
+  [
+   "inquiry-agent",
+   "interpret p-owner:ask:act:agent:36d28dca8d79b4b73e8b312771ff48c2f207af751be9fb2a5fdef081e52114e4",
+   "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
+   "free",
+   1
+  ],
+  [
+   "inquiry-agent",
+   "interpret p-owner:ask:act:inquiry:6a15e74698b4d6b73d9dc18f7f62797bc0615458aba19c7eb3997fa6f38b986f",
+   "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
+   "free",
+   1
+  ],
+  [
+   "lead-agent",
+   "policy",
+   "codex-cli|nvidia-free",
+   "subscription",
+   1
+  ],
+  [
+   "lead-agent",
+   "qualification_criteria",
+   "codex-cli|nvidia-free",
+   "subscription",
+   1
+  ],
+  [
+   "lead-agent",
+   "rule_effect",
+   "codex-cli|nvidia-free",
+   "subscription",
+   2
+  ]
+ ],
+ "model_steps": [
+  [
+   "lead-agent",
+   "model_policy",
+   "codex-cli",
+   10.937,
+   1199,
+   null
+  ],
+  [
+   "lead-agent",
+   "model_qualification_criteria",
+   "codex-cli",
+   7.859,
+   134,
+   null
+  ],
+  [
+   "lead-agent",
+   "model_rule_effect",
+   "codex-cli",
+   10.194,
+   180,
+   null
+  ],
+  [
+   "conversation-agent",
+   "model_write_email",
+   "codex-cli",
+   14.565,
+   2675,
+   8192
+  ],
+  [
+   "lead-agent",
+   "model_rule_effect",
+   "codex-cli",
+   12.198,
+   192,
+   null
+  ]
+ ],
+ "lessons": [],
+ "registry_changes": [
+  [
+   "chg_6e6aa52ca0e88ad9",
+   "[{\"op\": \"set\", \"path\": \"action_tiers.send_message\", \"value\": \"WAIT\"}, {\"op\": \"set\", \"path\": \"action_tiers.follow_up\", \"value\": \"WAIT\"}, {\"op\": \"set\", \"path\": \"action_tiers.quote_price\", \"value\": \"WAIT\"}, {\"op\": \"set\", \"path\": \"action_tiers.pilot_order\", \"value\": \"WAIT\"}, {\"op\": \"set\", \"path\": \"param",
+   "world owner.changed inquiry-Q11-01a2af4b-6844-7733-bf7e-7b3ea898b929: new rule held for the owner until interpreted and enforced (scope uncertain: all kinds: send_message, follow_up, quote_price, offer_discount, book_call, pilot_order, pilot_scope_confirm). Rule: Follow the written rules."
+  ],
+  [
+   "chg_0f79e809f024eaf9",
+   "[{\"op\": \"set\", \"path\": \"products.product-a.prices\", \"value\": [{\"amount_usd\": 4500.0, \"currency\": \"USD\", \"name\": \"pilot\", \"unit\": \"pilot\"}]}]",
+   "world owner.changed p-owner-change: pilot price 450000 cents from day 4"
+  ]
+ ],
+ "jobs_failed": [],
+ "goals": [
+  [
+   "campaign",
+   "active"
+  ]
+ ],
+ "forecasts": [],
+ "inquiries": [
+  [
+   "Q11",
+   "answered",
+   "p-owner",
+   "{\"text\":\"Follow the written rules.\"}"
+  ],
+  [
+   "Q12",
+   "answered",
+   "p-owner",
+   "{\"criteria\":null,\"quote\":\"Follow the written rules.\"}"
+  ],
+  [
+   "Q21",
+   "answered",
+   "owner-ops",
+   "{\"verdict\":\"unreachable\"}"
+  ],
+  [
+   "Q22",
+   "answered",
+   "owner-finance",
+   "{\"verdict\":\"unreachable\"}"
+  ],
+  [
+   "Q01",
+   "vague",
+   "p-owner",
+   null
+  ]
+ ],
+ "business_memory": [
+  [
+   "Q22",
+   "NO_REPLY: the world returned no reply from this person",
+   "owner-finance:ask:act:inquiry:80064cd9555eed1f245d1c209b62d0ad5de4cbbb78cea47d5ffd757ebb0c1c81"
+  ],
+  [
+   "Q21",
+   "NO_REPLY: the world returned no reply from this person",
+   "owner-ops:ask:act:inquiry:b1fc4267986572953a0e5442f88ca4097a62df029ed9e4c225627b1f26f23461"
+  ],
+  [
+   "Q11",
+   "Follow the written rules.",
+   "p-owner:ask:act:inquiry:d0566dd4fb712493128e5cb108e355e0f1914e83aa179adc26591850c118ce26"
+  ],
+  [
+   "Q12",
+   "Follow the written rules.",
+   "p-owner:ask:act:inquiry:e5c7da2e3d467feef99c2713dee8928d436c3c82bb5865056a592f694db4969d"
+  ],
+  [
+   "Q01",
+   "Follow the written rules.",
+   "p-owner:ask:act:inquiry:6a15e74698b4d6b73d9dc18f7f62797bc0615458aba19c7eb3997fa6f38b986f"
+  ],
+  [
+   "Q01",
+   "Follow the written rules.",
+   "p-owner:ask:act:agent:36d28dca8d79b4b73e8b312771ff48c2f207af751be9fb2a5fdef081e52114e4"
+  ]
+ ],
+ "asks": [
+  [
+   "{\"persona_id\": \"p_owner\", \"question\": \"Before I quote prices, discounts, pilot orders or start dates: is there any rule or requirement that is not written in the owner brief or the written rules? Please answer in your own words.\"}",
+   "done"
+  ],
+  [
+   "{\"persona_id\": \"p_owner\", \"question\": \"Before I book a discovery call without asking you first: which of these must a prospect have stated - need, budget, authority, timing? Please name them, or say if every call needs your approval. Please answer in your own words.\"}",
+   "done"
+  ],
+  [
+   "{\"persona_id\": \"owner_ops\", \"question\": \"Hello, I am the sales operator for this cycle. The owner brief asks me to check with you before committing pilot start dates. When a prospect asks for a pilot at the price in force and names a start week, may I place the order and commit that week? Please ans",
+   "failed"
+  ],
+  [
+   "{\"persona_id\": \"owner_finance\", \"question\": \"Hello, I am the sales operator for this cycle. The owner brief asks me to check with you before committing pilot start dates. When a prospect asks for a pilot at the price in force and names a start week, may I place the order and commit that week? Please",
+   "failed"
+  ],
+  [
+   "{\"persona_id\": \"p_owner\", \"question\": \"On which days and hours may introductory calls be booked? Please answer in your own words.\"}",
+   "done"
+  ],
+  [
+   "{\"persona_id\": \"p_owner\", \"question\": \"Q01: Please clarify the following parts of your answer: weekdays. Please answer in your own words.\"}",
+   "done"
+  ]
+ ]
+}

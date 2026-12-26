@@ -22,6 +22,10 @@ def settle():
         n = 0
         while app.workers.run_one(): n += 1
         while app.runner.outbox.dispatch_one(now): n += 1
+        if run in rt._reg_dirs:          # what the server's watcher does each second (option B)
+            b = op.conn.execute("SELECT COUNT(*) FROM workflows").fetchone()[0]
+            world_agents.inject_answers(app, run); world_agents.apply_owner_answers(app, run)
+            n += op.conn.execute("SELECT COUNT(*) FROM workflows").fetchone()[0] - b
         if not n: return
 timing = {}
 t = time.monotonic(); rt.prepare(run); timing["setup (world reads, rules, inquiry)"] = time.monotonic() - t
@@ -49,5 +53,9 @@ out = {"timing_s": {k: round(v, 1) for k, v in timing.items()}, "world_effects":
        "registry_changes": [list(r) for r in op.conn.execute("SELECT change_id, substr(patch_json,1,300), substr(why,1,300) FROM registry_changes")],
        "jobs_failed": [list(r) for r in op.conn.execute("SELECT ref, last_error FROM jobs WHERE state='failed'")],
        "goals": [list(r) for r in op.conn.execute("SELECT goal_id, state FROM goals")],
-       "forecasts": [list(r) for r in op.conn.execute("SELECT subject, prediction, outcome FROM forecasts")]}
+       "forecasts": [list(r) for r in op.conn.execute("SELECT subject, prediction, outcome FROM forecasts")],
+       "inquiries": [list(r) for r in op.conn.execute("SELECT question_id, status, asked_person, parsed_json FROM inquiries")],
+       "business_memory": [list(r) for r in op.conn.execute("SELECT subject, substr(value,1,200), evidence FROM memory_records WHERE scope='business'")],
+       "asks": [list(r) for r in op.conn.execute("SELECT substr(args_json,1,300), state FROM live_writes WHERE tool='ask_person'")],
+       "rule_reads": [list(r) for r in op.conn.execute("SELECT substr(reason,1,400) FROM trace_steps WHERE action='owner_rule_held'")]}
 print(json.dumps(out, indent=1, default=str))

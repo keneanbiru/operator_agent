@@ -289,7 +289,7 @@ def apply_owner_answers(app, run):
     text = (json.loads(row[0] or "{}") or {}).get("text") or ""
     if text and not text.startswith(NO_REPLY):
         base = registry.load(app.world._reg_dirs[run])
-        hold_for_rule(app.op, desk, run, f"inquiry-Q11-{run}", text, app.runner._virtual_now(run), base)
+        hold_for_rule(app.op, desk, run, f"inquiry-Q11-{run}", text, app.runner._virtual_now(run), base, answer=True)
     desk.set_fact(run, "q11_applied", True)
 
 
@@ -591,7 +591,7 @@ HOLDABLE = ("send_message", "follow_up", "quote_price", "offer_discount", "book_
             "pilot_scope_confirm")
 
 
-def hold_for_rule(op, desk, run, event_id, rule, now_v, base):
+def hold_for_rule(op, desk, run, event_id, rule, now_v, base, answer=False):
     """A rule-only owner change: the model names the kinds the rule could restrict (it can only ADD holds); without a
     model answer EVERY holdable kind is held. Held = tier WAIT (each such action goes to the world owner's approval
     queue); bookings are held through call_hours=HELD because R09 may otherwise relax them. Recorded once (nonce) as
@@ -604,12 +604,23 @@ def hold_for_rule(op, desk, run, event_id, rule, now_v, base):
     # user 26 Dec: targeted caution: hold the named kinds; hold broadly only when the scope is genuinely uncertain
     broad = ans is None or ans.get("uncertain") is True
     kinds = list(HOLDABLE) if broad else sorted(set(ans["affected"]))
+    if answer and ans is not None and ans.get("adds_requirement") is not True and (
+            ans.get("adds_requirement") is not False or ans.get("uncertain") is not False or ans.get("affected")):
+        broad, kinds = True, list(HOLDABLE)         # contradictory or incomplete reading of an owner answer: held
+    elif (answer and ans is not None and ans.get("adds_requirement") is False and ans.get("uncertain") is False
+            and not ans.get("affected")):
+        # real-model run 6: the owner's answer "Follow the written rules." held every kind. An inquiry answer the
+        # model CLEARLY and CONSISTENTLY reads as adding nothing (no new requirement, scope not uncertain, no kind
+        # named) holds nothing. Any contradiction (user 26 Dec) stays held broadly. Explicit owner.changed events are
+        # always changes. This never relaxes anything: existing tiers and rules stay as they are.
+        broad, kinds = False, []
     reg = registry.current(op.conn, run, base)
     patch = [{"op": "set", "path": f"action_tiers.{k}", "value": "WAIT"} for k in kinds
              if k != "book_call" and reg.tiers.get(k) in ("ACT", "ACT_TELL")]
     if "book_call" in kinds and reg.params.get("call_hours") != "HELD":
         patch.append({"op": "set", "path": "params.call_hours", "value": "HELD"})
-    why = (f"world owner.changed {event_id}: new rule held for the owner until interpreted and enforced "
+    why = (f"world {'inquiry answer' if answer else 'owner.changed'} {event_id}: new rule held for the owner until "
+           f"interpreted and enforced "
            f"({'no model answer: all kinds' if ans is None else 'scope uncertain: all kinds' if broad else 'model'}: "
            f"{', '.join(kinds) or 'none'}). Rule: {rule}")[:1000]
     desk._trace(run, "owner_policy", "owner_rule_held", why, [event_id])

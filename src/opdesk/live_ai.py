@@ -101,16 +101,19 @@ class Brain:
 Decide which of OUR action kinds this rule restricts or changes. Name only kinds the rule's words clearly govern.
 If the words do not let you tell which kinds are governed, set "uncertain" to true.
 If the rule governs none of these kinds (for example it only describes how the owner works), return an empty list.
+Set "adds_requirement" to false when the text adds nothing beyond the business's existing written rules (for example
+"follow the written rules", "nothing else", "no further rules"); otherwise true. "uncertain" is about the scope of a
+requirement the text adds; when you are sure the text adds none, set "uncertain" to false and "affected" to [].
 Action kinds (choose only from this list): {list(kinds)}
 Rule: <rule>{rule_text}</rule>
-Reply with JSON only: {{"affected": ["..."], "uncertain": false, "quote": "the exact words of the rule your answer rests on"}}"""
+Reply with JSON only: {{"affected": ["..."], "uncertain": false, "adds_requirement": true, "quote": "the exact words of the rule your answer rests on"}}"""
 
         def valid(d):
             a = d.get("affected")
             if not isinstance(a, list) or not all(isinstance(x, str) and x in kinds for x in a):
                 return "affected must be a list of the given kinds"
-            if not isinstance(d.get("uncertain"), bool):
-                return "uncertain must be true or false"
+            if not isinstance(d.get("uncertain"), bool) or not isinstance(d.get("adds_requirement"), bool):
+                return "uncertain and adds_requirement must be true or false"
             q = d.get("quote")
             if a and not (isinstance(q, str) and q.strip() and " ".join(q.split()).lower() in
                           " ".join(str(rule_text).split()).lower()):

@@ -164,7 +164,7 @@ shown, part missing; **MISSING** = not built or not on the path; **UNTESTED** = 
 | Persistent: learning | PARTIAL | VERIFIED (L): checker rejections become lessons that change later drafts; forecasts scored on the heartbeat | tests/m7 `becomes_a_lesson`, `forecasts_are_scored` |
 | K05 stop on the integrated path | PARTIAL | VERIFIED (L): kill switch test on the world path | tests/m7 kill-switch test |
 | Qualification criteria | (not audited) | FINDING (I-71): the 4 registry criteria are our local design; world bookings wait for the owner's stated criteria | plan V3 lines 128/179/229 |
-| ARCHITECTURE, AUTONOMY, CLAIMS | PARTIAL | updated to the integrated build (doc_check ok) | this commit |
+| ARCHITECTURE, AUTONOMY | PARTIAL | updated to the integrated build (doc_check ok); CLAIMS.md is generated (tools/gen_m4.py), so the comparison claim is in ARCHITECTURE.md and evidence/m6/compare/README.md | this commit |
 
 Still open (honest): RESULTS.md, memory/ and traces/ from a Sim Hours run (none yet with this build); interview sheets;
 push (user action); practice run on Sim Hours with this build (user starts it). Gate on a336bfb: m1-m7 green, m7 106,

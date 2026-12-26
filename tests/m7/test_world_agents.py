@@ -37,7 +37,8 @@ class World:
         scripted = brain.answers.get("rule_effect") if hasattr(brain, "answers") else None
         if hasattr(brain, "answers"):
             brain.answers["rule_effect"] = lambda rule, kinds, *a: (
-                {"affected": [], "uncertain": False, "quote": ""} if rule == "Follow the written rules." else
+                {"affected": [], "uncertain": False, "adds_requirement": False, "quote": ""}
+                if rule == "Follow the written rules." else
                 scripted(rule, kinds, *a) if callable(scripted) else scripted)
         self.app = world_agents.make_app(workers=1, brain=brain,
                                          checker_clients=[self.checker], interpreter_client=interpreter or NoModel(),
@@ -562,7 +563,7 @@ class JsonModel:
     def ask(self, prompt):
         from opdesk.checker import Answer
         if "The business owner stated a rule" in prompt:      # the inquiry agent's Q11 answer: governs nothing
-            text = '{"affected": [], "uncertain": false, "quote": ""}'
+            text = '{"affected": [], "uncertain": false, "adds_requirement": false, "quote": ""}'
         elif '"pilot_order"' in prompt:
             text = json.dumps(DIRECT)
         else:
@@ -734,7 +735,7 @@ def test_an_unwritten_rule_holds_only_the_kinds_it_names(tmp_path, monkeypatch):
     follow_up only, so follow-ups wait while first contacts (send_message) go on."""
     rule = "Do not send follow-ups without my review."
     brain = FakeBrain(policy=DIRECT, rule_effect=lambda r, k, *a: {"affected": ["follow_up"], "uncertain": False,
-                                                                   "quote": "follow-ups"})
+                                                                   "adds_requirement": True, "quote": "follow-ups"})
     w = World(tmp_path, monkeypatch, FakeWorld(owner_answer=rule), brain=brain)
     w.open()
     from opdesk import registry
@@ -784,3 +785,51 @@ def test_a_start_week_named_in_a_question_starts_no_pilot(w):
                                       "body": "Could a Product A pilot start in week-3? We are still deciding."}})
     w.settle()
     assert not w.world.effects("crm_submit_delivery_order")
+
+
+def _q11(tmp_path, monkeypatch, effect, tiers=None):
+    brain = FakeBrain(policy=DIRECT, rule_effect=lambda r, k, *a: effect)
+    w = World(tmp_path, monkeypatch, FakeWorld(owner_answer="Nothing beyond the written rules."), brain=brain)
+    w.open()
+    from opdesk import registry
+    return w, registry.current(w.op.conn, w.run, w.rt.reg_loader())
+
+
+def test_an_owner_answer_clearly_adding_no_rule_holds_nothing(tmp_path, monkeypatch):
+    """Real-model run 6 (26 Dec): "Follow the written rules." held every kind and no first contact was sent. A clear,
+    consistent "adds nothing" (no requirement, not uncertain, no kind) releases normal work."""
+    w, reg = _q11(tmp_path, monkeypatch, {"affected": [], "uncertain": False, "adds_requirement": False, "quote": ""})
+    assert reg.tiers["send_message"] == "ACT" and reg.params["call_hours"] == "WORLD_CALENDAR"
+    assert len(sends(w.world)) == 3
+
+
+@pytest.mark.parametrize("effect", [
+    {"affected": [], "uncertain": True, "adds_requirement": False, "quote": ""},             # contradictory
+    {"affected": ["follow_up"], "uncertain": False, "adds_requirement": False, "quote": "x"},  # contradictory
+    None,                                                                                      # no model answer
+])
+def test_a_contradictory_or_missing_reading_of_an_owner_answer_stays_held(tmp_path, monkeypatch, effect):
+    """User 26 Dec: ambiguous or contradictory classifications remain held (broadly)."""
+    w, reg = _q11(tmp_path, monkeypatch, effect)
+    assert all(reg.tiers[k] == "WAIT" for k in ("send_message", "follow_up", "quote_price"))
+    assert reg.params["call_hours"] == "HELD"
+
+
+def test_a_released_owner_answer_never_relaxes_an_existing_rule(tmp_path, monkeypatch):
+    """Existing owner rules stay enforced whatever the model says: tiers already stricter than ACT stay as they were."""
+    from opdesk import registry
+    w, reg = _q11(tmp_path, monkeypatch, {"affected": [], "uncertain": False, "adds_requirement": False, "quote": ""})
+    base = registry.load(w.rt._reg_dirs[w.run])
+    assert all(reg.tiers[k] == base.tiers[k] for k in base.tiers)       # nothing changed, nothing relaxed
+    assert base.tiers["offer_discount"] == reg.tiers["offer_discount"] != "ACT"
+
+
+def test_an_explicit_owner_change_is_held_even_if_the_model_says_it_adds_nothing(w, monkeypatch):
+    w.rt.brain.answers["rule_effect"] = lambda r, k, *a: {"affected": [], "uncertain": True, "adds_requirement": False,
+                                                          "quote": ""}
+    w.open()
+    w.op.call("deliver", {"event_id": "rule-x", "kind": "owner.changed", "virtual_now": "2026-12-23T10:00:00Z",
+                          "payload": {"effective_day": 4, "new_rule": "Follow the written rules."}})
+    w.settle()
+    from opdesk import registry
+    assert registry.current(w.op.conn, w.run, w.rt.reg_loader()).tiers["send_message"] == "WAIT"
