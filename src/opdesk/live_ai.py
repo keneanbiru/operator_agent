@@ -198,6 +198,8 @@ Hard rules:
 - Copy every slot, id, week, date and amount from the facts EXACTLY as written; never convert a slot id into a date
   or time, and never add a date, time, weekday or time zone that is not written in the facts.
 - No promises of dates, discounts or features not in the facts. No internal rules, ids or prices beyond the facts.
+- If the facts list lessons_from_rejected_drafts, earlier drafts in this run were rejected for those reasons: do not
+  repeat those mistakes.
 Reply with JSON only: {{"subject": "...", "text": "...", "evidence_refs": [...]}}"""
 
         def valid(d):

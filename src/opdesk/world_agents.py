@@ -739,8 +739,15 @@ def compose(p, task):
             desk._trace(run, "conversation", "writer_context_refused", f"{p.action_id}: {e}")
             desk.set_fact(run, key, {"by": "fixed", "why": f"context refused: {e}"})
             return p
+        lessons = writer_lessons(desk.op.conn, run)
         facts = {"what_our_agent_decided_to_say": (p.payload or {}).get("body"), "prospect_company": lead.get("company"),
-                 "seller": desk._start(run).get("client_name"), "assembled_context": ctx_text}
+                 "seller": desk._start(run).get("client_name"), "assembled_context": ctx_text,
+                 "lessons_from_rejected_drafts": [x["value"] for x in lessons]}
+        metrics = {**metrics, "lessons": [[x["record_id"], x["version"]] for x in lessons]}
+        if lessons:
+            desk._trace(run, "conversation", "writer_lessons_applied",
+                        f"{p.action_id}: {len(lessons)} lesson(s) from rejected drafts in the writer's context: "
+                        + ", ".join(x["record_id"] for x in lessons))
         purpose = (f"a {p.kind.replace('_', ' ')} to a prospect: say what our agent decided to say, truthfully, as a "
                    "natural email; add a capability only if an evidence file backs it")
         METER.who = (p.agent, p.prospect_id, {**metrics, "recipe": "conversation-agent", "action_id": p.action_id})
@@ -759,6 +766,35 @@ def compose(p, task):
     # the cited evidence ids ARE the product's claim ids (build_registry): declared, so the checker judges the text
     # against those claim texts (checker.build_prompt shows only declared, verified claims)
     return dataclasses.replace(p, payload=payload, claims=sorted(set(p.claims or ()) | set(d["refs"])))
+
+
+LESSON_SUBJECT = "writer"
+
+
+def learn_from_check(c, p, reasons):
+    """Live learning (user 26 Dec): the independent checker rejected a MODEL-written email. Its reasons become a lesson
+    in system memory (source = the check of this action; replace/forget as any memory record). compose() puts every
+    current lesson into the writer's context, so later drafts in the same run are written with it. A lesson only adds
+    caution to the writing: it changes no price, rule, tier, approval or permission, and the checker still judges."""
+    from . import memory
+    text = redact.text("; ".join(str(r) for r in reasons))[:300].strip()
+    if not text:
+        return None
+    key = "lesson:" + hashlib.sha256(text.lower().encode()).hexdigest()[:12]
+    if memory.get(c, run_id=p.run_id, scope="system", subject=LESSON_SUBJECT, key=key):
+        return None
+    rid = memory.put(c, run_id=p.run_id, scope="system", subject=LESSON_SUBJECT, key=key,
+                     value=f"A draft was rejected by the independent checker: {text}", evidence=f"check:{p.action_id}",
+                     kind="inference")
+    trace.record(c, trigger=f"check:{p.action_id}", agent="checker", action="lesson_recorded",
+                 reason=f"lesson {key} from a rejected model draft: {text[:200]}", run_id=p.run_id,
+                 prospect_id=p.prospect_id, source_ids=[p.action_id, rid])
+    return rid
+
+
+def writer_lessons(c, run):
+    from . import memory
+    return [r for r in memory.current(c, run, "system", LESSON_SUBJECT) if str(r["key"]).startswith("lesson:")]
 
 
 METER = threading.local()       # who the next model call is for: (agent, prospect, context metrics) or None

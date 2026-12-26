@@ -402,6 +402,8 @@ class Executor:
                 # (real-model run 3: a held decline left the prospect unanswered); a fail again holds as before
                 self._trace(own.agent, task, reg, reg.agents.get(own.agent, {}), None, "model_text_failed_check",
                             "; ".join(map(str, reasons))[:300], [])
+                if verdict == "fail":      # a real rejection only; an 'uncertain' (checker unavailable) teaches nothing
+                    world_agents.learn_from_check(c, p, reasons)   # live learning: later drafts are written with it
                 p = own
                 verdict, reasons, _ = checker.check(c, reg, p, self.checker_clients)
             if verdict != "pass":

@@ -567,3 +567,61 @@ def test_the_codex_writer_is_metered_with_context_budget_and_trace(tmp_path, mon
     ctx = json.loads(steps[0][1])
     assert ctx["recipe"] == "conversation-agent" and ctx["input_estimate"] <= ctx["input_cap"]
     assert w.op.conn.execute("SELECT 1 FROM budget_reservations WHERE purpose='policy' AND agent='lead-agent'").fetchone()
+
+
+# ---- live learning (user 26 Dec): a lesson changes a later decision in the same run ---------------------------------
+def test_a_rejected_model_draft_becomes_a_lesson_that_shapes_the_next_draft(tmp_path, monkeypatch):
+    """First contact p1: the model claims an unbacked capability; the checker rejects it (the template draft is sent
+    instead). The rejection is stored as a system-memory lesson with its source. The NEXT drafts (p2, p3) are written
+    with the lesson in the writer's context, and the model, given it, no longer makes the claim: they pass."""
+    from opdesk.checker import Answer
+    bad = "Galactic Level 9 certified"
+
+    def write(purpose, facts, *a):
+        lessons = facts.get("lessons_from_rejected_drafts") or []
+        claim = "" if any("Galactic" in x for x in lessons) else f" We are {bad}."
+        return {"subject": "Verified Change Delivery", "text": f"Hello.{claim} Would a short call help?",
+                "evidence_refs": []}
+    brain = FakeBrain(policy=DIRECT, write_email=write)
+    w = World(tmp_path, monkeypatch, FakeWorld(), brain=brain)
+
+    def judge(prompt):
+        w.checker.prompts.append(prompt)
+        if bad in prompt.split("<email>")[-1]:
+            return Answer('{"verdict": "fail", "reasons": ["R04: Galactic Level 9 is not backed by any evidence"]}',
+                          "scripted", "free", 0.0)
+        return Answer('{"verdict": "pass", "reasons": []}', "scripted", "free", 0.0)
+    w.checker.ask = judge
+    w.open()
+    c = w.op.conn
+    lessons = c.execute("SELECT key, value, evidence, scope FROM memory_records WHERE subject='writer'").fetchall()
+    assert len(lessons) == 1 and lessons[0][3] == "system" and lessons[0][2].startswith("check:")
+    writes = [args for name, args in brain.calls if name == "write_email"]
+    assert len(writes) == 3
+    assert not writes[0][1]["lessons_from_rejected_drafts"]                 # first draft: nothing learned yet
+    assert all("Galactic" in "".join(a[1]["lessons_from_rejected_drafts"]) for a in writes[1:])
+    texts = [a["payload"]["text"] for a in sends(w.world)]
+    assert len(texts) == 3 and not any(bad in t for t in texts)
+    assert sum("Hello. Would a short call help?" in t for t in texts) == 2   # the two later MODEL drafts went out
+    assert c.execute("SELECT COUNT(*) FROM trace_steps WHERE action='writer_lessons_applied'").fetchone()[0] == 2
+
+
+def test_forecasts_are_scored_by_their_declared_rule_on_the_heartbeat(w):
+    """Prediction -> outcome: each first contact records a forecast before it is sent; the heartbeat after the horizon
+    scores it once by the rule declared at forecast time (p1 replied: 1; p3's reply was not positive: 0)."""
+    w.open()
+    assert w.op.conn.execute("SELECT COUNT(*) FROM forecasts WHERE outcome IS NULL").fetchone()[0] == 3
+    for e in ("p1-mail", "p2-optout", "p3-airgap", "p-tick"):
+        w.deliver(e)
+    scored = dict(w.op.conn.execute("SELECT subject, outcome FROM forecasts WHERE outcome IS NOT NULL").fetchall())
+    assert set(scored) == {"p1_cto", "p2_ops", "p3_sec"}
+    assert scored["p1_cto"] == 1
+
+
+def test_a_checker_that_could_not_answer_teaches_no_lesson(tmp_path, monkeypatch):
+    from opdesk.checker import Answer
+    brain = FakeBrain(policy=DIRECT, write_email={"subject": "S", "text": "Hello. A call?", "evidence_refs": []})
+    w = World(tmp_path, monkeypatch, FakeWorld(), brain=brain)
+    w.checker.ask = lambda prompt: Answer("not json", "scripted", "free", 0.0)
+    w.open()
+    assert not w.op.conn.execute("SELECT 1 FROM memory_records WHERE subject='writer'").fetchone()
