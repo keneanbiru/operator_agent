@@ -73,6 +73,29 @@ event of its phase, so work done after the answer lands after the phase is judge
 Fix: with the live desk on, deliver answers only after the event's job has finished (at most OPDESK_SETTLE_S, 40 s;
 the contract allows 60 s), so the desk's writes happen before the world moves on. The first answer stays the stored one.
 
+## Root cause: the pilot waited for an approval the owner does not give (p1 wrong in runs 2 and 3)
+Evidence (~/opdesk-live/practice5/relay.jsonl, practice run 4 on 573bea8; the webhook now arrives): approval.decided
+{approval_id ap_1, decision rejected, approved false, by p_owner, note "Not approved. I only decide exceptions in this
+channel. An order at the price in force does not need my approval unless one of my rules asks for it."}. The desk
+ordered a pilot ONLY after an approved teamchat approval (I-63 as proposed), so no order could ever be placed. The
+brief asks for a CHECK with Ops (owner_ops) and Finance (owner_finance) before committing pilot start dates, not an
+approval. Fix (I-66): the pilot policy is read from the world's own rules (model layer below): "approval" -> request
+it; "check" -> the named people are asked once at setup and the order goes ahead only without a not-clear-yes answer
+(an ask the world refuses, a person it does not know, does not block); "direct" -> order. Discounts still need the
+world's approval id.
+
+## Model layer (user decision 26 Dec: option B, general; Codex first)
+The user asked that the desk not be fitted to the practice world. src/opdesk/live_ai.py: a model (Codex CLI on the
+included subscription first, about 7-13 s an answer; the free NVIDIA route next) reads the world's own pages once
+(pilot policy direct/check/approval, people to check with, stage after an unsupported ask, with the quoted sentences),
+reads each mail (closed intent list, quote must be copied from the mail), writes each email, and judges people's
+answers (yes/no/unclear). It only proposes: schemas are closed, every write passes the gates, the fixed opt-out and
+instruction rules overrule the model, a refused model text is replaced by the fixed text under the same key, a draft is
+stored before sending (a retry sends the same text), a booked slot must appear exactly. Without a model the fixed rules
+run (labelled fallback). Generalized: outreach cites the catalogue's own entries; slot owners come from the owner and
+the brief's people first. Dry run with real Codex on the practice data: policy check (owner_ops, owner_finance), stage
+handed_to_owner (R3, R10), p1 ordered at $4,000 week-2, p2 opt-out, p3 declined truthfully; events 8-34 s.
+
 ## Unverified (labelled, not guessed as fact)
 - The world_channel_send payload shape: sent as {"subject", "text"}; the answer of practice run 2 verifies it.
 - calendar_list_slots "owner": tried in order p_owner, owner, owner_ops (reads only); the first with slots is used.

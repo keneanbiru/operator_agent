@@ -18,6 +18,15 @@ mkdir -p "$data"
   set -a; . "$keyfile"; set +a
   [ -n "${OPERATOR_RELAY_KEY:-}" ] || { echo "OPERATOR_RELAY_KEY not set in $keyfile" >&2; exit 2; }
   export SIMHOURS_RELAY_KEY="$OPERATOR_RELAY_KEY"; unset OPERATOR_RELAY_KEY
+  # desk mode: the model layer (src/opdesk/live_ai.py) uses Codex (its own login, CODEX_HOME) and, as fallback, the
+  # free NVIDIA route. ONLY NVIDIA_API_KEY is taken from keys.env (mode 600); no other key is loaded.
+  models="$HOME/.config/copperline/keys.env"
+  if [ "$mode" = "desk" ]; then
+    export OPDESK_JAIL_CODEX_HOME="$HOME/trp2-week2-lab/codex-home" OPDESK_CODEX_HOME="$HOME/trp2-week2-lab/codex-home"
+  fi
+  if [ "$mode" = "desk" ] && [ -f "$models" ] && [ "$(stat -c %a "$models")" = "600" ]; then
+    NVIDIA_API_KEY="$(sed -n 's/^NVIDIA_API_KEY=//p' "$models" | head -1 | tr -d "\"'\r")"; export NVIDIA_API_KEY
+  fi
   export OPDESK_DATA_DIR="$data" OPDESK_MODE=SIM_HOURS PYTHONPATH="$PWD/src"
   unset OPDESK_LIVE_WRITES OPDESK_LIVE_DESK OPDESK_DISCOVERY
   if [ "$mode" = "discovery" ]; then export OPDESK_DISCOVERY=1; else export OPDESK_LIVE_WRITES=I_HAVE_USER_APPROVAL OPDESK_LIVE_DESK=1; fi

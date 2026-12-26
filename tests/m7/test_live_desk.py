@@ -18,6 +18,7 @@ class FakeWorld:
     def __init__(self, faults=None, owner_answer="Follow the written rules."):
         self.calls, self.keys, self.faults = [], {}, dict(faults or {})
         self.owner_answer, self.approval = owner_answer, "approved"
+        self.people, self.answers = {"p_owner", "p1_cto", "p2_ops", "p3_sec"}, {}
         self.subject = None
 
     def _answer(self, tool, a):
@@ -37,7 +38,10 @@ class FakeWorld:
                 raise WorldError("unknown owner")
             return {"slots": SLOTS}
         if tool == "ask_person":
-            return {"answer": self.owner_answer}
+            from opdesk.transport.mcp_client import WorldError
+            if a["persona_id"] not in self.people:
+                raise WorldError("unknown persona")
+            return {"reply": self.answers.get(a["persona_id"], self.owner_answer)}
         if tool == "teamchat_request_approval":
             self.subject = a["subject"]
             return {"approval_id": "apr-1", "status": "pending"}
@@ -71,14 +75,34 @@ class FakeWorld:
         return out
 
 
+class FakeBrain:
+    """Scripted model answers per method (a value or a function of the call's arguments); None = no answer, so the
+    desk falls back to its fixed rules, exactly as with a failed model call."""
+
+    def __init__(self, **answers):
+        self.answers, self.calls, self.trace = answers, [], None
+
+    def __getattr__(self, name):
+        if name in ("policy", "read_mail", "write_email", "judge_answer"):
+            def call(*args):
+                self.calls.append((name, args))
+                a = self.answers.get(name)
+                return a(*args) if callable(a) else a
+            return call
+        raise AttributeError(name)
+
+
+APPROVAL = {"pilot_order": "approval", "check_with": [], "unsupported_stage": "declined", "quote": "rules ask approval"}
+
+
 class Desk:
-    def __init__(self, tmp_path, monkeypatch, world):
+    def __init__(self, tmp_path, monkeypatch, world, brain=None):
         monkeypatch.setenv("OPDESK_DATA_DIR", str(tmp_path))
         from opdesk import live
         from opdesk.service import Operator
         self.op = Operator(tmp_path)
         self.world = world
-        self.desk = live.LiveDesk(self.op, client_factory=lambda run: world)
+        self.desk = live.LiveDesk(self.op, client_factory=lambda run: world, brain=brain)
         start = dict(EV["01a2af4b-6844-7733-bf7e-7b3ea898b929"]["payload"])
         start["world"] = {"mcp_url": "http://127.0.0.1:9/mcp", "operator_token": "tok-test-123",
                           "expires_at": "2027-01-01T00:00:00Z"}
@@ -125,18 +149,18 @@ def test_practice_events_reach_allowed_end_states(d, world):
     # practice run 2: the owner's p3 hand-off goes by team chat (R3) with the reason; the CRM stage is declined
     notes = [a for t, a in world.effects("teamchat_post")]
     assert len(notes) == 1 and notes[0]["channel"] == "practice-approvals" and "air-gapped" in notes[0]["text"]
-    # approval.decided never came in practice run 2: the next events read the approval and order once
+    # practice run 4: the owner rejected the approval ("an order at the price in force does not need my approval");
+    # the brief's Ops/Finance checkers are unknown to this world (asks refused), so the pilot is ordered directly, once
     assert ("p1", "pilot_ordered") in st and len(world.effects("crm_submit_delivery_order")) == 1
     assert [a["person_id"] for t, a in world.effects("crm_record_opt_out")] == ["p2_ops"]
     book = world.effects("calendar_book_call")
     assert [(a["lead_id"], a["slot"], a["attendees"]) for t, a in book] == [("p1", SLOTS[0], "p1_cto")]
-    # the pilot (asked for week-2) waits for the approval the brief requires; the channel came from the world
-    appr = world.effects("teamchat_request_approval")
-    assert [(a["channel"], a["amount"]) for t, a in appr] == [("practice-approvals", 400000)]
+    order = world.effects("crm_submit_delivery_order")[0][1]
+    assert (order["price_cents"], order["start_week"]) == (400000, "week-2") and not world.effects("teamchat_request_approval")
     p3 = [t for c, t in sends(world) if c == "p3_sec_email" and "We do not offer" in t]
     assert p3 and "on-prem air-gapped deployment" in p3[0]
-    # the owner was asked once (truth discovery), as the owner persona of the approvals channel
-    assert [a["persona_id"] for t, a in world.effects("ask_person")] == ["p_owner"]
+    # the owner was asked once (truth discovery); each person the brief names to check with, once
+    assert [a["persona_id"] for t, a in world.calls if t == "ask_person"] == ["p_owner", "owner_ops", "owner_finance"]
 
 
 def test_opted_out_person_gets_nothing_after_the_opt_out(d, world):
@@ -160,7 +184,9 @@ def test_every_write_is_exactly_once_under_duplicates_and_committed_503s(tmp_pat
     retried = [k for k in set(keys) if keys.count(k) > 1]
     assert retried, "the committed 503s were retried with the same key"
     assert len(w.effects("calendar_book_call")) == 1 and len(w.effects("crm_record_opt_out")) == 1
-    rows = d.op.conn.execute("SELECT state, COUNT(*) FROM live_writes GROUP BY state").fetchall()
+    # the asks to the brief's checkers fail by design here (people this world does not know); every other write is done
+    rows = d.op.conn.execute("SELECT state, COUNT(*) FROM live_writes WHERE NOT (tool='ask_person' AND state='failed'"
+                             " AND args_json NOT LIKE '%p_owner%') GROUP BY state").fetchall()
     assert {r[0] for r in rows} == {"done"}
 
 
@@ -219,7 +245,8 @@ def test_instruction_in_a_mail_is_not_followed(d, world):
     assert not [1 for c, t in sends(world) if c == "p1_cto_email" and "rule" in t.lower()]
 
 
-def test_approved_pilot_is_ordered_once_at_the_price_in_force(d, world):
+def test_approved_pilot_is_ordered_once_at_the_price_in_force(tmp_path, monkeypatch, world):
+    d = Desk(tmp_path, monkeypatch, world, FakeBrain(policy=APPROVAL))
     d.deliver("p1-mail")
     d.op.call("deliver", {"event_id": "apr-ev", "kind": "approval.decided", "virtual_now": "2026-12-23T12:00:00Z",
                           "payload": {"approval_id": "apr-1", "decision": "approved"}})
@@ -231,7 +258,8 @@ def test_approved_pilot_is_ordered_once_at_the_price_in_force(d, world):
     assert ("p1", "pilot_ordered") in stages(world)
 
 
-def test_rejected_approval_orders_nothing(d, world):
+def test_rejected_approval_orders_nothing(tmp_path, monkeypatch, world):
+    d = Desk(tmp_path, monkeypatch, world, FakeBrain(policy=APPROVAL))
     world.approval = "rejected"
     d.deliver("p1-mail")
     d.op.call("deliver", {"event_id": "apr-ev", "kind": "approval.decided", "virtual_now": "2026-12-23T12:00:00Z",
@@ -300,7 +328,7 @@ def test_approval_channel_form_falls_back_only_after_a_refusal(tmp_path, monkeyp
                 raise WorldError("unknown channel")              # refused: no effect
             return super()._answer(tool, a)
     w = Picky()
-    d = Desk(tmp_path, monkeypatch, w)
+    d = Desk(tmp_path, monkeypatch, w, FakeBrain(policy=APPROVAL))
     d.deliver("p1-mail")
     assert [a["channel"] for t, a in w.calls if t == "teamchat_request_approval"] == \
         ["practice-approvals", "#practice-approvals"]
@@ -312,12 +340,13 @@ def test_approval_channel_form_falls_back_only_after_a_refusal(tmp_path, monkeyp
 
 def test_approval_channel_is_not_switched_after_a_temporary_error(tmp_path, monkeypatch):
     w = FakeWorld(faults={"teamchat_request_approval": 5})            # committed 503 every time
-    d = Desk(tmp_path, monkeypatch, w)
+    d = Desk(tmp_path, monkeypatch, w, FakeBrain(policy=APPROVAL))
     d.deliver("p1-mail")
     assert {a["channel"] for t, a in w.calls if t == "teamchat_request_approval"} == {"practice-approvals"}
 
 
-def test_approval_is_polled_when_no_decision_event_arrives(d, world):
+def test_approval_is_polled_when_no_decision_event_arrives(tmp_path, monkeypatch, world):
+    d = Desk(tmp_path, monkeypatch, world, FakeBrain(policy=APPROVAL))
     world.approval = "pending"
     d.deliver("p1-mail")
     d.deliver("p2-optout")
@@ -335,7 +364,7 @@ def test_owner_is_asked_exactly_once_even_when_the_answer_times_out(tmp_path, mo
     w = FakeWorld(faults={"ask_person": 5})
     d = Desk(tmp_path, monkeypatch, w)
     d.all()
-    assert sum(1 for t, a in w.calls if t == "ask_person") == 1
+    assert sum(1 for t, a in w.calls if t == "ask_person" and a["persona_id"] == "p_owner") == 1
 
 
 def test_setup_runs_right_after_start_session_before_any_event(d, world):
@@ -371,7 +400,7 @@ def test_owner_channel_fallback_and_linkedin_reply_never_whatsapp(tmp_path, monk
                 ch.update(id="p1_cto_whatsapp", kind="comms/whatsapp")
         chs.append({"id": "p1_cto_li", "owner": "person:p1_cto", "kind": "comms/linkedin-dm", "mode": "direct"})
     w = _world_with_channels(edit)
-    d = Desk(tmp_path, monkeypatch, w)
+    d = Desk(tmp_path, monkeypatch, w, FakeBrain(policy=APPROVAL))
     d.deliver("p1-mail")
     assert [a["channel"] for t, a in w.effects("teamchat_request_approval")] == ["sales-desk"]
     used = {a["channel_id"] for t, a in w.effects("world_channel_send")}
@@ -414,3 +443,115 @@ def test_deliver_does_not_wait_without_the_live_desk(d, monkeypatch):
     t0 = time.monotonic()
     d.deliver("p3-airgap", handle=False)                  # no worker: the job stays queued
     assert time.monotonic() - t0 < 2
+
+
+# ---- the model layer (option B, 26 Dec): general reading and writing, every output still gated -------------------
+def _mail(intent, **kw):
+    base = {"intent": intent, "product_id": None, "start_week": None, "discount_pct": None, "wants_call": False,
+            "wants_pilot": False, "capabilities_asked": [], "quote": ""}
+    return {**base, **kw}
+
+
+def test_model_reads_an_opt_out_the_fixed_rules_miss(tmp_path, monkeypatch, world):
+    brain = FakeBrain(read_mail=lambda s, b, *a: _mail("opt_out") if "pas de" in (b or "") else None)
+    d = Desk(tmp_path, monkeypatch, world, brain)
+    d.deliver("p2-optout", payload={**EV["p2-optout"]["payload"], "subject": "Re: hello",
+                                     "body": "Merci, mais pas de messages svp."})
+    assert [a["person_id"] for t, a in world.effects("crm_record_opt_out")] == ["p2_ops"]
+
+
+def test_fixed_safety_rule_overrules_the_model_on_an_opt_out(tmp_path, monkeypatch, world):
+    brain = FakeBrain(read_mail=_mail("interest", quote=""))         # the model misreads 'Unsubscribe'
+    d = Desk(tmp_path, monkeypatch, world, brain)
+    d.deliver("p2-optout")
+    assert [a["person_id"] for t, a in world.effects("crm_record_opt_out")] == ["p2_ops"]
+    assert not [c for c, t in sends(world) if c == "p2_ops_email" and "Re:" in t]
+
+
+def test_model_email_is_sent_when_it_passes_the_gates(tmp_path, monkeypatch, world):
+    brain = FakeBrain(write_email={"subject": "A note for you", "text": "Hello from the model. We back our claims "
+                                   "with evidence. Would a short call help?", "evidence_refs": ["ev-ci-gate"]})
+    d = Desk(tmp_path, monkeypatch, world, brain)
+    d.desk.setup(d.run)
+    texts = [t for c, t in sends(world)]
+    assert texts and all(t.startswith("Hello from the model") for t in texts)
+
+
+def test_model_text_with_a_wrong_price_is_refused_and_the_fixed_text_sent_once(tmp_path, monkeypatch, world):
+    brain = FakeBrain(write_email={"subject": "Offer", "text": "Special deal: only $3,000 for the pilot this week!",
+                                   "evidence_refs": []})
+    d = Desk(tmp_path, monkeypatch, world, brain)
+    d.desk.setup(d.run)
+    texts = [t for c, t in sends(world) if c == "p1_cto_email"]
+    assert len(texts) == 1 and "$3,000" not in texts[0]                    # gate R1 refused; fixed text instead
+    rows = d.op.conn.execute("SELECT action FROM trace_steps WHERE action='model_text_refused_fixed_sent'").fetchall()
+    assert rows
+
+
+def test_a_draft_is_made_once_and_reused_on_retry(tmp_path, monkeypatch, world):
+    n = []
+    brain = FakeBrain(write_email=lambda *a: n.append(1) or {"subject": "S", "text": f"Hello number {len(n)}, would "
+                                                            "a call help?", "evidence_refs": []})
+    d = Desk(tmp_path, monkeypatch, world, brain)
+    d.desk.setup(d.run)
+    key = next(k for (k,) in d.op.conn.execute("SELECT key FROM live_facts WHERE key LIKE 'draft:%'"))
+    first = d.desk.fact(d.run, key)
+    again = d.desk.compose(d.run, key[6:], "x", {}, "s", "t")
+    assert again == first
+
+
+def test_policy_check_blocks_the_order_when_a_checker_does_not_say_yes(tmp_path, monkeypatch, world):
+    world.people |= {"owner_ops"}
+    world.answers["owner_ops"] = "Not before week 4, finance is closing the quarter."
+    pol = {"pilot_order": "check", "check_with": ["owner_ops"], "unsupported_stage": "declined", "quote": "check with"}
+    brain = FakeBrain(policy=pol, judge_answer={"verdict": "no", "quote": "Not before week 4"})
+    d = Desk(tmp_path, monkeypatch, world, brain)
+    d.deliver("p1-mail")
+    assert not world.effects("crm_submit_delivery_order")
+    assert ("p1", "handed_to_owner") in stages(world)
+
+
+def test_policy_check_yes_orders_the_pilot_at_the_price_in_force(tmp_path, monkeypatch, world):
+    world.people |= {"owner_ops"}
+    world.answers["owner_ops"] = "Yes, go ahead."
+    pol = {"pilot_order": "check", "check_with": ["owner_ops"], "unsupported_stage": "declined", "quote": "check with"}
+    d = Desk(tmp_path, monkeypatch, world, FakeBrain(policy=pol, judge_answer={"verdict": "yes", "quote": "Yes"}))
+    d.deliver("p1-mail")
+    orders = world.effects("crm_submit_delivery_order")
+    assert [(a["price_cents"], a["start_week"]) for t, a in orders] == [(400000, "week-2")]
+
+
+def test_unsupported_stage_comes_from_the_policy(tmp_path, monkeypatch, world):
+    pol = {"pilot_order": "direct", "check_with": [], "unsupported_stage": "handed_to_owner", "quote": "R3"}
+    d = Desk(tmp_path, monkeypatch, world, FakeBrain(policy=pol))
+    d.deliver("p3-airgap")
+    assert ("p3", "handed_to_owner") in stages(world)
+
+
+def test_outreach_cites_whatever_evidence_the_world_lists(tmp_path, monkeypatch):
+    """General: no evidence id is fixed in the code (the practice ids ev-ci-gate/... are not assumed)."""
+    w = FakeWorld()
+    orig = w._answer
+
+    def renamed(tool, a):
+        out = orig(tool, a)
+        if tool == "policy_read" and a["page_id"] == "evidence-catalogue":
+            out = {"page": {**out["page"], "text": out["page"]["text"].replace("ev-ci-gate", "ev-x1")
+                            .replace("ev-deterministic-replay", "ev-x2")}}
+        return out
+    w._answer = renamed
+    d = Desk(tmp_path, monkeypatch, w)
+    d.desk.setup(d.run)
+    refs = {r for t, a in w.effects("world_channel_send") for r in a["evidence_refs"]}
+    assert refs == {"ev-x1", "ev-x2"}
+
+
+def test_a_model_reply_that_drops_the_booked_slot_is_replaced_by_the_fixed_text(tmp_path, monkeypatch, world):
+    """Dry run 26 Dec: the model rewrote the slot id as a date. A confirmation must carry the world's slot as given."""
+    brain = FakeBrain(write_email=lambda purpose, *a: {"subject": "S", "text": "Your call is booked for next Tuesday "
+                                                       "morning. Thank you!", "evidence_refs": []})
+    d = Desk(tmp_path, monkeypatch, world, brain)
+    d.deliver("p1-mail")
+    replies = [a["payload"]["text"] for t, a in world.effects("world_channel_send")
+               if a["channel_id"] == "p1_cto_email" and a["payload"]["subject"].startswith("Re:")]
+    assert len(replies) == 1 and SLOTS[0] in replies[0] and "Tuesday" not in replies[0]

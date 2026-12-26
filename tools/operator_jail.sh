@@ -10,4 +10,9 @@ DATA="${OPDESK_DATA_DIR:-$REPO/data}"
 mkdir -p "$DATA"
 ARGS=(--die-with-parent --ro-bind / / --dev /dev --proc /proc --tmpfs /tmp --bind "$REPO" "$REPO" --bind "$DATA" "$DATA")
 [ -e "$FIX" ] && ARGS+=(--tmpfs "$FIX")
+# desk mode only (tools/run_live.sh): Codex must write its own session files in its login folder; that one folder is
+# made writable, nothing else. The login file never enters the repository or the data folder.
+if [ -n "${OPDESK_JAIL_CODEX_HOME:-}" ] && [ -d "$OPDESK_JAIL_CODEX_HOME" ]; then
+  ARGS+=(--bind "$OPDESK_JAIL_CODEX_HOME" "$OPDESK_JAIL_CODEX_HOME")
+fi
 exec env OPDESK_RUNTIME_JAIL=1 OPDESK_DATA_DIR="$DATA" PYTHONPATH="$REPO/src" bwrap "${ARGS[@]}" "$@"

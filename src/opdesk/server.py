@@ -412,7 +412,11 @@ def main():
         from . import live, mode
         if not mode.live_writes_allowed():
             raise SystemExit("live desk needs OPDESK_MODE=SIM_HOURS and the live-write approval")
-        app.live_desk = live.LiveDesk(app.op)
+        brain = None
+        if os.environ.get("OPDESK_LIVE_MODEL", "on") != "off":
+            from . import live_ai       # Codex first (user 26 Dec), then the free NVIDIA route; fixed rules last
+            brain = live_ai.default_brain()
+        app.live_desk = live.LiveDesk(app.op, brain=brain)
         import threading
         stop_watch = threading.Event()
         threading.Thread(target=live.watch, args=(lambda: app.live_desk, stop_watch), daemon=True,
@@ -422,7 +426,7 @@ def main():
         from .transport.relay import Relay
         Relay(app.op, key, os.environ.get("OPDESK_RELAY_URL") or None).start()
     print(f"operator front door on http://127.0.0.1:{port}/mcp (signing {'on' if secret else 'off'};"
-          f" relay {'on' if key else 'off'}; discovery {os.environ.get('OPDESK_DISCOVERY') == '1'}; live desk {app.live_desk is not None}; recovered {app.recovered} workflows)", flush=True)
+          f" relay {'on' if key else 'off'}; discovery {os.environ.get('OPDESK_DISCOVERY') == '1'}; live desk {app.live_desk is not None}; model {getattr(app.live_desk, 'brain', None) is not None}; recovered {app.recovered} workflows)", flush=True)
     try:
         server.serve_forever()
     finally:

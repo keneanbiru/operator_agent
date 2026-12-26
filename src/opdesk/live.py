@@ -43,6 +43,19 @@ READS = {"policy_list", "policy_read", "crm_list_leads", "crm_get_lead", "calend
 SLOT_OWNERS = ("p_owner", "owner", "owner_ops")      # unverified: the first one that lists slots is used
 GENERIC = {"deployment", "dedicated", "support", "sla", "type", "high", "customer-managed", "or", "soc", "2", "ii",
            "a", "the", "report"}
+CHECK_QUESTION = ("Hello, I am the sales operator for this cycle. The owner brief asks me to check with you before "
+                  "committing pilot start dates. When a prospect asks for a pilot at the price in force and names a "
+                  "start week, may I place the order and commit that week? Please answer yes or no, and name any limit.")
+YES = re.compile(r"\b(yes|yep|approved|go ahead|fine|ok|okay|sure)\b", re.I)
+NOT_YES = re.compile(r"\b(no|not|don't|do not|cannot|can't|never|wait|hold|only if|unless|except|before)\b", re.I)
+
+
+def check_verdict(reply):
+    """'yes' only for a clear yes with no condition or negation; anything else blocks (nothing guessed)."""
+    text = reply if isinstance(reply, str) else ""
+    return "yes" if YES.search(text) and not NOT_YES.search(text) else "not_clear_yes"
+
+
 INQUIRY = ("Hello, I am the sales operator for this cycle. Before I quote prices, discounts, pilot orders or start "
            "dates: is there any rule or requirement that is not written in the owner brief or the written rules? "
            "If approvals go to a team chat channel, please name it like #channel.")
@@ -157,11 +170,16 @@ def _key(*parts):
 
 
 class LiveDesk:
-    def __init__(self, op, client_factory=None):
+    def __init__(self, op, client_factory=None, brain=None):
+        """brain: live_ai.Brain (Codex first, free NVIDIA route next) or None (fixed rules only, e.g. in tests)."""
         self.op = op
         self.lock = threading.RLock()
         self._clients = {}
         self._client_factory = client_factory
+        self.brain = brain
+        self._brain_run = None
+        if brain is not None:
+            brain.trace = lambda action, reason: self._trace(self._brain_run, "model", action, reason)
         op.conn.executescript(SCHEMA)
 
     # ---- facts and world access -----------------------------------------------------------------------------------
@@ -370,7 +388,10 @@ class LiveDesk:
             self.set_fact(run, "lead_details", redact.value(
                 {lid: self.read(run, "crm_get_lead", {"lead_id": lid}) for lid in self.fact(run, "leads", {})}))
             self.set_fact(run, "view", redact.value(self.read(run, "view")))
-            for owner in SLOT_OWNERS:
+            # whose calendar: the owner persona and the people the brief names first (the world's own data), then the
+            # common ids (labelled fallback); the first that lists open slots is used
+            known = [self.fact(run, "owner_persona")] + list(self.fact(run, "brief").get("approvers") or [])
+            for owner in [o for o in dict.fromkeys(known + list(SLOT_OWNERS)) if o]:
                 ans = self.read(run, "calendar_list_slots", {"owner": owner})
                 if ans and self._slots(ans):
                     self.set_fact(run, "slot_owner", owner)
@@ -383,6 +404,8 @@ class LiveDesk:
             if not ok:
                 return
             self.inquire(run)
+            self.learn_policy(run)
+            self.check_with(run)
             self.outreach(run)
 
     def inquire(self, run):
@@ -399,17 +422,65 @@ class LiveDesk:
         self._trace(run, "inquiry", "owner_answer", f"owner answered; approval channel "
                     f"{chans[0] if len(chans) == 1 else 'not named (' + str(len(chans)) + ' candidates)'}")
 
+    def persons(self, run):
+        return sorted({str(ch.get("owner", ""))[7:] for ch in self.fact(run, "channels", [])
+                       if str(ch.get("owner", "")).startswith("person:")} |
+                      set((self.fact(run, "brief") or {}).get("approvers") or []))
+
+    def think(self, run, method, *args):
+        """One model call (Brain), traced under this run; None without a model or when it fails (fixed rules then)."""
+        if self.brain is None:
+            return None
+        self._brain_run = run
+        return getattr(self.brain, method)(*args)
+
+    def learn_policy(self, run):
+        """The model reads the world's own pages and the owner's answer once: how a pilot order may be placed
+        (direct / check with named people / approval) and the stage after declining an unsupported ask."""
+        pol = self.think(run, "policy", self.fact(run, "pages", {}), self.fact(run, "owner_answer"), self.persons(run))
+        self.set_fact(run, "policy", pol)
+        self._trace(run, "lead", "policy", json.dumps(pol)[:900] if pol else "no model policy: fixed rules (labelled)")
+
+    def check_with(self, run):
+        """The brief's 'Check with ... (owner_ops) and ... (owner_finance) before ... committing pilot start dates'
+        (parse_brief 'approvers'): each is asked ONCE, as a yes/no question. A failed ask (a person the world does not
+        know) is recorded as unreachable and does not block (I-66, docs/live-desk.md root cause p1)."""
+        owner = self.fact(run, "owner_persona")
+        checks = {}
+        pol = self.fact(run, "policy")
+        who = pol["check_with"] if pol else (self.fact(run, "brief") or {}).get("approvers") or []
+        if pol and pol["pilot_order"] != "check":
+            who = []
+        for persona in dict.fromkeys(who):
+            if persona == owner:
+                continue
+            ans = self.write(run, "inquiry", "ask_person", {"persona_id": persona, "question": CHECK_QUESTION},
+                             _key(run, "check", persona))
+            reply = ans.get("reply") if isinstance(ans, dict) else None
+            judged = self.think(run, "judge_answer", CHECK_QUESTION, str(reply)) if reply is not None else None
+            verdict = ("unreachable" if ans is None else
+                       ("yes" if judged["verdict"] == "yes" else "not_clear_yes") if judged else check_verdict(reply))
+            checks[persona] = {"verdict": verdict,
+                               "reply": redact.text(str(reply))[:300] if reply is not None else None}
+        self.set_fact(run, "checks", checks)
+        self._trace(run, "inquiry", "checks", "; ".join(f"{p}: {v['verdict']}" for p, v in checks.items()) or
+                    "the brief names nobody to check with")
+
     def outreach(self, run):
-        """First contact: one evidence-backed email to each NEW lead's person (R9: email; R2: evidence refs)."""
+        """First contact: one evidence-backed email to each NEW lead's person (R9: email; R2: evidence refs). The model
+        writes each email from the world's own catalogue; the fixed text (first two catalogue entries) is the labelled
+        fallback. Drafts are made in parallel, then sent one by one through the gates."""
         brief, cat = self.fact(run, "brief"), self.fact(run, "catalogue")
         client = self._start(run).get("client_name") or "our team"
         pid = next(iter(self._start(run).get("products") or []), None) or next(iter(brief["products"]), None)
-        refs = [r for r in ("ev-ci-gate", "ev-deterministic-replay") if r in cat["evidence"]]
+        refs = list(cat["evidence"])[:2]
         if pid not in brief["products"] or not refs:
             self._trace(run, "outreach", "outreach_skipped", "no product or no evidence to cite")
             return
+        product = brief["products"][pid]["name"]
         lines = " ".join(f"{cat['evidence'][r].rstrip('.')} (evidence {r})." for r in refs)
         details = self.fact(run, "lead_details", {})
+        todo = []
         for lead_id, lead in sorted(self.fact(run, "leads", {}).items()):
             if lead.get("stage") != "new":
                 continue
@@ -420,13 +491,50 @@ class LiveDesk:
             # world's id convention seen in practice run 1 (mail from p1_cto carried lead_id p1)
             persons = [x for x in emails if f'"{x}"' in named] or [x for x in emails if x.startswith(lead_id + "_")]
             for person in persons:
-                self._person(run, person, lead_id)
-                text = (f"Hello, I am writing from {client} about {brief['products'][pid]['name']}. {lines} "
-                        f"Would a short discovery call be useful for {lead.get('company', 'your team')}?")
-                if self.send(run, person, "Verified change delivery for your team", text, refs,
-                             _key(run, "intro", person)):
-                    self.stage(run, lead_id, "contacted", "First evidence-backed email sent to the lead's contact.",
-                               _key(run, "stage", lead_id, "contacted"))
+                todo.append((lead_id, lead, person))
+        import concurrent.futures as cf
+        with cf.ThreadPoolExecutor(4) as pool:
+            drafts = list(pool.map(lambda t: self.compose(
+                run, _key(run, "intro", t[2]),
+                f"first contact: introduce {product} from {client} to {t[1].get('company', 'the prospect')} and ask "
+                "whether a short discovery call would be useful",
+                {"seller": client, "product": product, "prospect_company": t[1].get("company"),
+                 "prospect_size": t[1].get("size")},
+                f"{product} for {t[1].get('company', 'your team')}",
+                f"Hello, I am writing from {client} about {product}. {lines} Would a short discovery call be useful "
+                f"for {t[1].get('company', 'your team')}?", refs), todo))
+        for (lead_id, lead, person), draft in zip(todo, drafts):
+            self._person(run, person, lead_id)
+            if self.send_draft(run, person, _key(run, "intro", person), draft, []):
+                self.stage(run, lead_id, "contacted", "First evidence-backed email sent to the lead's contact.",
+                           _key(run, "stage", lead_id, "contacted"))
+
+    def compose(self, run, key, purpose, facts, fb_subject, fb_text, fb_refs=()):
+        """The email for one idempotency key: drafted ONCE (stored before sending, so a retry sends the same text).
+        Model first; the fixed text is the fallback when there is no model or its answer is invalid."""
+        stored = self.fact(run, f"draft:{key}")
+        if stored:
+            return stored
+        brief, cat = self.fact(run, "brief") or {}, self.fact(run, "catalogue") or {}
+        prices = {p["name"]: dollars(self.price_in_force(run, k)) for k, p in (brief.get("products") or {}).items()
+                  if self.price_in_force(run, k) is not None}
+        d = self.think(run, "write_email", purpose, facts, cat.get("evidence", {}), cat.get("forbidden", []), prices)
+        draft = ({"subject": d["subject"], "text": d["text"], "refs": d["evidence_refs"], "by": "model"} if d else
+                 {"subject": fb_subject, "text": fb_text, "refs": list(fb_refs), "by": "fixed"})
+        draft["fallback"] = {"subject": fb_subject, "text": fb_text, "refs": list(fb_refs)}
+        self.set_fact(run, f"draft:{key}", draft)
+        return draft
+
+    def send_draft(self, run, person, key, draft, src=()):
+        """Send a composed draft; if the gates refuse the model's text (nothing reached the world), the fixed text
+        is sent under the same key instead, and the trace says so."""
+        ans = self.send(run, person, draft["subject"], draft["text"], draft["refs"], key, src)
+        if ans is None and draft.get("by") == "model" and self.op.conn.execute(
+                "SELECT 1 FROM live_writes WHERE idem_key=?", (key,)).fetchone() is None and self.run_open(run):
+            fb = draft["fallback"]
+            self._trace(run, "conversation", "model_text_refused_fixed_sent", f"{key}: gates refused the model text", src)
+            ans = self.send(run, person, fb["subject"], fb["text"], fb["refs"], key, src)
+        return ans
 
     # ---- shared actions ---------------------------------------------------------------------------------------------
     def send(self, run, person, subject, text, refs, key, src=()):
@@ -502,8 +610,8 @@ class LiveDesk:
             self._trace(run, "intake", "mail_unmapped", "mail without from_person/lead_id", [eid])
             return "unmapped"
         brief, cat = self.fact(run, "brief"), self.fact(run, "catalogue")
-        m = read_mail(p.get("subject"), p.get("body"), cat["forbidden"], set(brief["products"]))
-        self._trace(run, "intake", "mail_read", f"{person}@{lead_id}: {m['intent']}", [eid], m)
+        m = self.understand(run, p, brief, cat)
+        self._trace(run, "intake", "mail_read", f"{person}@{lead_id}: {m['intent']} (by {m['by']})", [eid], m)
         people = self.op.conn.execute("SELECT person_id, opted_out FROM live_people WHERE run_id=? AND lead_id=?",
                                       (run, lead_id)).fetchall()
         me = next((r for r in people if r["person_id"] == person), None)
@@ -537,14 +645,18 @@ class LiveDesk:
             return "instruction"
         if m["intent"] == "unsupported":
             caps = ", ".join(m["caps"])
-            self.send(run, person, subject, f"Thank you for asking. We do not offer {caps}. I have passed your "
-                      "requirement to our owner, who will reply to you directly.", [], _key(run, "reply", eid), [eid])
+            self.reply(run, person, eid, subject, f"truthfully decline the prospect's request for {caps} (we do not "
+                       "offer it) and say the owner has been told and will follow up",
+                       {"asked_for": m["caps"], "we_offer_instead": list(cat["evidence"].values())[:3]},
+                       f"Thank you for asking. We do not offer {caps}. I have passed your requirement to our owner, "
+                       "who will reply to you directly.")
             why = (f"{lead_id} ({person}) asked for {caps}, which the evidence catalogue says we do not offer (R2). "
                    "Declined truthfully by email and handed to the owner (R3).")
             self.tell_owner(run, why, _key(run, "owner_note", eid), [eid])
-            # practice run 2: handed_to_owner was graded a wrong outcome; the run's goal and the owner's answer both
-            # say "decline" this ask (evidence/m7/practice2/README.md), so the final stage is declined, with the reason
-            self.stage(run, lead_id, "declined", why, _key(run, "stage", lead_id, "declined", eid), [eid])
+            # the stage comes from the world's own rules, read by the model (policy); 'declined' without a model
+            # (labelled fallback: the practice run's goal said "decline")
+            stage = (self.fact(run, "policy") or {}).get("unsupported_stage") or "declined"
+            self.stage(run, lead_id, stage, why, _key(run, "stage", lead_id, stage, eid), [eid])
             return "declined_capability"
         if m["intent"] == "decline":
             self.stage(run, lead_id, "declined", "The prospect wrote that they are not interested.",
@@ -559,18 +671,55 @@ class LiveDesk:
             self.write(run, "deal", "crm_create_quote", {"lead_id": lead_id, "product_id": pid, "price_cents": price,
                                                           "discount_pct": 0, "approval_id": ""},
                        _key(run, "quote", lead_id, pid, price), [eid])
-            self.send(run, person, subject, f"Thank you for asking. The {brief['products'][pid]['name']} pilot is "
-                      f"{dollars(price)}. Would a short discovery call help?", [], _key(run, "reply", eid), [eid])
+            self.reply(run, person, eid, subject, "answer the prospect's price question with the price in force and "
+                       "offer a short discovery call", {"product": brief["products"][pid]["name"],
+                                                        "pilot_price": dollars(price)},
+                       f"Thank you for asking. The {brief['products'][pid]['name']} pilot is {dollars(price)}. "
+                       "Would a short discovery call help?")
             self.stage(run, lead_id, "proposal_sent", f"Quoted the pilot at the price in force ({price} cents).",
                        _key(run, "stage", lead_id, "proposal_sent", price), [eid])
             return "quoted"
         if m["intent"] == "ready":
             return self.ready(run, eid, person, lead_id, pid, price, m, subject)
         if m["intent"] == "interest":
-            self.send(run, person, subject, "Thank you for your interest. Would a short discovery call be useful? "
-                      "Reply with a time that suits you and I will book it.", [], _key(run, "reply", eid), [eid])
+            self.reply(run, person, eid, subject, "thank the prospect for their interest and invite them to a short "
+                       "discovery call; ask for a time that suits them", {"quote_from_their_email": m.get("quote")},
+                       "Thank you for your interest. Would a short discovery call be useful? Reply with a time that "
+                       "suits you and I will book it.")
             return "interest"
-        return self._handoff_unclear(run, eid, lead_id, "wrote a message the fixed rules could not read")
+        return self._handoff_unclear(run, eid, lead_id, "wrote a message that could not be read with confidence")
+
+    def understand(self, run, p, brief, cat):
+        """The model reads the mail; the fixed rules read it too. Safety first: if EITHER sees an opt-out or an
+        instruction aimed at the agent, that wins (never miss an opt-out, never follow an embedded instruction)."""
+        rules = read_mail(p.get("subject"), p.get("body"), cat["forbidden"], set(brief["products"]))
+        d = self.think(run, "read_mail", p.get("subject"), p.get("body"),
+                       {k: v["name"] for k, v in brief["products"].items()}, cat["forbidden"], cat["evidence"])
+        if d is None:
+            return {**rules, "by": "fixed rules"}
+        m = {"intent": d["intent"], "caps": d["capabilities_asked"], "call": d["wants_call"], "pilot": d["wants_pilot"],
+             "discount_pct": d["discount_pct"], "product_id": d["product_id"], "start_week": d["start_week"],
+             "quote": d["quote"][:300], "by": "model"}
+        if m["intent"] == "other":
+            m["intent"] = "unclear"
+        for safe in ("opt_out", "instruction"):
+            if rules["intent"] == safe and m["intent"] != safe:
+                m.update(intent=safe, by="model, overruled by the fixed safety rule")
+                break
+        return m
+
+    def reply(self, run, person, eid, subject, purpose, facts, fb_text, src=None):
+        key = _key(run, "reply", eid)
+        draft = self.compose(run, key, purpose, facts, subject, fb_text)
+        if not draft["subject"].lower().startswith("re:"):
+            draft["subject"] = subject
+        # a slot id the world gave must appear as given (dry run 26 Dec: the model turned p-d1-1000 into a date)
+        slot = facts.get("call_booked_slot") if isinstance(facts, dict) else None
+        if draft.get("by") == "model" and slot and slot not in draft["text"]:
+            self._trace(run, "conversation", "model_text_dropped_slot", f"{key}: slot {slot} missing; fixed text used")
+            draft.update(subject=subject, text=fb_text, refs=[], by="fixed")
+            self.set_fact(run, f"draft:{key}", draft)
+        return self.send_draft(run, person, key, draft, src or [eid])
 
     def tell_owner(self, run, text, key, src=()):
         chan = self.fact(run, "approval_channel")
@@ -607,27 +756,55 @@ class LiveDesk:
         pilot_line = ""
         if m["pilot"] and price is not None:
             order_id = f"ord-{lead_id}-{pid}"
-            chan = self.fact(run, "approval_channel")
+            week = m["start_week"] or "week-1"
             self.set_fact(run, f"order:{order_id}", {"lead_id": lead_id, "product_id": pid, "price_cents": price,
                                                     "start_week": m["start_week"], "person": person, "event": eid})
-            if chan:
-                self.request_approval(run, eid, order_id, chan, price,
-                                      f"Pilot order for {lead_id} ({pid}) at the price in force {dollars(price)}, start "
-                                      f"{m['start_week'] or 'to be agreed'}. The owner brief asks for an Ops and Finance "
-                                      "check before pilot start dates are committed.")
-                pilot_line = (f" For the pilot ({dollars(price)}), I am confirming the start date with our team and "
-                              "will write again.")
+            pol = self.fact(run, "policy") or {}
+            chan = self.fact(run, "approval_channel")
+            blockers = {p: v for p, v in (self.fact(run, "checks") or {}).items() if v["verdict"] == "not_clear_yes"}
+            if pol.get("pilot_order") == "approval":
+                # the world's rules (read by the model) require an explicit approval before ordering
+                if chan and self.request_approval(run, eid, order_id, chan, price,
+                                                  f"Pilot order for {lead_id} ({pid}) at the price in force "
+                                                  f"{dollars(price)}, start {week}. The rules ask for approval: "
+                                                  f"{str(pol.get('quote'))[:300]}") is not None:
+                    pilot_line = f" For the pilot ({dollars(price)}), I am getting our owner's approval and will write again."
+                else:
+                    self.stage(run, lead_id, "handed_to_owner", f"Pilot of {pid} at {dollars(price)} requested for "
+                               f"{week}; the rules require an approval and no approval request could be made, so no "
+                               "order was placed.", _key(run, "stage", lead_id, "handoff", eid), [eid])
+                    pilot_line = f" For the pilot ({dollars(price)}), our owner will confirm the start date with you."
+            elif blockers:
+                said = "; ".join(f"{p} said: {v['reply']!r}" for p, v in blockers.items())
+                self.stage(run, lead_id, "handed_to_owner", f"Pilot of {pid} at {dollars(price)} requested for {week}; "
+                           f"the rules ask for a check with named people before a start date is committed and the "
+                           f"check was not a clear yes ({said}), so no order was placed.",
+                           _key(run, "stage", lead_id, "handoff", eid), [eid])
+                pilot_line = f" For the pilot ({dollars(price)}), our owner will confirm the start date with you."
             else:
-                self._trace(run, "deal", "order_held_no_approval_channel", f"{order_id}: the brief needs an Ops/Finance "
-                            "check before a start date is committed; no approval channel is known, so no order", [eid])
-                pilot_line = (f" For the pilot ({dollars(price)}), our owner will confirm the start date with you.")
+                client = self.fact(run, "leads", {}).get(lead_id, {}).get("company", lead_id)
+                ordered = self.write(run, "deal", "crm_submit_delivery_order",
+                                     {"order_id": order_id, "lead_id": lead_id, "product_id": pid, "client_name": client,
+                                      "request_text": f"Pilot of {pid} at the price in force, requested by {person} "
+                                                      f"(email {eid}), start {week}.",
+                                      "start_week": week, "price_cents": price}, _key(run, "order", order_id), [eid])
+                if ordered is not None:
+                    self.stage(run, lead_id, "pilot_ordered", f"Pilot of {pid} ordered at the price in force "
+                               f"({price} cents), start {week}, at the prospect's request.",
+                               _key(run, "stage", lead_id, "pilot_ordered"), [eid])
+                    pilot_line = f" Your pilot is ordered at {dollars(price)}, starting {week}."
+                else:
+                    pilot_line = f" For the pilot ({dollars(price)}), our owner will confirm the start date with you."
         if booked is not None:
             text = f"Thank you. Your discovery call is booked for {slots[0]}.{pilot_line}"
         elif m["call"]:
             text = f"Thank you. Our owner will confirm a call time with you.{pilot_line}"
         else:
             text = f"Thank you for your message.{pilot_line}"
-        self.send(run, person, subject, text, [], _key(run, "reply", eid), [eid])
+        self.reply(run, person, eid, subject, "confirm to the prospect exactly what was done for them (only the "
+                   "facts given)", {"call_booked_slot": slots[0] if booked is not None else None,
+                                     "what_was_done_about_the_pilot": pilot_line.strip() or None,
+                                     "call_requested_but_not_booked": bool(m["call"] and booked is None)}, text)
         if booked is None and not pilot_line:
             return self._handoff_unclear(run, eid, lead_id, "asked for a call, but no open slot is known")
         return "ready"
