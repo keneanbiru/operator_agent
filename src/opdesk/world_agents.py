@@ -607,13 +607,9 @@ def hold_for_rule(op, desk, run, event_id, rule, now_v, base, answer=False):
     if answer and ans is not None and ans.get("adds_requirement") is not True and (
             ans.get("adds_requirement") is not False or ans.get("uncertain") is not False or ans.get("affected")):
         broad, kinds = True, list(HOLDABLE)         # contradictory or incomplete reading of an owner answer: held
-    elif (answer and ans is not None and ans.get("adds_requirement") is False and ans.get("uncertain") is False
-            and not ans.get("affected")):
-        # real-model run 6: the owner's answer "Follow the written rules." held every kind. An inquiry answer the
-        # model CLEARLY and CONSISTENTLY reads as adding nothing (no new requirement, scope not uncertain, no kind
-        # named) holds nothing. Any contradiction (user 26 Dec) stays held broadly. Explicit owner.changed events are
-        # always changes. This never relaxes anything: existing tiers and rules stay as they are.
-        broad, kinds = False, []
+    # real-model run 6: the owner's answer "Follow the written rules." held every kind. Only a CLEAR, CONSISTENT
+    # reading (adds_requirement false, uncertain false, no kind named) reaches here with kinds == [] and holds nothing;
+    # any contradiction was held broadly above (user 26 Dec). Nothing here relaxes an existing tier or rule.
     reg = registry.current(op.conn, run, base)
     patch = [{"op": "set", "path": f"action_tiers.{k}", "value": "WAIT"} for k in kinds
              if k != "book_call" and reg.tiers.get(k) in ("ACT", "ACT_TELL")]

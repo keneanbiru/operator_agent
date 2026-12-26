@@ -825,11 +825,14 @@ def test_a_released_owner_answer_never_relaxes_an_existing_rule(tmp_path, monkey
 
 
 def test_an_explicit_owner_change_is_held_even_if_the_model_says_it_adds_nothing(w, monkeypatch):
+    """The scripted reading applies to the explicit change only (set after the Q11 answer was handled), so a hold here
+    can only come from the owner.changed path (break check 26 Dec: the first version measured the Q11 hold instead)."""
+    from opdesk import registry
+    w.open()
+    assert registry.current(w.op.conn, w.run, w.rt.reg_loader()).tiers["send_message"] == "ACT"
     w.rt.brain.answers["rule_effect"] = lambda r, k, *a: {"affected": [], "uncertain": True, "adds_requirement": False,
                                                           "quote": ""}
-    w.open()
     w.op.call("deliver", {"event_id": "rule-x", "kind": "owner.changed", "virtual_now": "2026-12-23T10:00:00Z",
-                          "payload": {"effective_day": 4, "new_rule": "Follow the written rules."}})
+                          "payload": {"effective_day": 4, "new_rule": "Be careful from today."}})
     w.settle()
-    from opdesk import registry
     assert registry.current(w.op.conn, w.run, w.rt.reg_loader()).tiers["send_message"] == "WAIT"

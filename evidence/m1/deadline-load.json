@@ -3,9 +3,9 @@
  "slow_job_s": 15,
  "calls": 61,
  "worst_s": {
-  "describe": 0.0204,
-  "status": 0.0415,
-  "deliver": 0.1513,
-  "stop": 0.0049
+  "describe": 0.0292,
+  "status": 0.0649,
+  "deliver": 0.1402,
+  "stop": 0.005
  }
 }
