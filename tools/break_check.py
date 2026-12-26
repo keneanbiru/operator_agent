@@ -473,7 +473,7 @@ BREAKS_M7 = [
     ("G3: percentages not gated", "src/opdesk/live.py",
      '                if float(m[1]) not in pcts:\n', '                if False:\n', "g3"),
     ("world: approval decision taken from the webhook body", "src/opdesk/world_agents.py",
-     '    status = json.dumps(ans or {}).lower()\n', '    status = json.dumps(payload).lower()\n', "world_agents"),
+     '    decision = world_decision(ans)\n', '    decision = world_decision(payload)\n', "world_agents"),
     ("world: approval event not bound to the session/front door", "src/opdesk/world_agents.py",
      '    _bound(op, run, event_id)\n    waid = payload.get("approval_id")\n',
      '    waid = payload.get("approval_id")\n', "world_agents"),
