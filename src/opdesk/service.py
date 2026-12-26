@@ -135,13 +135,25 @@ class Operator:
         OPDESK_SETTLE_S seconds (default 40; the contract allows 60). Practice runs 2 and 3: the answer went back at
         once, the world closed the phase, and the desk's decline came a virtual day later (docs/live-desk.md, root
         cause p3). The stored first answer is unchanged; only its timing moves."""
-        if os.environ.get("OPDESK_LIVE_DESK") != "1" or not isinstance(out, dict) or out.get("status") != "accepted":
+        world = os.environ.get("OPDESK_WORLD_AGENTS") == "1"
+        if (os.environ.get("OPDESK_LIVE_DESK") != "1" and not world) or not isinstance(out, dict) \
+                or out.get("status") != "accepted":
             return
         limit = time.monotonic() + float(os.environ.get("OPDESK_SETTLE_S") or 40)
-        key = f"event:{out.get('event_id')}"
+        eid = out.get("event_id")
+        key = f"event:{eid}"
         while time.monotonic() < limit:
             row = self.conn.execute("SELECT state FROM jobs WHERE job_key=?", (key,)).fetchone()
-            if row is None or row["state"] not in ("queued", "claimed"):
+            busy = row is not None and row["state"] in ("queued", "claimed")
+            if world and not busy:
+                # M7 integration: also the agents this event started (workflow ids evt:<event>:<agent>) and the
+                # world sends they queued; a workflow WAITING for an owner approval is not waited for
+                busy = self.conn.execute(
+                    "SELECT 1 FROM jobs WHERE kind='workflow' AND ref GLOB ? AND state IN ('queued','claimed')",
+                    (f"evt:{eid}:*",)).fetchone() is not None or self.conn.execute(
+                    "SELECT 1 FROM outbox WHERE run_id=(SELECT run_id FROM inbox WHERE source='deliver' AND event_id=?)"
+                    " AND state IN ('queued','claimed')", (eid,)).fetchone() is not None
+            if not busy:
                 return
             time.sleep(poll_s)
 
@@ -333,6 +345,9 @@ class Operator:
                 return first
             status, note, job_state, run_id = self._classify_event(args)
             kind, vnow, payload = args.get("kind"), args.get("virtual_now"), args.get("payload")
+            from . import world_agents
+            if world_agents.enabled():
+                payload = world_agents.normalize(kind, payload)     # M7: world fields -> internal fields (kept both)
             from .forget import blocked
             if isinstance(payload, dict) and (blocked(self.conn, run_id, payload.get("company"), event_id)
                                               or blocked(self.conn, run_id, payload.get("from"))):

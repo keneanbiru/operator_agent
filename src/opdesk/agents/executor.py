@@ -388,6 +388,8 @@ class Executor:
                 guard_error = exc
                 raise
 
+        from .. import world_agents
+        p = world_agents.compose(p, task)      # M7: the model writes the prospect's email; the checker below judges it
         result = {
             "action_id": p.action_id, "kind": p.kind, "result": "held",
             "reasons": [], "approval_id": None,
@@ -453,6 +455,7 @@ class Executor:
                                  canonical(dataclasses.asdict(p)), p.payload_hash, time.time()),
                             )
                     result.update(result="awaiting_approval", approval_id=aid)
+                    world_agents.request_approval(c, aid, p, summary)     # M7: the world owner is asked
                 except approvals.ApprovalError as error:
                     if error is guard_error:
                         raise
@@ -566,7 +569,10 @@ class Executor:
             ))
             stage_after = pipeline.stage(c, task.run_id, task.prospect_id)
             if out.stage != "pilot":
+                before = stage_after
                 stage_after = self._move(task, out, refs)
+                from .. import world_agents
+                world_agents.after_move(task, before, stage_after, " ".join(out.notes))
             for p in out.proposals:
                 result = self._admit(
                     p, task, reg, out.notes, workflow_id,

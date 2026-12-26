@@ -238,7 +238,11 @@ ADAPTER_FOR_KIND = {"send_message": "sandbox-mail", "follow_up": "sandbox-mail",
 
 
 def adapter_for(reg, p):
-    """The adapter of an action: per kind, except pilot_order, which goes to the channel its PRODUCT names (D2)."""
+    """The adapter of an action: per kind, except pilot_order, which goes to the channel its PRODUCT names (D2).
+    In a Sim Hours run with the agents wired (M7) the world adapters replace the sandbox ones; never mixed."""
+    from . import world_agents
+    if world_agents.enabled() and p.kind != "pilot_order":
+        return world_agents.ADAPTER_FOR_KIND.get(p.kind)
     if p.kind == "pilot_order":
         prod = reg.products.get(p.product_id) if p.product_id else None
         return DELIVERY_ADAPTERS.get(((prod or {}).get("delivery") or {}).get("adapter"))
@@ -255,8 +259,10 @@ def send_payload(p):
     dest, _ = policy.recipient(p)
     if p.kind == "book_call":
         slot = p.booking or {}
-        return {"to": dest, "subject": "Introductory call",
-                "body": canonical({"start_v": slot.get("start_v"), "minutes": slot.get("minutes")})}
+        body = {"start_v": slot.get("start_v"), "minutes": slot.get("minutes")}
+        if slot.get("world_slot"):          # M7: the world books by its own slot id for one lead
+            body.update(world_slot=slot["world_slot"], lead_id=p.prospect_id)
+        return {"to": dest, "subject": "Introductory call", "body": canonical(body)}
     if p.kind == "pilot_order":
         data = {**(p.payload or {}), "run_id": p.run_id}
         if data.get("order_key") and data.get("spec"):
@@ -267,6 +273,12 @@ def send_payload(p):
     return {**(p.payload or {}), "to": dest}
 
 
+def _owner_adapter():
+    """The owner's inbox: the world's team chat in a world run (M7), else the local sandbox."""
+    from . import world_agents
+    return world_agents.ADAPTER_FOR_KIND["owner_notice"] if world_agents.enabled() else "sandbox-owner"
+
+
 def template_row(c, key, run_id, parent_key, subject, body, now_v, approval_id=None):
     """Inside a transaction: a fixed-template owner notice (R13 exception) with its own digest. A reminder carries its
     approval id so it is sent only while that request is still pending (review N4)."""
@@ -274,7 +286,7 @@ def template_row(c, key, run_id, parent_key, subject, body, now_v, approval_id=N
     c.execute("INSERT OR IGNORE INTO outbox(action_key, action_id, run_id, kind, adapter, payload_json, payload_hash,"
               " approval_id, state, parent_key, person_id, admitted_at_v, created_at, updated_at) VALUES"
               " (?,?,?,?,?,?,?,?,'queued',?,'owner',?,?,?)",
-              (key, key, run_id, "owner_notice", "sandbox-owner", pj, digest(pj), approval_id, parent_key,
+              (key, key, run_id, "owner_notice", _owner_adapter(), pj, digest(pj), approval_id, parent_key,
                policy.utc_iso(now_v), time.time(), time.time()))
 
 
@@ -288,6 +300,12 @@ def _booking_refusal(c, reg, p, now_v):
     invalid = "a future appointment with guest and duration is required"
     if not p.person_id or type(minutes) not in (int, float) or not minutes > 0:
         return invalid
+    if isinstance(slot.get("world_slot"), str) and slot["world_slot"] and reg.params.get("call_hours") == "WORLD_CALENDAR":
+        # M7 (I-68): a world slot id from the owner's own calendar; the world refuses a taken or past slot itself
+        if slot.get("qualified") and not pipeline.qualified(
+                c, p.run_id, p.prospect_id, reg.owner["qualification"]["criteria"]):
+            return "unsupported qualification claim"
+        return None
     try:
         start = policy.vtime(policy.utc_iso(slot.get("start_v")))
         end = start + dt.timedelta(minutes=minutes)
@@ -516,7 +534,7 @@ class Outbox:
         if row["proposal_json"] is None:            # a fixed-template owner notice
             if digest(row["payload_json"]) != row["payload_hash"]:
                 return None, "stored notice does not match its digest"
-            if row["adapter"] != "sandbox-owner" or row["kind"] != "owner_notice" or row["person_id"] != "owner":
+            if row["adapter"] != _owner_adapter() or row["kind"] != "owner_notice" or row["person_id"] != "owner":
                 return None, "a template notice goes only to the owner"
             if row["parent_key"]:
                 parent = c.execute("SELECT state FROM outbox WHERE action_key=?", (row["parent_key"],)).fetchone()

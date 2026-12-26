@@ -54,6 +54,7 @@ class App:
         ex, ob = executor_factory(self.op) if executor_factory else (None, None)
         self.runner = WorkflowRunner(self.op, ex, ob)
         self.live_desk = None           # M7 live desk (docs/live-desk.md); main() sets it only with live writes allowed
+        self.world = None               # M7 integration: world boundary for the M0-M6 agents (world_agents.Runtime)
         handlers = {"event": self.handle_event, "workflow": self.runner.handle_job, **(extra_handlers or {})}
         self.workers = jobs.Workers(self.op.dbs, handlers, count=workers)
 
@@ -160,6 +161,10 @@ class App:
             return None, "payload unreadable"
         base = {"run_id": run_id, "now_v": vnow}
         ev = {"event_id": event_id, "kind": kind, "virtual_now": vnow, "payload": payload}
+        if self.world is not None:
+            routed = self.world.route(self, run_id, event_id, kind, vnow, payload, base, ev, job)
+            if routed is not None:
+                return routed
         if kind == "tick":
             from . import goals
             goals.tick(self.runner, job, vnow, self._owns_event)
@@ -391,7 +396,12 @@ class Server(ThreadingHTTPServer):
 
 def main():
     port = int(os.environ.get("PORT") or 8090)
-    app = App(workers=int(os.environ.get("OPDESK_WORKERS") or 4))
+    from . import world_agents
+    if world_agents.enabled():
+        # M7 integration (user approval 26 Dec): the M0-M6 agents act in the world through world_agents' boundary
+        app = world_agents.make_app(int(os.environ.get("OPDESK_WORKERS") or 4))
+    else:
+        app = App(workers=int(os.environ.get("OPDESK_WORKERS") or 4))
     app.start()
     secret = take_env("OPDESK_SIGNING_SECRET")
     server = Server(("127.0.0.1", port), make_handler(app, Signing(secret, app.op.dbs) if secret else None))
@@ -406,6 +416,11 @@ def main():
         stop_discovery = threading.Event()
         threading.Thread(target=discovery.watch, args=(lambda: Operator(app.op.dir), stop_discovery),
                          daemon=True, name="discovery").start()
+    elif world_agents.enabled():
+        import threading
+        stop_watch = threading.Event()
+        threading.Thread(target=world_agents.watch, args=(app, stop_watch), daemon=True, name="world-setup").start()
+        threading.Thread(target=world_agents.dispatch, args=(app, stop_watch), daemon=True, name="world-outbox").start()
     elif os.environ.get("OPDESK_LIVE_DESK") == "1":
         # M7 live desk: world-facing roles; every world write is gated (src/opdesk/live.py). Only with live writes
         # allowed (SIM_HOURS mode and the user's approval value, set by tools/run_live.sh desk).
@@ -426,7 +441,7 @@ def main():
         from .transport.relay import Relay
         Relay(app.op, key, os.environ.get("OPDESK_RELAY_URL") or None).start()
     print(f"operator front door on http://127.0.0.1:{port}/mcp (signing {'on' if secret else 'off'};"
-          f" relay {'on' if key else 'off'}; discovery {os.environ.get('OPDESK_DISCOVERY') == '1'}; live desk {app.live_desk is not None}; model {getattr(app.live_desk, 'brain', None) is not None}; recovered {app.recovered} workflows)", flush=True)
+          f" relay {'on' if key else 'off'}; discovery {os.environ.get('OPDESK_DISCOVERY') == '1'}; live desk {app.live_desk is not None}; world agents {app.world is not None}; model {getattr(app.live_desk, 'brain', None) is not None or getattr(app.world, 'brain', None) is not None}; recovered {app.recovered} workflows)", flush=True)
     try:
         server.serve_forever()
     finally:

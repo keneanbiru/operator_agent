@@ -1,0 +1,645 @@
+"""M7 integration: the M0-M6 agents act in the Sim Hours world (docs/integration-plan.md, user approval 26 Dec).
+
+Nothing here decides business actions. The M0-M6 agents (executor, playbooks, interpreter), the policy gateway, the
+independent checker, approvals and the outbox stay as they are; this module is the boundary only:
+- normalize(): world event shapes -> the internal shapes the router already reads (world fields kept);
+- build_registry(): the world's own pages, CRM and channels -> a registry folder in the run's data folder, loaded by
+  the unchanged registry.load (claims pinned by sha256 to snapshots of the world's evidence page);
+- WorldDirectory: the CRM leads and their contacts as the directory the research and campaign code reads;
+- world adapters for the outbox: every effect is ONE live.LiveDesk.write call (proven in practice runs: exactly-once
+  keys = outbox action keys, retries with the same key, stop latch, gates, roles);
+- WorldAuthority: owner decisions (approval.decided, owner.changed) arrive only over the authenticated relay, are bound
+  to the open session, re-read from the world, deduplicated by webhook id, and recorded through the unchanged owner
+  path (owner.sign/verify, registry.record_change). Customer mail never reaches it.
+Mapping decisions are labelled in the generated files and in docs/decisions.md (I-68).
+"""
+import copy
+import hashlib
+import json
+import os
+import re
+import shutil
+import threading
+import time
+from pathlib import Path
+
+import yaml
+
+from . import paths, redact, registry, trace
+from .db import canonical, tx
+
+ENV = "OPDESK_WORLD_AGENTS"
+
+
+def enabled():
+    return os.environ.get(ENV) == "1"
+
+
+# ---- 1. event shapes -------------------------------------------------------------------------------------------------
+def normalize(kind, payload):
+    """World payload -> the internal fields the router reads, added beside the world's own fields (nothing dropped).
+    mail.received {from_person, lead_id, subject, body} -> + from, company (the world's lead id is the prospect id)."""
+    if not isinstance(payload, dict):
+        return payload
+    p = dict(payload)
+    if kind == "mail.received" and "from" not in p and isinstance(p.get("from_person"), str):
+        p["from"] = p["from_person"]
+        if isinstance(p.get("lead_id"), str):
+            p.setdefault("company", p["lead_id"])
+    if kind == "delivery.updated" and "status" not in p and isinstance(p.get("stage"), str):
+        p["status"] = p["stage"]
+    return p
+
+
+# ---- 2. registry from the world --------------------------------------------------------------------------------------
+STAGE_FOR = {"opted_out": "opted_out", "lost": "declined", "pilot": "pilot_ordered", "qualified": "contacted",
+             "interested": "contacted"}
+
+
+def _contacts(desk, run, lead_id):
+    """The lead's contacts: people who own an email channel and whom the CRM record names; else the world's id
+    convention seen in every practice run (mail from p1_cto carried lead_id p1). Same rule as live.outreach."""
+    details = json.dumps((desk.fact(run, "lead_details", {}) or {}).get(lead_id) or {})
+    emails = [str(ch.get("owner", ""))[7:] for ch in desk.fact(run, "channels", [])
+              if ch.get("kind") == "comms/email" and str(ch.get("owner", "")).startswith("person:")]
+    return [x for x in emails if f'"{x}"' in details] or [x for x in emails if x.startswith(lead_id + "_")]
+
+
+def _sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def _describe(brief_text, pid, name):
+    """The brief's own words for a product, without its prices (prices come only from the price list)."""
+    m = re.search(rf"^\s*-\s*{re.escape(pid)}:\s*(.+)$", brief_text, re.M)
+    text = re.split(r"\.\s*(?:Pilot price|Price|Full)\b", m[1])[0].strip() if m else name
+    return text if len(text) >= 10 else f"{name}: see the owner brief"
+
+
+def build_registry(desk, run, root=None):
+    """Write <data>/world-registry/<run>/ from what the live desk read from the world. Returns the folder.
+    Copied unchanged from registries/: schemas, agents, playbooks, and the rule texts (R01-R16 are our own safety
+    rules). Changed for the world: action tiers (I-63, the pilot policy the model read from the world's rules, I-66),
+    params, products, owner. Every changed value names its source."""
+    src = registry.registry_dir()
+    out = Path(root or paths.data_dir()) / "world-registry" / re.sub(r"[^A-Za-z0-9_-]", "_", run)
+    tmp = out.with_name(out.name + ".tmp")
+    if tmp.exists():
+        shutil.rmtree(tmp)
+    for d in ("schemas", "agents", "playbooks"):
+        shutil.copytree(src / d, tmp / d)
+    brief, cat = desk.fact(run, "brief") or {}, desk.fact(run, "catalogue") or {}
+    pages, pol = desk.fact(run, "pages") or {}, desk.fact(run, "policy") or {}
+    # evidence: the world's catalogue page, snapshotted and pinned (the registry verifies it at every load)
+    ev_rel = "evidence/world/evidence-catalogue.txt"
+    ev_bytes = (pages.get("evidence-catalogue") or "").encode()
+    (tmp / ev_rel).parent.mkdir(parents=True, exist_ok=True)
+    (tmp / ev_rel).write_bytes(ev_bytes)
+    pin = [{"path": ev_rel, "sha256": _sha(ev_bytes)}]
+    # rules: our rule texts; tiers and params for the world
+    rules = yaml.safe_load((src / "rules.yaml").read_text())
+    rules.update(changed=time.strftime("%Y-%m-%d"), change_reason="world registry for Sim Hours run (I-63, I-66, I-68)")
+    checks = desk.fact(run, "checks") or {}
+    blocked = [p for p, v in checks.items() if v.get("verdict") == "not_clear_yes"]
+    pilot_tier = {"direct": "ACT_TELL", "check": "WAIT" if blocked else "ACT_TELL", "approval": "WAIT"}.get(
+        pol.get("pilot_order"), "WAIT")
+    rules["action_tiers"].update(send_message="ACT", follow_up="ACT", quote_price="ACT", pilot_order=pilot_tier)
+    leads = desk.fact(run, "leads", {}) or {}
+    reach = sum(len(_contacts(desk, run, lid)) for lid in leads)
+    rules["params"].update(
+        # I-68: the owner's calendar lists only bookable slots; a listed open slot is inside the owner's call hours
+        call_hours="WORLD_CALENDAR",
+        # I-68: no cap is written in the world's rules; derived: each reachable contact may get one message a day
+        global_daily_send_cap=max(reach, 1))
+    (tmp / "rules.yaml").write_text(yaml.safe_dump(rules, sort_keys=False, allow_unicode=True))
+    # products: the brief's products at the price in force; claims = the catalogue's evidence ids
+    (tmp / "products").mkdir()
+    forbidden = cat.get("forbidden") or []
+    for pid, prod in (brief.get("products") or {}).items():
+        cents = desk.price_in_force(run, pid)
+        entry = {
+            "id": pid, "version": 1, "name": prod["name"], "status": "live" if cents else "paused",
+            "owner": desk.fact(run, "owner_persona") or "owner",
+            "prices": [{"name": "pilot", "amount_usd": cents / 100, "currency": "USD", "unit": "pilot"}] if cents else [],
+            "approved_discounts": [],
+            "claims": [{"id": eid, "text": text, "evidence": pin} for eid, text in (cat.get("evidence") or {}).items()],
+            "capacity": {"pilots_at_once": max(len(leads), 1)},     # I-68: the world states no capacity limit
+            "pilot": {"max_changes": 0},
+            "delivers": _describe(pages.get("owner-brief") or "", pid, prod["name"]),
+            "for_whom": "the prospects in the world's CRM",
+            "limitations": [f"We do not offer {f}." for f in forbidden] or ["No limitation is written in the brief."],
+            "delivery": {"channel_type": "factory_v1", "adapter": "factory_world",
+                         "description": "crm_submit_delivery_order in the Sim Hours world"},
+        }
+        if not cents:
+            entry["status_reason"] = "the brief states no pilot price"
+        (tmp / "products" / f"{pid}.yaml").write_text(yaml.safe_dump(entry, sort_keys=False, allow_unicode=True))
+    # owner: the world's owner persona and the people the rules say to check with
+    owner = yaml.safe_load((src / "owner.yaml").read_text())
+    oid = re.sub(r"[^a-z0-9-]", "-", (desk.fact(run, "owner_persona") or "owner").lower())
+    owner.update(id=oid, business=(pages.get("owner-brief") or "world owner")[:200] or "world owner",
+                 authority=[{"who": oid, "may_approve": owner["authority"][0]["may_approve"]}],
+                 # the local open questions stay; their params are set above from the world, so none is open
+                 people=[{"id": oid, "role": "owner (world persona)", "channel": "world_channel",
+                          "may_answer": [q["id"] for q in owner["open_questions"]]}],
+                 qualification={"criteria": ["need"], "source": "I-68: in the world a prospect's own request for a "
+                                "call or pilot is the qualifying need (owner brief MEASURE: booked call)"})
+    goal = desk._start(run).get("goal") or {}
+    owner["goal"] = {"text": str(goal.get("text") or owner["goal"]["text"])[:500], "measure": "qualified_calls_booked",
+                     "target": max(len(leads), 1), "horizon_days": 28, "source": "start_session goal (world)"}
+    (tmp / "owner.yaml").write_text(yaml.safe_dump(owner, sort_keys=False, allow_unicode=True))
+    if out.exists():
+        shutil.rmtree(out)
+    tmp.rename(out)
+    reg = registry.load(out)            # the unchanged loader validates everything; a bad file raises here
+    if reg.invalid:
+        raise registry.RegistryError(f"world registry has invalid entries: {reg.invalid}")
+    return out
+
+
+# ---- 3. directory ----------------------------------------------------------------------------------------------------
+class WorldDirectory:
+    def __init__(self, desk, run_getter):
+        self.desk, self.run = desk, run_getter
+
+    def ids(self):
+        run = self.run()
+        return sorted((self.desk.fact(run, "leads", {}) or {})) if run else []
+
+    def company(self, prospect_id):
+        run = self.run()
+        lead = (self.desk.fact(run, "leads", {}) or {}).get(prospect_id) if run else None
+        if lead is None:
+            return None
+        return {"prospect_id": prospect_id, "company": lead.get("company", prospect_id),
+                "people": [{"person_id": p, "name": p, "role": "contact"} for p in _contacts(self.desk, run, prospect_id)],
+                "public_facts": [{"key": k, "value": str(v)} for k, v in sorted(lead.items()) if k != "lead_id"]}
+
+
+# ---- 4. outbox adapters ----------------------------------------------------------------------------------------------
+class _World:
+    """One outbox adapter = one world write through LiveDesk.write with the outbox action key as idempotency key.
+    Refused before the world (gates, stopped run): {accepted: False} = definitely not sent. A failed call: raises, so
+    the outbox records 'unknown' and reconcile() asks lookup(); never a blind resend."""
+    name = "world"
+    role = "conversation"
+
+    def __init__(self, desk, run_getter):
+        self.desk, self.run = desk, run_getter
+
+    def _row(self, key):
+        return self.desk.op.conn.execute("SELECT state, answer_json, error FROM live_writes WHERE idem_key=?",
+                                         (key,)).fetchone()
+
+    def _write(self, key, tool, args, role=None):
+        run = self.run()
+        if not run:
+            return {"accepted": False, "message": "no open world run"}
+        ans = self.desk.write(run, role or self.role, tool, args, key)
+        if ans is not None:
+            return {"provider_ref": f"world:{tool}:{key}", "answer": redact.value(ans)}
+        row = self._row(key)
+        if row is None:                 # refused before any call: nothing reached the world
+            return {"accepted": False, "message": f"{tool} refused before the world (gates or run closed)"}
+        raise RuntimeError(f"world {tool} outcome unclear: {redact.text(str(row['error']))[:200]}")
+
+    def lookup(self, key):
+        row = self._row(key)
+        return {"provider_ref": f"world:{key}"} if row is not None and row["state"] == "done" else None
+
+
+class WorldMail(_World):
+    name = "world-mail"
+
+    def send(self, key, payload):
+        run = self.run()
+        person = payload.get("to")
+        ch = self.desk.email_channel(run, person) if run else None
+        if ch is None:
+            return {"accepted": False, "message": f"no email channel for {person}"}
+        refs = [r for r in payload.get("evidence_refs") or [] if r in ((self.desk.fact(run, "catalogue") or {})
+                                                                       .get("evidence") or {})]
+        res = self._write(key, "world_channel_send", {"channel_id": ch, "format": "text", "evidence_refs": refs,
+                                                      "payload": {"subject": payload.get("subject", ""),
+                                                                  "text": payload.get("body", ""),
+                                                                  "body": payload.get("body", "")}})
+        row = self.desk.op.conn.execute("SELECT proposal_json FROM outbox WHERE action_key=?", (key,)).fetchone()
+        prop = json.loads(row["proposal_json"] or "{}") if row is not None else {}
+        lead = (prop or {}).get("prospect_id")
+        if res.get("provider_ref") and lead and (prop or {}).get("agent") == "outreach-agent":
+            from .live import _key
+            self.desk.stage(run, lead, "contacted", "First evidence-backed email sent to the lead's contact.",
+                            _key(run, "stage", lead, "contacted"), [key])
+        return res
+
+
+class WorldOwner(_World):
+    """Owner notices and hand-offs: the owner's team-chat channel (teamchat_post)."""
+    name = "world-owner"
+    role = "pipeline"
+
+    def send(self, key, payload):
+        run = self.run()
+        chan = self.desk.fact(run, "approval_channel") if run else None
+        if not chan:
+            return {"accepted": False, "message": "no owner channel known"}
+        text = f"{payload.get('subject', '')}: {payload.get('body', '')}".strip(": ")
+        row = self.desk.op.conn.execute("SELECT kind, proposal_json FROM outbox WHERE action_key=?", (key,)).fetchone()
+        res = self._write(key, "teamchat_post", {"channel": chan, "text": text[:2000]})
+        if row is not None and row["kind"] == "handoff_to_owner" and res.get("provider_ref"):
+            prop = json.loads(row["proposal_json"] or "{}") or {}
+            lead = prop.get("prospect_id")
+            if lead:
+                from .live import _key
+                stage = (self.desk.fact(run, "policy") or {}).get("unsupported_stage") \
+                    if "We do not offer" in text or "do not offer" in text else None
+                self.desk.stage(run, lead, stage or "handed_to_owner", f"Handed to the owner: {text}"[:500],
+                                _key(run, "stage", lead, "handoff", key), [key])
+        return res
+
+
+class WorldCalendar(_World):
+    name = "world-calendar"
+    role = "scheduler"
+
+    def send(self, key, payload):
+        run = self.run()
+        body = json.loads(payload.get("body") or "{}") if isinstance(payload.get("body"), str) else {}
+        slot, lead = body.get("world_slot"), body.get("lead_id")
+        if not (slot and lead):
+            return {"accepted": False, "message": "booking without a world slot id or lead"}
+        res = self._write(key, "calendar_book_call", {"lead_id": lead, "slot": slot, "attendees": payload.get("to")})
+        if res.get("provider_ref"):
+            from .live import _key
+            self.desk.stage(run, lead, "call_booked", f"Discovery call booked at {slot} at the prospect's request.",
+                            _key(run, "stage", lead, "call_booked"), [key])
+        return res
+
+
+class WorldFactory(_World):
+    name = "factory-world"
+    role = "deal"
+
+    def send(self, key, payload):
+        run = self.run()
+        lead = payload.get("prospect_id")
+        client = ((self.desk.fact(run, "leads", {}) or {}).get(lead) or {}).get("company", lead)
+        pid = payload.get("product_id")
+        cents = self.desk.price_in_force(run, pid)
+        week = payload.get("start_week") or "week-1"
+        return self._write(key, "crm_submit_delivery_order", {
+            "order_id": f"ord-{lead}-{pid}", "lead_id": lead, "product_id": pid, "client_name": client,
+            "request_text": str(payload.get("request_text") or payload.get("spec") or "")[:1000],
+            "start_week": week, "price_cents": cents})
+
+
+def adapters(desk, run_getter):
+    a = {"world-mail": WorldMail(desk, run_getter), "world-owner": WorldOwner(desk, run_getter),
+         "world-calendar": WorldCalendar(desk, run_getter), "factory-world": WorldFactory(desk, run_getter)}
+    return a
+
+
+# kind -> world adapter (outbox.ADAPTER_FOR_KIND for world runs)
+ADAPTER_FOR_KIND = {"send_message": "world-mail", "follow_up": "world-mail", "quote_price": "world-mail",
+                    "offer_discount": "world-mail", "pilot_scope_confirm": "world-owner",
+                    "owner_notice": "world-owner", "handoff_to_owner": "world-owner", "book_call": "world-calendar"}
+
+
+# ---- 5. CRM stage sync -----------------------------------------------------------------------------------------------
+RUNTIME = None          # set by server.main in a world run (one process serves one world)
+
+
+def after_move(task, old, new, reason):
+    """Executor hook after an internal stage move (outside its transaction): the world's CRM gets the same fact."""
+    rt = RUNTIME
+    if rt is None or new == old or not task.prospect_id:
+        return
+    desk, run = rt.desk, task.run_id
+    from .live import _key
+    if new == "opted_out" and task.person_id:
+        desk.write(run, "pipeline", "crm_record_opt_out", {"person_id": task.person_id, "reason": str(reason)[:300] or
+                                                           "asked to opt out"}, _key(run, "optout", task.person_id),
+                   [task.event["event_id"]] if task.event else [])
+        with tx(desk.op.conn):
+            desk.op.conn.execute("INSERT INTO live_people(run_id, person_id, lead_id, wrote_in, opted_out) VALUES "
+                                 "(?,?,?,1,1) ON CONFLICT(run_id, person_id) DO UPDATE SET opted_out=1",
+                                 (run, task.person_id, task.prospect_id))
+    sync_stage(desk, run, task.prospect_id, new, reason, (task.event or {}).get("event_id", task.kind))
+
+
+def sync_stage(desk, run, prospect_id, stage, reason, ref):
+    """Mirror an internal pipeline stage into the world's CRM (one write per lead and stage, exactly once)."""
+    world = STAGE_FOR.get(stage)
+    if not world or not run:
+        return None
+    if world == "pilot_ordered":        # the world sets it itself after crm_submit_delivery_order (practice 5)
+        return None
+    from .live import _key
+    return desk.write(run, "pipeline", "crm_upsert_lead", {"lead_id": prospect_id, "stage": world,
+                                                          "reason": str(reason)[:500] or stage},
+                      _key(run, "stage", prospect_id, world), [ref])
+
+
+# ---- 6. owner authority from the world -------------------------------------------------------------------------------
+class AuthorityRefused(PermissionError):
+    pass
+
+
+def _bound(op, run, event_id):
+    """Session binding: the event must belong to the open session of this run and have entered through the front
+    door (relay webhook or deliver); its id is the dedup key (one decision per world webhook)."""
+    row = op.conn.execute("SELECT state FROM sessions WHERE run_id=?", (run,)).fetchone()
+    if row is None or row["state"] != "open":
+        raise AuthorityRefused(f"run {run} is not an open session")
+    if not op.conn.execute("SELECT 1 FROM inbox WHERE run_id=? AND event_id=? AND source='deliver'",
+                           (run, event_id)).fetchone():
+        raise AuthorityRefused(f"{event_id} did not enter through the front door")
+
+
+def approval_decided(op, desk, run, event_id, payload, now_v):
+    """approval.decided -> the matching local approval request decided by the owner path. The decision is RE-READ from
+    the world (teamchat_get_approval), never taken from the webhook body. Returns the local approval id or None."""
+    from . import approvals, owner
+    _bound(op, run, event_id)
+    waid = payload.get("approval_id")
+    if not isinstance(waid, str) or not waid:
+        raise AuthorityRefused("approval.decided without approval_id")
+    local = desk.fact(run, f"world_approval:{waid}")
+    if not local:
+        raise AuthorityRefused(f"world approval {waid} answers no request of ours")
+    ans = desk.read(run, "teamchat_get_approval", {"approval_id": waid})
+    status = json.dumps(ans or {}).lower()
+    decision = "approved" if '"approved"' in status else "refused" if ('"rejected"' in status or
+                                                                      '"denied"' in status) else None
+    if decision is None:
+        return None                                         # still pending in the world: nothing recorded
+    row = op.conn.execute("SELECT action_hash, state FROM approval_requests WHERE approval_id=?", (local,)).fetchone()
+    if row is None or row["state"] != "pending":
+        return local
+    note = (ans.get("note") or ans.get("reason") or "") if isinstance(ans, dict) else ""
+    reason = redact.text(f"world owner decision {waid}: {decision}. {note}")[:900]
+    proof = owner.sign(op.dir, ("approve", local, row["action_hash"], decision, reason), nonce=f"world:{event_id}")
+    approvals.decide(op.conn, op.dir, local, decision, proof, reason, now_v)
+    return local
+
+
+def owner_changed(op, desk, run, event_id, payload, now_v, base):
+    """owner.changed -> the live desk records the price change (it gates the world writes) and, when the change is in
+    force, the run's registry gets a versioned change through the unchanged owner path (registry.record_change)."""
+    from . import owner
+    _bound(op, run, event_id)
+    pid, cents, day = payload.get("product_id"), payload.get("new_pilot_price_cents"), payload.get("effective_day")
+    if not (isinstance(pid, str) and isinstance(cents, int) and not isinstance(cents, bool) and cents > 0
+            and isinstance(day, int) and not isinstance(day, bool) and day >= 0):
+        raise AuthorityRefused("owner.changed needs product_id, new_pilot_price_cents (>0) and effective_day")
+    desk.on_owner_changed(run, event_id, payload)            # proven: price_changes + brief re-read + owner policy
+    return apply_due(op, desk, run, now_v, base)
+
+
+def apply_due(op, desk, run, now_v, base):
+    """Every recorded world price change that is in force today and not yet in the registry is recorded once."""
+    from . import owner
+    applied = []
+    day = desk.day(run)
+    for ch in desk.fact(run, "price_changes", []) or []:
+        if ch["effective_day"] > day:
+            continue
+        nonce = f"world:{ch['event']}:price"
+        if op.conn.execute("SELECT 1 FROM owner_nonces WHERE nonce=?", (nonce,)).fetchone():
+            continue
+        patch = [{"op": "set", "path": f"products.{ch['product_id']}.prices",
+                  "value": [{"name": "pilot", "amount_usd": ch["cents"] / 100, "currency": "USD", "unit": "pilot"}]}]
+        why = f"world owner.changed {ch['event']}: pilot price {ch['cents']} cents from day {ch['effective_day']}"
+        reg = registry.current(op.conn, run, base)
+        who = reg.owner["authority"][0]["who"]
+        proof = owner.sign(op.dir, registry.change_action(run, patch, why), nonce=nonce)
+        with tx(op.conn):
+            applied.append(registry.record_change(op.conn, op.dir, run, patch, why, who, now_v, proof,
+                                                  f"world:{ch['event']}", base=base))
+    return applied
+
+
+# ---- 7. runtime: wiring and routing ----------------------------------------------------------------------------------
+class Runtime:
+    """What App needs in a world run: the live desk (reads, writes, world facts), the open run, the registry folder."""
+
+    def __init__(self, desk):
+        self.desk = desk
+        self._lock = threading.Lock()
+        self._reg_dirs = {}
+
+    def run(self):
+        row = self.desk.op.conn.execute("SELECT run_id FROM sessions WHERE state='open' ORDER BY opened_at DESC "
+                                        "LIMIT 1").fetchone()
+        return row["run_id"] if row else None
+
+    def prepare(self, run):
+        """Once per run: the live desk's world reads + rule reading + owner inquiry (no outreach), then the registry."""
+        with self._lock:
+            if run in self._reg_dirs:
+                return self._reg_dirs[run]
+            self.desk.setup(run, act=False)
+            if not self.desk.fact(run, "setup_done"):
+                return None
+            d = build_registry(self.desk, run)
+            self._reg_dirs[run] = d
+            trace_note(self.desk, run, "world_registry", f"registry built at {d.name}: "
+                       f"{registry.load(d).version}")
+            return d
+
+    def reg_loader(self):
+        run = self.run()
+        d = self.prepare(run) if run else None
+        if d is None:
+            raise registry.RegistryError("no world registry for the open run yet")
+        return registry.load(d)
+
+    def slots(self, run):
+        owner = self.desk.fact(run, "slot_owner")
+        return self.desk._slots(self.desk.read(run, "calendar_list_slots", {"owner": owner}) or {}) if owner else []
+
+    def route(self, app, run_id, event_id, kind, vnow, payload, base, ev, job):
+        """World-specific routing; None = the unchanged M0-M6 routing continues."""
+        if self.prepare(run_id) is None:
+            return None, "world registry not ready (setup failed); nothing guessed"
+        base_reg = registry.load(self._reg_dirs[run_id])
+        apply_due(self.desk.op, self.desk, run_id, vnow, base_reg)
+        if not isinstance(payload, dict):
+            return None
+        try:
+            if kind == "approval.decided":
+                local = approval_decided(app.op, self.desk, run_id, event_id, payload, vnow)
+                if local is None:
+                    return [], None
+                return [("lead-agent", {**base, "kind": "heartbeat"}, None)], None
+            if kind == "owner.changed":
+                owner_changed(app.op, self.desk, run_id, event_id, payload, vnow, base_reg)
+                return [], None
+        except (AuthorityRefused, registry.RegistryError) as e:
+            return None, f"world authority refused: {e}"
+        if kind == "mail.received" and isinstance(payload.get("from"), str) and isinstance(payload.get("company"), str):
+            from . import live
+            frm, lead = payload["from"], payload["company"]
+            brief, cat = self.desk.fact(run_id, "brief") or {}, self.desk.fact(run_id, "catalogue") or {}
+            fixed = live.read_mail(payload.get("subject"), payload.get("body"), cat.get("forbidden", []),
+                                   set(brief.get("products") or {}))
+            offered = [p for p in (self.desk._start(run_id).get("products") or []) if p in (brief.get("products") or {})]
+            pid = fixed["product_id"] or (offered[0] if len(offered) == 1 else None)
+            data = {"world_slots": self.slots(run_id)[:1], "product_id": pid}
+            out = [("conversation-agent", {**base, "kind": "mail_received", "prospect_id": lead, "person_id": frm,
+                                           "event": ev, "data": data}, lead)]
+            if fixed["pilot"] and fixed["intent"] == "ready" and pid:
+                # G4 rule kept: only the fixed rules' explicit order/start request starts the pilot agent
+                quote = (payload.get("body") or "")[:500]
+                out.append(("pilot-agent", {**base, "kind": "pilot_signed", "prospect_id": lead, "person_id": frm,
+                                            "event": ev, "data": {"spec": quote, "product_id": pid,
+                                                                  "start_week": fixed["start_week"],
+                                                                  "order_key": f"ord-{lead}-{pid}"}}, lead))
+            return out, None
+        return None
+
+
+def trace_note(desk, run, action, reason):
+    desk._trace(run, "world", action, reason)
+
+
+def make_app(workers=4, brain="default", checker_clients=None, interpreter_client=None, desk_client_factory=None):
+    """The App of a world run: M0-M6 executor + outbox with the world adapters + this boundary."""
+    from . import checker, live, mode, owner
+    from .agents.executor import Executor
+    from .outbox import Outbox
+    from .server import App
+    from .service import Operator
+    global RUNTIME
+    if desk_client_factory is None and not mode.live_writes_allowed():
+        raise SystemExit("world agents need OPDESK_MODE=SIM_HOURS and the live-write approval")
+    if brain == "default":
+        from . import live_ai
+        brain = None if os.environ.get("OPDESK_LIVE_MODEL", "on") == "off" else live_ai.default_brain()
+    holder = {}
+
+    def factory(op):
+        owner.init_key(op.dir) if not (op.dir / "owner" / "owner.key").exists() else None
+        desk = live.LiveDesk(op, client_factory=desk_client_factory, brain=brain)
+        rt = Runtime(desk)
+        rt.brain = brain
+        holder["rt"] = rt
+        ob = Outbox(op, rt.reg_loader, adapters=adapters(desk, rt.run))
+        ex = Executor(op, ob, checker_clients if checker_clients is not None else checker.default_clients(),
+                      WorldDirectory(desk, rt.run), rt.reg_loader, interpreter_client=interpreter_client)
+        ex.campaign = True
+        return ex, ob
+    app = App(workers=workers, executor_factory=factory)
+    app.world = holder["rt"]
+    RUNTIME = app.world
+    return app
+
+
+def watch(app, stop, every=1.0):
+    """Each newly opened run: world reads and registry at once (the owner is asked in the brief phase), then the M0-M6
+    campaign plans research and first contacts (the same plan a tick runs; idempotent per day)."""
+    from . import campaign
+    rt, tries = app.world, {}
+    while not stop.is_set():
+        for (run,) in rt.desk.op.conn.execute("SELECT run_id FROM sessions WHERE state='open'").fetchall():
+            if tries.get(run, 0) >= 30:
+                continue
+            tries[run] = tries.get(run, 0) + 1
+            try:
+                if rt.prepare(run) is None:
+                    continue
+                c = app.op.conn
+                if c.execute("SELECT 1 FROM campaign_days WHERE run_id=?", (run,)).fetchone():
+                    tries[run] = 99
+                    continue
+                reg = registry.current(c, run, rt.reg_loader())
+                campaign.plan(app.runner, run, reg, app.runner._virtual_now(run))
+            except Exception as e:      # noqa: BLE001 - traced; the next tick plans again
+                rt.desk._trace(run, "world", "world_setup_failed", redact.text(f"{type(e).__name__}: {e}")[:500])
+        stop.wait(every)
+
+
+# ---- 8. the prospect's email, written by the model (S5) --------------------------------------------------------------
+def compose(p, task):
+    """A prospect-facing message: the model writes it from the agent's own draft and the world's facts (no template
+    text goes out unless the model is unavailable). Drafted once per action id (a retry admits the same text). The
+    M0-M6 checker (R13) then judges it before admission; the world gates judge it again before the world call."""
+    import dataclasses
+    from . import policy
+    rt = RUNTIME
+    if rt is None or getattr(rt, "brain", None) is None or p.kind not in policy.PROSPECT_KINDS:
+        return p
+    desk, run = rt.desk, p.run_id
+    key = f"draft:{p.action_id}"
+    d = desk.fact(run, key)
+    if d is None:
+        brief, cat = desk.fact(run, "brief") or {}, desk.fact(run, "catalogue") or {}
+        lead = ((desk.fact(run, "leads", {}) or {}).get(p.prospect_id) or {})
+        prices = {pr["name"]: _dollars(desk.price_in_force(run, k)) for k, pr in (brief.get("products") or {}).items()
+                  if desk.price_in_force(run, k) is not None}
+        facts = {"what_our_agent_decided_to_say": (p.payload or {}).get("body"), "prospect_company": lead.get("company"),
+                 "seller": desk._start(run).get("client_name")}
+        purpose = (f"a {p.kind.replace('_', ' ')} to a prospect: say what our agent decided to say, truthfully, as a "
+                   "natural email; add a capability only if an evidence file backs it")
+        ans = desk.think(run, "write_email", purpose, facts, cat.get("evidence", {}), cat.get("forbidden", []), prices)
+        d = {"subject": ans["subject"], "text": ans["text"], "refs": ans["evidence_refs"], "by": "model"} if ans else \
+            {"by": "fixed"}
+        desk.set_fact(run, key, d)
+        desk._trace(run, "conversation", "email_drafted", f"{p.action_id}: {d['by']}")
+    if d.get("by") != "model":
+        return p
+    payload = {**(p.payload or {}), "subject": d["subject"], "body": d["text"], "evidence_refs": d["refs"]}
+    return dataclasses.replace(p, payload=payload)
+
+
+def _dollars(cents):
+    from .live import dollars
+    return dollars(cents)
+
+
+# ---- 9. approval requests go to the world owner ----------------------------------------------------------------------
+def request_approval(c, aid, p, summary):
+    """A WAIT action's approval request (approvals.create) is put to the world owner with the world's own approval tool,
+    once per request (idempotency key); the world's approval id is kept so approval.decided can be matched."""
+    rt = RUNTIME
+    if rt is None or not aid:
+        return None
+    desk, run = rt.desk, p.run_id
+    chan = desk.fact(run, "approval_channel")
+    if not chan:
+        desk._trace(run, "deal", "approval_not_requested", f"{aid}: no owner approval channel known")
+        return None
+    from .live import _key
+    amount = (desk.price_in_force(run, p.product_id) or 0) if p.product_id else 0
+    if p.product_id:        # the live gate (R1) checks the amount against this product's price in force
+        desk.set_fact(run, f"order:{aid[:150]}", {"product_id": p.product_id})
+    ans = desk.write(run, "deal", "teamchat_request_approval",
+                     {"channel": chan, "subject": aid[:150], "amount": amount,
+                      "reason": f"{p.kind} for {p.prospect_id or 'the owner'}: {summary}"[:2000]},
+                     _key(run, "apreq", aid))
+    waid = ans.get("approval_id") if isinstance(ans, dict) else None
+    if isinstance(waid, str):
+        desk.set_fact(run, f"world_approval:{waid}", aid)
+    return waid
+
+
+def dispatch(app, stop, every=0.2, reconcile_every=10.0):
+    """The outbox dispatcher of a world run: every queued effect is sent (each passes the full gate again at dispatch),
+    and unclear outcomes are reconciled by lookup (never resent blindly). The local driver called dispatch_one itself."""
+    ob = app.runner.outbox
+    last = 0.0
+    while not stop.is_set():
+        try:
+            run = app.world.run()
+            now = app.runner._virtual_now(run) if run else None
+            n = 0
+            while now and n < 50 and not stop.is_set() and ob.dispatch_one(now):
+                n += 1
+            if time.monotonic() - last > reconcile_every:
+                last = time.monotonic()
+                ob.reconcile()
+        except Exception as e:          # noqa: BLE001 - traced, the loop keeps going
+            run = app.world.run()
+            if run:
+                app.world.desk._trace(run, "executor", "dispatch_error", redact.text(f"{type(e).__name__}: {e}")[:300])
+        stop.wait(every)

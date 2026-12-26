@@ -360,7 +360,9 @@ class LiveDesk:
         return None
 
     # ---- setup, once per run ----------------------------------------------------------------------------------------
-    def setup(self, run):
+    def setup(self, run, act=True):
+        """act=False (M7 integration): the world reads, rule reading and owner inquiry only; outreach and every
+        prospect-facing action come from the M0-M6 agents (src/opdesk/world_agents.py)."""
         with self.lock:
             if self.fact(run, "setup_done"):
                 return
@@ -413,7 +415,8 @@ class LiveDesk:
             self.inquire(run)
             self.learn_policy(run)
             self.check_with(run)
-            self.outreach(run)
+            if act:
+                self.outreach(run)
 
     def inquire(self, run):
         """Inquiry agent: ask the owner once what the written rules leave out (truth discovery). The answer is

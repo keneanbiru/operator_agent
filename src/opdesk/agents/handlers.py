@@ -196,6 +196,22 @@ def _available(body, start, now):
 REPEAT_LIMIT = 5
 
 
+def _named_limitations(ctx, payload):
+    """Limitation lines of the form "We do not offer X." whose X the mail names (word match, as the live gates do)."""
+    from ..live import capabilities_named
+    pid, product = _product(ctx)
+    if not product:
+        return []
+    caps = {}
+    for line in product.get("limitations", ()):
+        m = re.fullmatch(r"We do not offer (.+?)\.?", line.strip())
+        if m:
+            caps[m[1]] = line
+    text = f"{payload.get('subject') or ''}\n{payload.get('body') or ''}"
+    named = capabilities_named(text, list(caps))
+    return [caps[c] for c in named if c in caps]
+
+
 def conversation(ctx):
     if ctx.task.kind == "booking_conflict":
         out = ctx.output("booking_conflict")
@@ -222,6 +238,9 @@ def conversation(ctx):
     needs_date = False
     if proposal is not None:
         result, start, needs_date = proposal
+    if result.name not in ("opt_out", "instruction", "decline") and _named_limitations(ctx, payload):
+        # a capability the product's own limitations say we do not offer (M7: the world's catalogue)
+        result = intents.Intent("unsupported_request", facts=list(result.facts))
     out.intent = name = result.name
     out.facts.extend(result.facts)
     out.qualification.update({fact.key: fact for fact in result.facts})
@@ -284,12 +303,17 @@ def conversation(ctx):
                     amount = f"{price['currency']} {amount}"
                 reply(book["price"].format(amount=amount, unit=price["unit"]), pid, "quote_price")
         else:
-            lines = [
+            lines = _named_limitations(ctx, payload) or [
                 line for line in product.get("limitations", ())
                 if re.search(r"\b(?:existing|legacy|refactor|maintain)\w*\b", line, re.I)
             ]
             if len(lines) == 1:
                 reply(book["limitation"].format(limitation=lines[0]), pid)
+                if lines[0].startswith("We do not offer"):
+                    # M7: the world's rule R3 asks for a hand-off with the concrete reason
+                    add("handoff_to_owner", _message("owner", book["owner_subject"],
+                        f"{t.prospect_id} ({t.person_id}) asked for something we do not offer; declined truthfully "
+                        f"by email ({lines[0]}). Please follow up."))
             else:
                 handoff("unclear")
     elif name == "scheduling":
@@ -304,6 +328,20 @@ def conversation(ctx):
             out.facts.append(Fact(t.prospect_id, "meeting_request", body, ref))
         params = ctx.view.read("registry:rules")["params"]
         hours = params.get("call_hours")
+        if hours == "WORLD_CALENDAR":
+            # M7 (I-68): the world lists the owner's open slots; the router passed the first one with the task
+            slots = t.data.get("world_slots") or []
+            out.facts.append(Fact(t.prospect_id, "meeting_request", body, ref))
+            # I-68: in the world the qualifying need is the prospect's own written request for a call (observed)
+            out.qualification["need"] = Fact(t.prospect_id, "need", body[:300], ref)
+            if not slots:
+                handoff("unclear")
+                return out
+            minutes = params.get("default_call_minutes")
+            booking = {"qualified": ctx.view.qualified(out.qualification), "slot_verified": True,
+                       "world_slot": slots[0], "start_v": None, "minutes": minutes}
+            add("book_call", {"world_slot": slots[0], "minutes": minutes}, booking=booking)
+            return out
         if needs_date:
             reply(book["ask_date"])
         elif hours in (None, "HELD"):
@@ -355,9 +393,11 @@ def pilot(ctx):
             key = "order:" + hashlib.sha256(canonical(
                 [t.run_id, t.prospect_id, pid, spec]
             ).encode()).hexdigest()
+        order = {"order_key": key, "product_id": pid, "prospect_id": t.prospect_id, "spec": spec}
+        if t.data.get("start_week"):        # M7: the world's order needs the start week the prospect named
+            order["start_week"] = t.data["start_week"]
         out.proposals.append(ctx.proposal(
-            "pilot_order",
-            {"order_key": key, "product_id": pid, "prospect_id": t.prospect_id, "spec": spec},
+            "pilot_order", order,
             product_id=pid, basis="owner", identity=key,
         ))
         out.stage = "pilot"

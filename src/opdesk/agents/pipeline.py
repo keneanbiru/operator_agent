@@ -154,7 +154,10 @@ def snapshot_booking(c, proposal, at_v, criteria=None):
             "(action_id,run_id,prospect_id,person_id,start_v,minutes,"
             "qualified_at_admission,at_v) VALUES(?,?,?,?,?,?,?,?)",
             (proposal.action_id, proposal.run_id, proposal.prospect_id,
-             proposal.person_id, policy.utc_iso(booking["start_v"]), booking.get("minutes"),
+             proposal.person_id,
+             # M7: a world slot is an id from the owner's calendar, not a time (I-68); stored as given
+             policy.utc_iso(booking["start_v"]) if booking.get("start_v") is not None else None,
+             booking.get("minutes"),
              int(qualified(c, proposal.run_id, proposal.prospect_id, criteria or _criteria(c, proposal.run_id))),
              policy.utc_iso(at_v)),
         )

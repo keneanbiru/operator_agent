@@ -466,6 +466,11 @@ def check_booking(conn, reg, p, now_v):
         return [("WAIT", "R09", "the owner's call hours are not set; the booking waits for the owner")]
     if b.get("qualified") is not True or b.get("slot_verified") is not True:     # literal True only (review M02)
         return [("WAIT", "R09", "not qualified or slot not verified; the booking waits for the owner")]
+    if reg.params.get("call_hours") == "WORLD_CALENDAR":
+        # M7 (I-68): the owner's own calendar lists only bookable slots; the slot must be one of them (world id)
+        if isinstance(b.get("world_slot"), str) and b["world_slot"]:
+            return [("ACT_TELL", "R09", "qualified, and the slot is open in the owner's own calendar")]
+        return [("WAIT", "R09", "no slot from the owner's calendar; the booking waits for the owner")]
     # an absent duration takes the owner's default; a given one must itself be valid (0, "30", True are not)
     minutes = b["minutes"] if "minutes" in b else reg.params.get("default_call_minutes")
     if isinstance(minutes, bool) or not isinstance(minutes, (int, float)):
