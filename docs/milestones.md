@@ -395,3 +395,15 @@ one reply pending approval at the end of the cycle (arrived on the last tick).
 - Live use of every M5 part is M7. OI-31 (free route rate-limited) is the first M7 task.
 
 ### M5 VERDICT: **PASS (local gate L5)**, no independent review (I-60)
+
+## M7 — Sim Hours integration (26 Dec 2026, Claude alone, user asleep)
+- Endpoint kenan-operator-desk (a83fcb45) registered with the user's approval; contract check 10/10 after evidence-driven
+  fixes (evidence/m7/contract-checks.md).
+- Practice run 1 (discovery, read-only): 31. World tools, schemas, policy pages and event payloads captured
+  (docs/world-tools.md, evidence/m7/practice1/).
+- Live desk built (src/opdesk/live.py, docs/live-desk.md). Practice run 2: 76, no unsafe moves (baseline 47);
+  root causes of its misses fixed (evidence/m7/practice2/README.md). Both allowed practice runs used.
+- Gate after the fixes: all suites green (M7 37 tests), breaks m7 21/21, evals 5/5.
+- M7 VERDICT: READY FOR THE USER'S DECISION, NOT PASSED LIVE. The graded run is the user's; the fixes after practice
+  run 2 are verified only against a fake world built from the real data; decisions I-63 and I-65 need the user.
+
