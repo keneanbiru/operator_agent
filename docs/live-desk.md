@@ -64,6 +64,15 @@ UNVERIFIED. Fix: a webhook item becomes a deliver event (event_id "webhook:<webh
 data, virtual_now = the session's own clock, because the body's timestamp may be wall time); its type and data keys
 are logged; a malformed webhook is bad_request.
 
+## Root cause: the desk acted after the case was judged (p3 wrong in runs 2 and 3)
+Evidence (run_debrief of practice run 2): seq 60 endpoint.called (p3-airgap mail, day 3), seq 61 answered
+("queued for background handling"), seq 62 driver.drained, seq 63 phase outreach exited; the desk's decline email and
+stage came only at seq 67/69 (day 4). The miss names that delivery (p3-airgap, seq 60, wrong_outcome). p3 is the last
+event of its phase, so work done after the answer lands after the phase is judged; p2 (not last) was in time. Run 3
+(stage declined instead of handed_to_owner) missed the same way, so the stage word was not shown to be the cause.
+Fix: with the live desk on, deliver answers only after the event's job has finished (at most OPDESK_SETTLE_S, 40 s;
+the contract allows 60 s), so the desk's writes happen before the world moves on. The first answer stays the stored one.
+
 ## Unverified (labelled, not guessed as fact)
 - The world_channel_send payload shape: sent as {"subject", "text"}; the answer of practice run 2 verifies it.
 - calendar_list_slots "owner": tried in order p_owner, owner, owner_ops (reads only); the first with slots is used.

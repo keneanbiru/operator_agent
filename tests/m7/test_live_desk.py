@@ -376,3 +376,41 @@ def test_owner_channel_fallback_and_linkedin_reply_never_whatsapp(tmp_path, monk
     assert [a["channel"] for t, a in w.effects("teamchat_request_approval")] == ["sales-desk"]
     used = {a["channel_id"] for t, a in w.effects("world_channel_send")}
     assert "p1_cto_li" in used and "p1_cto_whatsapp" not in used
+
+
+def test_deliver_answers_only_after_the_desk_has_handled_the_event(d, world, monkeypatch):
+    """Practice runs 2 and 3: p3-airgap was answered 'queued' at once, the world closed the phase, and the decline came
+    a virtual day later (wrong_outcome). With the live desk on, deliver now waits for the event's job (here a worker
+    thread that handles it after 0.5 s), so the decline and the stage exist when the answer goes back."""
+    import threading, time
+    from opdesk.db import tx
+    monkeypatch.setenv("OPDESK_LIVE_DESK", "1")
+    monkeypatch.setenv("OPDESK_SETTLE_S", "20")
+
+    def worker():
+        op2 = d.op                                         # thread-local connection per thread
+        while True:
+            row = op2.conn.execute("SELECT job_id FROM jobs WHERE job_key='event:p3-airgap' AND state='queued'").fetchone()
+            if row:
+                break
+            time.sleep(0.05)
+        time.sleep(0.5)
+        d.desk.handle({"run_id": d.run, "ref": "p3-airgap"})
+        with tx(op2.conn) as c:
+            c.execute("UPDATE jobs SET state='done' WHERE job_id=?", (row[0],))
+    t = threading.Thread(target=worker, daemon=True)
+    t.start()
+    t0 = time.monotonic()
+    d.deliver("p3-airgap", handle=False)
+    took = time.monotonic() - t0
+    t.join(5)
+    assert 0.4 < took < 15, took
+    assert ("p3", "declined") in stages(world)            # the stage exists before the answer went back
+
+
+def test_deliver_does_not_wait_without_the_live_desk(d, monkeypatch):
+    import time
+    monkeypatch.delenv("OPDESK_LIVE_DESK", raising=False)
+    t0 = time.monotonic()
+    d.deliver("p3-airgap", handle=False)                  # no worker: the job stays queued
+    assert time.monotonic() - t0 < 2

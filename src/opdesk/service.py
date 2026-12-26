@@ -123,9 +123,27 @@ class Operator:
         wait, and no window in which an answer exists but its reply does not (fourth review H12/H17)."""
         self._tl.hook = on_answer
         try:
-            return self._call(tool, args)
+            out = self._call(tool, args)
         finally:
             self._tl.hook = None
+        if tool == "deliver":
+            self._settle(out)
+        return out
+
+    def _settle(self, out, poll_s=0.2):
+        """Live desk only (OPDESK_LIVE_DESK=1): answer a deliver after its event job has finished, at most
+        OPDESK_SETTLE_S seconds (default 40; the contract allows 60). Practice runs 2 and 3: the answer went back at
+        once, the world closed the phase, and the desk's decline came a virtual day later (docs/live-desk.md, root
+        cause p3). The stored first answer is unchanged; only its timing moves."""
+        if os.environ.get("OPDESK_LIVE_DESK") != "1" or not isinstance(out, dict) or out.get("status") != "accepted":
+            return
+        limit = time.monotonic() + float(os.environ.get("OPDESK_SETTLE_S") or 40)
+        key = f"event:{out.get('event_id')}"
+        while time.monotonic() < limit:
+            row = self.conn.execute("SELECT state FROM jobs WHERE job_key=?", (key,)).fetchone()
+            if row is None or row["state"] not in ("queued", "claimed"):
+                return
+            time.sleep(poll_s)
 
     def _emit(self, reply):
         hook = getattr(self._tl, "hook", None)
