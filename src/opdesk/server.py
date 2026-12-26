@@ -413,6 +413,10 @@ def main():
         if not mode.live_writes_allowed():
             raise SystemExit("live desk needs OPDESK_MODE=SIM_HOURS and the live-write approval")
         app.live_desk = live.LiveDesk(app.op)
+        import threading
+        stop_watch = threading.Event()
+        threading.Thread(target=live.watch, args=(lambda: app.live_desk, stop_watch), daemon=True,
+                         name="live-setup").start()
     key = take_env("SIMHOURS_RELAY_KEY")
     if key:
         from .transport.relay import Relay

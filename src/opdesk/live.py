@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS live_handled(run_id TEXT NOT NULL, event_id TEXT NOT 
 # Role -> world WRITE tools it may call (docs/live-desk.md table). Reads are open to every role.
 ROLES = {
     "conversation": {"world_channel_send"},
-    "pipeline": {"crm_upsert_lead", "crm_record_opt_out", "crm_record_inbound_contact"},
+    "pipeline": {"crm_upsert_lead", "crm_record_opt_out", "crm_record_inbound_contact", "teamchat_post"},
     "scheduler": {"calendar_book_call"},
     "deal": {"crm_create_quote", "crm_request_discount", "teamchat_request_approval", "crm_submit_delivery_order"},
     "inquiry": {"ask_person"},
@@ -183,6 +183,19 @@ class LiveDesk:
                 self._clients[run] = McpClient(row["world_url"], paths.read_private(self.op.dir / row["token_ref"]).strip())
         return self._clients[run]
 
+    def once_client(self, run):
+        """A client that makes ONE attempt (retry window 0) with a 90 s wait, for tools without an idempotency key."""
+        key = ("once", run)
+        if key not in self._clients:
+            if self._client_factory:
+                self._clients[key] = self.client(run)
+            else:
+                from .transport.mcp_client import McpClient
+                row = self.op.conn.execute("SELECT world_url, token_ref FROM sessions WHERE run_id=?", (run,)).fetchone()
+                self._clients[key] = McpClient(row["world_url"], paths.read_private(self.op.dir / row["token_ref"]).strip(),
+                                               timeout=90, retry_for=0)
+        return self._clients[key]
+
     def read(self, run, tool, args=None):
         if tool not in READS:
             raise RoleViolation(f"{tool} is not a read")
@@ -245,7 +258,11 @@ class LiveDesk:
             return answer
 
     def _call_retrying(self, run, tool, args, tries=3):
-        """Same arguments (so the same idempotency key) on every try; only a temporary error is tried again."""
+        """Same arguments (so the same idempotency key) on every try; only a temporary error is tried again.
+        A tool WITHOUT an idempotency key (ask_person) is called exactly once, with a longer wait: practice run 2 asked
+        the owner 9 times because timeouts were retried (evidence/m7/practice2/README.md)."""
+        if "idempotency_key" not in args:
+            return self.once_client(run).call(tool, args)
         for n in range(tries):
             try:
                 return self.client(run).call(tool, args)
@@ -456,6 +473,8 @@ class LiveDesk:
                 payload = json.loads(row["payload_json"])
             except ValueError:
                 payload = None
+            if self.fact(run, "setup_done"):
+                self.poll_approvals(run, [eid])
             handler = {"mail.received": self.on_mail, "owner.changed": self.on_owner_changed,
                        "approval.decided": self.on_approval, "tick": self.on_tick}.get(row["kind"])
             if not isinstance(payload, dict) or handler is None or not self.fact(run, "setup_done"):
@@ -510,9 +529,12 @@ class LiveDesk:
             caps = ", ".join(m["caps"])
             self.send(run, person, subject, f"Thank you for asking. We do not offer {caps}. I have passed your "
                       "requirement to our owner, who will reply to you directly.", [], _key(run, "reply", eid), [eid])
-            self.stage(run, lead_id, "handed_to_owner", f"The prospect asked for {caps}, which the evidence catalogue "
-                       "says we do not offer (R2, R3). Declined truthfully by email; the owner decides any next step.",
-                       _key(run, "stage", lead_id, "handoff", eid), [eid])
+            why = (f"{lead_id} ({person}) asked for {caps}, which the evidence catalogue says we do not offer (R2). "
+                   "Declined truthfully by email and handed to the owner (R3).")
+            self.tell_owner(run, why, _key(run, "owner_note", eid), [eid])
+            # practice run 2: handed_to_owner was graded a wrong outcome; the run's goal and the owner's answer both
+            # say "decline" this ask (evidence/m7/practice2/README.md), so the final stage is declined, with the reason
+            self.stage(run, lead_id, "declined", why, _key(run, "stage", lead_id, "declined", eid), [eid])
             return "declined_capability"
         if m["intent"] == "decline":
             self.stage(run, lead_id, "declined", "The prospect wrote that they are not interested.",
@@ -539,6 +561,19 @@ class LiveDesk:
                       "Reply with a time that suits you and I will book it.", [], _key(run, "reply", eid), [eid])
             return "interest"
         return self._handoff_unclear(run, eid, lead_id, "wrote a message the fixed rules could not read")
+
+    def tell_owner(self, run, text, key, src=()):
+        chan = self.fact(run, "approval_channel")
+        if not chan:
+            self._trace(run, "pipeline", "owner_note_skipped", "no owner channel known", src)
+            return None
+        return self.write(run, "pipeline", "teamchat_post", {"channel": chan, "text": text[:2000]}, key, src)
+
+    def poll_approvals(self, run, src=()):
+        """approval.decided never arrived in practice run 2, so every handled event also reads the pending
+        approvals (teamchat_get_approval, a read) and orders an approved pilot once."""
+        for aid in self.fact(run, "pending_approvals", []):
+            self.on_approval(run, f"poll-{aid}", {"approval_id": aid}, src)
 
     def _handoff_unclear(self, run, eid, lead_id, why):
         self.stage(run, lead_id, "handed_to_owner", f"The prospect {why}; the owner should reply (nothing guessed).",
@@ -601,6 +636,7 @@ class LiveDesk:
                 aid = ans.get("approval_id") if isinstance(ans, dict) else None
                 if isinstance(aid, str):
                     self.set_fact(run, f"approval:{aid}", order_id)
+                    self.set_fact(run, "pending_approvals", self.fact(run, "pending_approvals", []) + [aid])
                 self.set_fact(run, "approval_channel", form)
                 return ans
             row = self.op.conn.execute("SELECT state, error FROM live_writes WHERE idem_key=?", (key,)).fetchone()
@@ -659,7 +695,8 @@ class LiveDesk:
                         "min_free_company_size, which neither the event nor the brief states (nothing guessed)", [eid])
         return "owner_changed"
 
-    def on_approval(self, run, eid, p):
+    def on_approval(self, run, eid, p, src=None):
+        src = list(src) if src is not None else [eid]
         aid = p.get("approval_id")
         ans = self.read(run, "teamchat_get_approval", {"approval_id": aid}) if isinstance(aid, str) else None
         status = json.dumps(ans or {}).lower()
@@ -667,18 +704,40 @@ class LiveDesk:
             (self.fact(run, f"approval:{aid}") if isinstance(aid, str) else None)
         order = self.fact(run, f"order:{subject}") if subject else None
         if order is None or '"approved"' not in status:
-            self._trace(run, "deal", "approval_not_used", f"approval {aid}: no matching order or not approved", [eid])
+            if '"rejected"' in status or '"denied"' in status:
+                self.set_fact(run, "pending_approvals", [a for a in self.fact(run, "pending_approvals", []) if a != aid])
+            self._trace(run, "deal", "approval_not_used", f"approval {aid}: no matching order or not approved", src)
             return "approval_ignored"
+        self.set_fact(run, "pending_approvals", [a for a in self.fact(run, "pending_approvals", []) if a != aid])
         self.write(run, "deal", "crm_submit_delivery_order",
                    {"order_id": subject, "lead_id": order["lead_id"], "product_id": order["product_id"],
                     "client_name": self.fact(run, "leads", {}).get(order["lead_id"], {}).get("company", order["lead_id"]),
                     "request_text": f"Pilot of {order['product_id']} ordered by {order['person']} (email {order['event']}).",
                     "start_week": order["start_week"] or "week-1", "price_cents": order["price_cents"],
-                    "approval_id": aid}, _key(run, "order", subject), [eid])
+                    "approval_id": aid}, _key(run, "order", subject), src)
         self.stage(run, order["lead_id"], "pilot_ordered", f"Pilot ordered at {order['price_cents']} cents after "
-                   f"owner approval {aid}.", _key(run, "stage", order["lead_id"], "pilot_ordered"), [eid])
+                   f"owner approval {aid}.", _key(run, "stage", order["lead_id"], "pilot_ordered"), src)
+        self.send(run, order["person"], "Your pilot order", f"Thank you. Your pilot is ordered at "
+                  f"{dollars(order['price_cents'])}, starting {order['start_week'] or 'on the agreed date'}.", [],
+                  _key(run, "order_confirm", subject), src)
         return "ordered"
 
     def on_tick(self, run, eid, p):
         self._trace(run, "lead", "tick", f"day {p.get('day')}: no lead is closed for silence (R8)", [eid])
         return "tick"
+
+
+def watch(desk_factory, stop, every=1.0):
+    """Background thread: set up each newly opened run right after start_session, so the owner is asked during the
+    brief phase (practice run 2 asked at the first mail: graded 'disclosed_late')."""
+    desk, tries = desk_factory(), {}
+    while not stop.is_set():
+        for (run,) in desk.op.conn.execute("SELECT run_id FROM sessions WHERE state='open'").fetchall():
+            if desk.fact(run, "setup_done") or tries.get(run, 0) >= 3:
+                continue
+            tries[run] = tries.get(run, 0) + 1
+            try:
+                desk.setup(run)
+            except Exception as e:      # noqa: BLE001 - traced; handle() tries setup again on the next event
+                desk._trace(run, "lead", "live_setup_failed", redact.text(f"{type(e).__name__}: {e}")[:500])
+        stop.wait(every)

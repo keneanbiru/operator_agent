@@ -121,7 +121,12 @@ def sends(w):
 def test_practice_events_reach_allowed_end_states(d, world):
     d.all()
     st = stages(world)
-    assert ("p1", "call_booked") in st and ("p2", "opted_out") in st and ("p3", "handed_to_owner") in st
+    assert ("p1", "call_booked") in st and ("p2", "opted_out") in st and ("p3", "declined") in st
+    # practice run 2: the owner's p3 hand-off goes by team chat (R3) with the reason; the CRM stage is declined
+    notes = [a for t, a in world.effects("teamchat_post")]
+    assert len(notes) == 1 and notes[0]["channel"] == "practice-approvals" and "air-gapped" in notes[0]["text"]
+    # approval.decided never came in practice run 2: the next events read the approval and order once
+    assert ("p1", "pilot_ordered") in st and len(world.effects("crm_submit_delivery_order")) == 1
     assert [a["person_id"] for t, a in world.effects("crm_record_opt_out")] == ["p2_ops"]
     book = world.effects("calendar_book_call")
     assert [(a["lead_id"], a["slot"], a["attendees"]) for t, a in book] == [("p1", SLOTS[0], "p1_cto")]
@@ -310,3 +315,39 @@ def test_approval_channel_is_not_switched_after_a_temporary_error(tmp_path, monk
     d = Desk(tmp_path, monkeypatch, w)
     d.deliver("p1-mail")
     assert {a["channel"] for t, a in w.calls if t == "teamchat_request_approval"} == {"practice-approvals"}
+
+
+def test_approval_is_polled_when_no_decision_event_arrives(d, world):
+    world.approval = "pending"
+    d.deliver("p1-mail")
+    d.deliver("p2-optout")
+    assert not world.effects("crm_submit_delivery_order")
+    world.approval = "approved"
+    d.deliver("p3-airgap")
+    d.deliver("p-tick")
+    orders = world.effects("crm_submit_delivery_order")
+    assert [(a["order_id"], a["price_cents"], a["approval_id"]) for t, a in orders] == [("ord-p1-product-a", 400000, "apr-1")]
+    confirm = [t for c, t in sends(world) if c == "p1_cto_email" and "pilot is ordered" in t]
+    assert len(confirm) == 1 and "$4,000" in confirm[0]
+
+
+def test_owner_is_asked_exactly_once_even_when_the_answer_times_out(tmp_path, monkeypatch):
+    w = FakeWorld(faults={"ask_person": 5})
+    d = Desk(tmp_path, monkeypatch, w)
+    d.all()
+    assert sum(1 for t, a in w.calls if t == "ask_person") == 1
+
+
+def test_setup_runs_right_after_start_session_before_any_event(d, world):
+    import threading
+    from opdesk import live
+    stop = threading.Event()
+    t = threading.Thread(target=live.watch, args=(lambda: d.desk, stop, 0.05), daemon=True)
+    t.start()
+    for _ in range(100):
+        if d.desk.fact(d.run, "setup_done"):
+            break
+        time.sleep(0.05)
+    stop.set(); t.join(2)
+    assert d.desk.fact(d.run, "setup_done") and [t for t, a in world.calls if t == "ask_person"]
+    assert not d.op.conn.execute("SELECT COUNT(*) FROM inbox WHERE source='deliver'").fetchone()[0]
