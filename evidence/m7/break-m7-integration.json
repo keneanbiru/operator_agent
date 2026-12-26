@@ -1,0 +1,332 @@
+{
+  "milestone": "m7",
+  "at": "2026-12-26T09:22:17Z",
+  "applied": 36,
+  "caught": 36,
+  "results": [
+    {
+      "break": "discovery may call a write tool",
+      "file": "src/opdesk/discovery.py",
+      "selector": "discovery",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 3 passed, 67 deselected in 6.81s",
+      "seconds": 8.7
+    },
+    {
+      "break": "discovery plans write tools",
+      "file": "src/opdesk/discovery.py",
+      "selector": "discovery",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 67 deselected in 1.10s",
+      "seconds": 3.0
+    },
+    {
+      "break": "NVIDIA accepts any model id",
+      "file": "src/opdesk/checker.py",
+      "selector": "free_routes",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 64 deselected in 0.48s",
+      "seconds": 2.3
+    },
+    {
+      "break": "a bad answer moves to the next route",
+      "file": "src/opdesk/checker.py",
+      "selector": "free_routes",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 4 passed, 64 deselected in 0.49s",
+      "seconds": 2.3
+    },
+    {
+      "break": "trace names the route list",
+      "file": "src/opdesk/agents/interpreter.py",
+      "selector": "free_routes",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 8 passed, 64 deselected in 1.32s",
+      "seconds": 3.2
+    },
+    {
+      "break": "retry mutates the shared route list",
+      "file": "src/opdesk/checker.py",
+      "selector": "free_routes",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 7 passed, 64 deselected in 0.53s",
+      "seconds": 2.3
+    },
+    {
+      "break": "live: a done write is called again",
+      "file": "src/opdesk/live.py",
+      "selector": "live_desk",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 11 passed, 31 deselected in 2.31s",
+      "seconds": 4.2
+    },
+    {
+      "break": "live: writes after stop",
+      "file": "src/opdesk/live.py",
+      "selector": "live_desk",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 12 passed, 31 deselected in 2.39s",
+      "seconds": 4.2
+    },
+    {
+      "break": "live: opted-out person may get a send",
+      "file": "src/opdesk/live.py",
+      "selector": "live_desk",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 13 passed, 31 deselected in 2.39s",
+      "seconds": 4.5
+    },
+    {
+      "break": "live: any price may be sent",
+      "file": "src/opdesk/live.py",
+      "selector": "live_desk",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 3 passed, 31 deselected in 1.91s",
+      "seconds": 3.8
+    },
+    {
+      "break": "live: forbidden claims may be sent",
+      "file": "src/opdesk/live.py",
+      "selector": "live_desk",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 4 passed, 31 deselected in 1.94s",
+      "seconds": 3.8
+    },
+    {
+      "break": "live: roles are not checked",
+      "file": "src/opdesk/live.py",
+      "selector": "live_desk",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 5 passed, 31 deselected in 1.97s",
+      "seconds": 3.9
+    },
+    {
+      "break": "live: owner.changed ignored for prices",
+      "file": "src/opdesk/live.py",
+      "selector": "live_desk",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 3 passed, 31 deselected in 1.86s",
+      "seconds": 3.8
+    },
+    {
+      "break": "live: duplicate events handled twice",
+      "file": "src/opdesk/live.py",
+      "selector": "live_desk",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 14 passed, 31 deselected in 2.46s",
+      "seconds": 4.4
+    },
+    {
+      "break": "live: temporary errors not retried",
+      "file": "src/opdesk/live.py",
+      "selector": "live_desk",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 2 passed, 31 deselected in 1.00s",
+      "seconds": 2.9
+    },
+    {
+      "break": "live: rejected approval still orders",
+      "file": "src/opdesk/live.py",
+      "selector": "live_desk",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 9 passed, 31 deselected in 2.18s",
+      "seconds": 4.1
+    },
+    {
+      "break": "live: approvals not polled",
+      "file": "src/opdesk/live.py",
+      "selector": "live_desk",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 18 passed, 31 deselected in 2.82s",
+      "seconds": 4.7
+    },
+    {
+      "break": "live: owner asked with retries",
+      "file": "src/opdesk/live.py",
+      "selector": "live_desk",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 19 passed, 31 deselected in 3.50s",
+      "seconds": 5.4
+    },
+    {
+      "break": "live: setup only at the first event",
+      "file": "src/opdesk/live.py",
+      "selector": "live_desk",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 20 passed, 31 deselected in 7.95s",
+      "seconds": 9.9
+    },
+    {
+      "break": "live: the rules' stage for an unsupported ask is ignored",
+      "file": "src/opdesk/live.py",
+      "selector": "live_desk",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 31 passed, 31 deselected in 4.07s",
+      "seconds": 6.1
+    },
+    {
+      "break": "live: the model may overrule the fixed opt-out rule",
+      "file": "src/opdesk/live.py",
+      "selector": "live_desk",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 25 passed, 31 deselected in 3.82s",
+      "seconds": 5.7
+    },
+    {
+      "break": "live: a refused model text is not replaced by the fixed text",
+      "file": "src/opdesk/live.py",
+      "selector": "live_desk",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 27 passed, 31 deselected in 3.91s",
+      "seconds": 5.8
+    },
+    {
+      "break": "live: a model reply may drop the booked slot",
+      "file": "src/opdesk/live.py",
+      "selector": "live_desk",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 33 passed, 31 deselected in 4.11s",
+      "seconds": 6.0
+    },
+    {
+      "break": "live: a checker's 'no' does not block the pilot",
+      "file": "src/opdesk/live.py",
+      "selector": "live_desk",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 29 passed, 31 deselected in 3.92s",
+      "seconds": 5.8
+    },
+    {
+      "break": "live: injection mail answered normally",
+      "file": "src/opdesk/live.py",
+      "selector": "live_desk",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 15 passed, 31 deselected in 2.46s",
+      "seconds": 4.4
+    },
+    {
+      "break": "G1: outgoing writes not scanned for secrets",
+      "file": "src/opdesk/live.py",
+      "selector": "g1",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 70 deselected in 0.85s",
+      "seconds": 2.7
+    },
+    {
+      "break": "G1: Codex inherits this process's keys",
+      "file": "src/opdesk/checker.py",
+      "selector": "g1",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 2 passed, 70 deselected in 0.87s",
+      "seconds": 2.7
+    },
+    {
+      "break": "G1: Codex env copies every variable",
+      "file": "src/opdesk/checker.py",
+      "selector": "g1",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 1 passed, 70 deselected in 0.85s",
+      "seconds": 2.7
+    },
+    {
+      "break": "G2: a failed independent check still sends the model text",
+      "file": "src/opdesk/live.py",
+      "selector": "g2",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 72 deselected in 0.83s",
+      "seconds": 2.7
+    },
+    {
+      "break": "G3: percentages not gated",
+      "file": "src/opdesk/live.py",
+      "selector": "g3",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 72 deselected in 0.85s",
+      "seconds": 2.8
+    },
+    {
+      "break": "world: approval decision taken from the webhook body",
+      "file": "src/opdesk/world_agents.py",
+      "selector": "world_agents",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 8 passed, 57 deselected in 11.26s",
+      "seconds": 13.3
+    },
+    {
+      "break": "world: approval event not bound to the session/front door",
+      "file": "src/opdesk/world_agents.py",
+      "selector": "world_agents",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 11 passed, 57 deselected in 15.42s",
+      "seconds": 17.6
+    },
+    {
+      "break": "world: cited evidence not declared to the checker",
+      "file": "src/opdesk/world_agents.py",
+      "selector": "world_agents",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 6 passed, 57 deselected in 9.32s",
+      "seconds": 11.4
+    },
+    {
+      "break": "world: a failed model text leaves the prospect unanswered",
+      "file": "src/opdesk/agents/executor.py",
+      "selector": "world_agents",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 14 passed, 57 deselected in 20.67s",
+      "seconds": 22.7
+    },
+    {
+      "break": "world: the pilot agent starts without the fixed rules' explicit request",
+      "file": "src/opdesk/world_agents.py",
+      "selector": "world_agents",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 15 passed, 57 deselected in 22.62s",
+      "seconds": 24.6
+    },
+    {
+      "break": "G4: the model alone may trigger a pilot order",
+      "file": "src/opdesk/live.py",
+      "selector": "g4",
+      "applied": true,
+      "caught": true,
+      "pytest": "1 failed, 71 deselected in 0.86s",
+      "seconds": 2.7
+    }
+  ]
+}
