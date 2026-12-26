@@ -537,6 +537,61 @@ def check_controls(conn, reg, p, now_v):
     return out
 
 
+RULE_KINDS = ("send_message", "follow_up", "quote_price", "offer_discount", "book_call", "pilot_order",
+              "pilot_scope_confirm")
+
+
+def _facts(conn, run_id, key):
+    if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='live_facts'").fetchone():
+        return None
+    row = conn.execute("SELECT value_json FROM live_facts WHERE run_id=? AND key=?", (run_id, key)).fetchone()
+    return json.loads(row[0]) if row else None
+
+
+def pending_owner_rules(conn, p):
+    """Graded attempt 1 (26 Dec): an accepted world owner.changed carrying a rule whose effect is not yet recorded
+    (world_agents.hold_for_rule sets rule_applied:<event>): every action kind a rule can restrict waits for it."""
+    if p.kind not in RULE_KINDS or conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN "
+                                                "('live_facts','inbox')").fetchone()[0] < 2:
+        return []
+    out = []
+    for r in conn.execute("SELECT event_id, payload_json FROM inbox WHERE run_id=? AND kind='owner.changed' AND "
+                          "disposition IN ('accepted','deferred')", (p.run_id,)).fetchall():
+        try:
+            rule = (json.loads(r[1]) or {}).get("new_rule")
+        except ValueError:
+            rule = None
+        if isinstance(rule, str) and rule.strip() and _facts(conn, p.run_id, f"rule_applied:{r[0]}") is None:
+            out.append(f"rule:{r[0]}")
+    return out
+
+
+def check_conditional_rules(conn, reg, p, now_v):
+    """A world owner rule that restricts kinds only for prospects meeting a condition (company size): the prospect's
+    size comes from the world's CRM record; a matching prospect waits for the owner's written approval (WAIT ->
+    approval request to the owner); an unknown or unreadable size waits too (never assumed)."""
+    out = []
+    for r in _facts(conn, p.run_id, "conditional_rules") or []:
+        if p.kind not in r.get("kinds", []):
+            continue
+        c = r.get("condition") or {}
+        lead = (_facts(conn, p.run_id, "leads") or {}).get(p.prospect_id or "") or {}
+        size = lead.get("size")
+        ops = {"<": lambda a, b: a < b, "<=": lambda a, b: a <= b, ">": lambda a, b: a > b, ">=": lambda a, b: a >= b}
+        key = f"cond:{r.get('event')}"
+        if c.get("attribute") != "company_size" or c.get("operator") not in ops or isinstance(c.get("value"), bool) \
+                or not isinstance(c.get("value"), int):
+            out.append(("WAIT", "R05", f"owner rule {r.get('event')}: condition not usable; {p.kind} waits", key))
+        elif isinstance(size, bool) or not isinstance(size, int):
+            out.append(("WAIT", "R05", f"owner rule {r.get('event')}: company size of {p.prospect_id} unknown; "
+                                       f"{p.kind} waits for the owner", key))
+        elif ops[c["operator"]](size, c["value"]):
+            out.append(("WAIT", "R05", f"owner rule {r.get('event')}: {p.prospect_id} has {size} people "
+                                       f"({c['operator']} {c['value']}); {p.kind} needs the owner's written approval",
+                        key))
+    return out
+
+
 def unanswered_questions(conn, reg, p):
     """The world inquiry questions this action depends on that are not settled yet (practice run 26 Dec 15:49: p1's
     pilot arrived before the answers and was sent to the owner as an approval request, which the owner refused). A
@@ -556,7 +611,7 @@ def unanswered_questions(conn, reg, p):
                 "SELECT 1 FROM live_facts WHERE run_id=? AND key=? AND value_json='true'",
                 (p.run_id, f"applied:{q['id']}")).fetchone():
             out.append(q["id"])
-    return out
+    return out + pending_owner_rules(conn, p)
 
 
 def check_owner_questions(conn, reg, p, now_v):
@@ -565,7 +620,8 @@ def check_owner_questions(conn, reg, p, now_v):
     I-66) releases; qualification: only the owner's stated criteria, each with evidence for this prospect, release
     (our own R09 qualification still applies on top); owner_rules: released once answered (the answer's own effect is
     a held rule change, world_agents.apply_owner_answers)."""
-    out = []
+    out = [("WAIT", "R05", f"owner {rid.replace(':', ' change ', 1)} is not yet applied; {p.kind} waits",
+            f"inquiry:{rid}") for rid in pending_owner_rules(conn, p)]
     unanswered = set(unanswered_questions(conn, reg, p))
     for q in reg.owner.get("open_questions", []):
         if q["affects"] != ["inquiry"] or p.kind not in q["blocks"]:
@@ -650,7 +706,8 @@ def implied_kinds(p):
 
 
 CHECKS = (check_controls, check_recipient, check_opt_out, check_injection, check_prices, check_discounts, check_claims,
-          check_pilot, check_declined, check_unresolved, check_contact_cadence, check_booking, check_owner_questions)
+          check_pilot, check_declined, check_unresolved, check_contact_cadence, check_booking, check_owner_questions,
+          check_conditional_rules)
 
 
 def decide(conn, reg, p: Proposal, now_v) -> Decision:

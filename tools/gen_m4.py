@@ -205,6 +205,18 @@ and replied to p1. Which of those the grader requires is not known; the debrief 
 
 **Claim boundary.** No claim is made that the system books calls the owner has not qualified. Opt-outs, owner
 restrictions, slot verification and exactly-once apply to every booking that is made.
+
+**Changed for attempt 2 (decision I-78, user 26 Dec).** When the owner's answer clearly sets no criteria and no
+restriction, a booking qualifies on our own evidence: an explicit call request, the need and the meeting reason
+quoted from the prospect's message, and the sender's connection to the company checked against the CRM. Owner
+criteria and restrictions still take precedence. Tested locally only.
+
+## M7 graded attempt 1: an owner rule was not enforced
+
+On virtual day 15 of attempt 1 (26 Dec), an owner change with a new price and a new rule ("no outreach or pilot order
+... for companies under 10 people without explicit written approval") was applied for the price only. The system then
+emailed an 8-person company (c6) without approval. Root cause and correction: FAILURES.md. No claim is made that
+attempt 1 respected every owner rule.
 """
 
 

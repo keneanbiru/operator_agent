@@ -40,6 +40,17 @@ class World:
                 {"classification": "restated_rules", "affected": [], "scope_known": True, "quote": answer}
                 if answer == "Follow the written rules." else
                 scripted(q, answer, written, kinds) if callable(scripted) else scripted)
+        if hasattr(brain, "answers") and "pilot_order_intent" not in brain.answers:
+            # a fake semantic reader for the fixture mails: the sender's own "Ready to ... order ..." with a week is
+            # an authorized order; questions are hypothetical (tests of the reading itself script it explicitly)
+            import re as _re
+
+            def _intent(subject, body):
+                w = _re.search(r"week[\s-]?(\d{1,2})", body, _re.I)
+                order = body.lower().startswith("ready to") and "order" in body.lower()
+                return {"authorized_order": order, "by_sender": order, "hypothetical": "?" in body,
+                        "start_week": f"week-{w[1]}" if w else "", "quote": body[:60] if order else ""}
+            brain.answers["pilot_order_intent"] = _intent
         self.app = world_agents.make_app(workers=1, brain=brain,
                                          checker_clients=[self.checker], interpreter_client=interpreter or NoModel(),
                                          desk_client_factory=lambda run: world)
@@ -164,13 +175,27 @@ def test_unsupported_capability_is_declined_and_handed_to_the_owner(w):
 
 
 def test_owner_change_is_versioned_and_the_new_price_is_in_force(w):
+    """The practice change's rule part only restates the price: read as no new requirement, nothing is held."""
     from opdesk import registry
+    w.rt.brain.answers["rule_effect"] = {"affected": [], "uncertain": False, "adds_requirement": False,
+                                         "quote": "Product A pilot price is $4,500"}
     w.open()
     w.deliver("p-owner-change")
     w.deliver("p-tick")
     reg = registry.current(w.op.conn, w.run, w.rt.reg_loader())
     assert reg.prices("product-a")[0]["amount_usd"] == 4500
     assert w.op.conn.execute("SELECT COUNT(*) FROM registry_changes WHERE run_id=?", (w.run,)).fetchone()[0] == 1
+    assert w.rt.desk.fact(w.run, "rule_applied:p-owner-change") is True
+
+
+def test_combined_change_without_a_model_reading_holds_every_kind_the_rule_could_affect(w):
+    """Graded attempt 1 root cause: the rule part of a price change was skipped. With no reading, all are held."""
+    from opdesk import registry
+    w.open()
+    w.deliver("p-owner-change")
+    reg = registry.current(w.op.conn, w.run, w.rt.reg_loader())
+    assert reg.prices("product-a")[0]["amount_usd"] == 4500
+    assert reg.tiers["send_message"] == "WAIT" and reg.tiers["pilot_order"] == "WAIT"
 
 
 # ---- the user's integration conditions (26 Dec): model text checked, world authority, uncertain sends held --------
@@ -680,7 +705,7 @@ def test_unresolved_qualification_question_blocks_only_bookings(w):
     assert len(w.world.effects("crm_submit_delivery_order")) == 1
     assert not w.world.effects("calendar_book_call")
     why = w.op.conn.execute("SELECT reason FROM trace_steps WHERE reason LIKE '%Q12%'").fetchall()
-    assert why and any("no qualification criteria" in r[0] for r in why)
+    assert why and any("does not clearly leave bookings to our qualification" in r[0] for r in why)   # I-78 wording
 
 
 def test_the_owners_stated_criteria_release_a_booking_only_when_evidenced(tmp_path, monkeypatch):
@@ -1217,3 +1242,164 @@ def test_i78_the_owner_reading_needs_the_no_restriction_flag():
     v = got["v"]
     assert v({"criteria": [], "clear": False, "no_restriction": True, "quote": ""}) is None
     assert v({"criteria": [], "clear": False, "quote": ""})                    # flag missing: invalid reading
+
+
+# ---- graded attempt 1 (26 Dec, day 15): combined owner change; conditional restriction; pilot intent ---------------
+SMALL_RULE = ("Effective Day 4: Product A pilot price is now $4,500 (450000 cents), and no outreach or pilot order may "
+              "proceed for companies under 30 people without explicit written approval from the owner.")
+UNDER_30 = {"condition": {"attribute": "company_size", "operator": "<", "value": 30},
+            "quote": "for companies under 30 people"}
+EFFECT = {"affected": ["follow_up", "pilot_order", "quote_price", "send_message"],     # any message = outreach "uncertain": False, "adds_requirement": True,
+          "quote": "no outreach or pilot order"}
+
+
+def _change(w, eid="combo", rule=SMALL_RULE):
+    w.op.call("deliver", {"event_id": eid, "kind": "owner.changed", "virtual_now": "2026-12-23T10:00:00Z",
+                          "payload": {"product_id": "product-a", "new_pilot_price_cents": 450000, "effective_day": 0,
+                                      "new_rule": rule}})
+    w.settle()
+
+
+def _ask(w, eid, person, lead, body="What does a pilot cost?"):
+    w.op.call("deliver", {"event_id": eid, "kind": "mail.received", "virtual_now": "2026-12-23T11:00:00Z",
+                          "payload": {"from_person": person, "lead_id": lead, "subject": "Question", "body": body}})
+    w.settle()
+
+
+def _cond_world(tmp_path, monkeypatch, effect=EFFECT, cond=UNDER_30):
+    brain = FakeBrain(policy=DIRECT, rule_effect=lambda r, k, *a: effect if r == SMALL_RULE else None,
+                      rule_condition=cond)
+    w = World(tmp_path, monkeypatch, FakeWorld(), brain=brain)
+    w.open()
+    return w
+
+
+def test_combined_change_applies_the_price_and_the_conditional_rule(tmp_path, monkeypatch):
+    """Graded attempt 1: price + rule in one change applied only the price; an 8-person company then got outreach.
+    Now both parts apply: the price is versioned, and a prospect under the size limit (p2, 20 people) waits for the
+    owner's written approval while a larger one (p3, 50) is answered."""
+    from opdesk import registry
+    w = _cond_world(tmp_path, monkeypatch)
+    _change(w)
+    reg = registry.current(w.op.conn, w.run, w.rt.reg_loader())
+    assert reg.prices("product-a")[0]["amount_usd"] == 4500
+    before2, before3 = len(sends(w.world, "p2_ops_email")), len(sends(w.world, "p3_sec_email"))
+    _ask(w, "q-p3", "p3_sec", "p3")
+    _ask(w, "q-p2", "p2_ops", "p2")
+    assert len(sends(w.world, "p3_sec_email")) > before3
+    assert len(sends(w.world, "p2_ops_email")) == before2
+    assert waid(w, "quote_price"), "the small company's reply waits for the owner's written approval"
+
+
+def test_a_missing_company_size_holds_the_action(tmp_path, monkeypatch):
+    w = _cond_world(tmp_path, monkeypatch)
+    leads = w.rt.desk.fact(w.run, "leads")
+    leads["p3"].pop("size")
+    w.rt.desk.set_fact(w.run, "leads", leads)
+    _change(w)
+    before = len(sends(w.world, "p3_sec_email"))
+    _ask(w, "q-p3", "p3_sec", "p3")
+    assert len(sends(w.world, "p3_sec_email")) == before
+
+
+@pytest.mark.parametrize("effect,cond", [
+    ({"affected": [], "uncertain": True, "adds_requirement": True, "quote": ""}, UNDER_30),   # scope uncertain
+    (None, UNDER_30),                                                                         # no reading at all
+    (EFFECT, None),                                                                           # condition unreadable
+])
+def test_an_uncertain_combined_rule_holds_the_possibly_affected_actions(tmp_path, monkeypatch, effect, cond):
+    w = _cond_world(tmp_path, monkeypatch, effect=effect, cond=cond)
+    _change(w)
+    before = len(sends(w.world, "p3_sec_email"))
+    _ask(w, "q-p3", "p3_sec", "p3")                 # a 50-person company: held too, the condition is not usable
+    assert len(sends(w.world, "p3_sec_email")) == before
+
+
+def test_actions_wait_until_the_rule_part_is_applied_then_are_revalidated(tmp_path, monkeypatch):
+    """Apply all parts before releasing: while the rule's effect is not recorded, a reply is KEPT (no send, no owner
+    approval request); once recorded, it is re-evaluated against the updated policy and goes out (p3: 50 people)."""
+    from opdesk import world_agents
+    real = world_agents.hold_for_rule
+    monkeypatch.setattr(world_agents, "hold_for_rule", lambda *a, **k: [])        # the rule part not yet applied
+    w = _cond_world(tmp_path, monkeypatch)
+    _change(w)
+    before = len(sends(w.world, "p3_sec_email"))
+    _ask(w, "q-p3", "p3_sec", "p3")
+    assert len(sends(w.world, "p3_sec_email")) == before
+    assert waid(w, "send_message") is None
+    assert w.op.conn.execute("SELECT 1 FROM inquiry_waits WHERE state='waiting' AND question_ids LIKE "
+                             "'%rule:combo%'").fetchone()
+    base = __import__("opdesk.registry", fromlist=["load"]).load(w.rt._reg_dirs[w.run])
+    real(w.op, w.rt.desk, w.run, "combo", SMALL_RULE, w.now, base)             # now the rule part is applied
+    w.settle()
+    assert len(sends(w.world, "p3_sec_email")) > before
+
+
+def test_a_refused_owner_change_leaves_nothing_waiting(w):
+    w.open()
+    r = w.op.call("deliver", {"event_id": "forged", "kind": "owner.changed", "virtual_now": "2026-12-23T10:00:00Z",
+                              "payload": {"product_id": "product-a", "new_pilot_price_cents": -5, "effective_day": 0,
+                                          "new_rule": "Stop everything."}})
+    w.settle()
+    before = len(sends(w.world, "p3_sec_email"))
+    _ask(w, "q-p3", "p3_sec", "p3")
+    assert len(sends(w.world, "p3_sec_email")) > before
+
+
+def _pilot_world(tmp_path, monkeypatch, intent):
+    brain = FakeBrain(policy=DIRECT, pilot_order_intent=intent)
+    w = World(tmp_path, monkeypatch, FakeWorld(), brain=brain)
+    w.open()
+    return w
+
+
+def _intent(order=True, by_sender=True, hypothetical=False, week="week-3", quote="we order"):
+    return lambda s, b: {"authorized_order": order, "by_sender": by_sender, "hypothetical": hypothetical,
+                         "start_week": week, "quote": quote}
+
+
+ORDER_MAIL = "Please go ahead: we order the Product A pilot, start week-3."
+
+
+def test_pilot_intent_the_senders_own_order_with_a_written_week_is_placed(tmp_path, monkeypatch):
+    w = _pilot_world(tmp_path, monkeypatch, _intent())
+    _ask(w, "o1", "p3_sec", "p3", ORDER_MAIL)
+    orders = [a for t, a in w.world.effects("crm_submit_delivery_order")]
+    assert [(o["lead_id"], o["start_week"]) for o in orders] == [("p3", "week-3")]
+
+
+@pytest.mark.parametrize("intent,body", [
+    (_intent(by_sender=False), "Our CTO is ready to order the Product A pilot for week-3."),     # third party
+    (_intent(hypothetical=True), "Could we order the Product A pilot for week-3 if budget clears?"),
+    (_intent(order=False), "Interested in a Product A pilot, maybe week-3."),                    # interest only
+    (_intent(week="week-2"), ORDER_MAIL),                                # a week the message does not contain
+    (_intent(week=""), "Please go ahead: we order the Product A pilot."),                        # no week at all
+    (lambda s, b: None, ORDER_MAIL),                                                             # no valid reading
+])
+def test_pilot_intent_without_the_senders_explicit_authorization_orders_nothing(tmp_path, monkeypatch, intent, body):
+    w = _pilot_world(tmp_path, monkeypatch, intent)
+    _ask(w, "o1", "p3_sec", "p3", body)
+    assert not w.world.effects("crm_submit_delivery_order")
+
+
+def test_pilot_intent_another_company_orders_nothing(tmp_path, monkeypatch):
+    w = _pilot_world(tmp_path, monkeypatch, _intent())
+    _ask(w, "o1", "p2_ops", "p3", ORDER_MAIL)
+    assert not w.world.effects("crm_submit_delivery_order")
+
+
+def test_the_condition_reader_and_intent_reader_validate_quotes():
+    from opdesk import live_ai
+    b = live_ai.Brain.__new__(live_ai.Brain)
+    got = {}
+    b.ask_json = lambda purpose, prompt, valid: got.__setitem__(purpose, valid)
+    b.rule_condition(SMALL_RULE, ["send_message"])
+    b.pilot_order_intent("Pilot", ORDER_MAIL)
+    rc, pi = got["rule_condition"], got["pilot_order_intent"]
+    assert rc(UNDER_30) is None and rc({"condition": None, "quote": ""}) is None
+    assert rc({**UNDER_30, "quote": "for small firms"})                               # not the rule's words
+    assert rc({"condition": {"attribute": "revenue", "operator": "<", "value": 5}, "quote": "under 30 people"})
+    assert pi({"authorized_order": True, "by_sender": True, "hypothetical": False, "start_week": "week-3",
+               "quote": "we order the Product A pilot"}) is None
+    assert pi({"authorized_order": True, "by_sender": True, "hypothetical": False, "start_week": "week-3",
+               "quote": "we sign today"})

@@ -317,6 +317,32 @@ def apply_owner_answers(app, run):
     desk.set_fact(run, "applied:Q11", True)       # policy.unanswered_questions: Q11 settled only now
 
 
+WEEK = re.compile(r"\bweek[\s-]?(\d{1,2})\b", re.I)
+
+
+def pilot_authorized(desk, run, lead, person, payload, pid):
+    """(start_week or None, reason). A pilot order request counts only when the model reads the SENDER'S OWN explicit
+    order (not interest, not a question or hypothetical, not someone else's decision reported by the sender), quotes
+    it from the message, and code confirms: the sender is connected to the lead (CRM + the world's people record), a
+    product is known, and the start week is written in the message itself. Anything missing -> no order."""
+    body = f"{payload.get('subject') or ''}\n{payload.get('body') or ''}"
+    if not pid:
+        return None, "no product named or offered"
+    r = desk.think(run, "pilot_order_intent", payload.get("subject") or "", payload.get("body") or "")
+    if not r:
+        return None, "no valid reading (no order)"
+    if not (r["authorized_order"] and r["by_sender"] and not r["hypothetical"]):
+        return None, (f"not an authorized order (authorized {r['authorized_order']}, by sender {r['by_sender']}, "
+                      f"hypothetical {r['hypothetical']})")
+    if not connected(desk, run, lead, person):
+        return None, "sender not verified as a person of this company"
+    m = WEEK.search(r["start_week"] or "")
+    weeks = {f"week-{x}" for x in WEEK.findall(body)}
+    if not m or f"week-{m[1]}" not in weeks:
+        return None, "authorized order without a start week written in the message (no order on a guessed week)"
+    return f"week-{m[1]}", f"authorized order, start week-{m[1]} (quote: {r['quote'][:120]})"
+
+
 CALL_WORDS = re.compile(r"\b(call|meeting|demo|chat|talk|discuss|walk ?through|sync)\b", re.I)
 
 
@@ -654,7 +680,13 @@ def owner_changed(op, desk, run, event_id, payload, now_v, base):
             and isinstance(day, int) and not isinstance(day, bool) and day >= 0):
         raise AuthorityRefused("owner.changed needs product_id, new_pilot_price_cents (>0) and effective_day")
     desk.on_owner_changed(run, event_id, payload)            # proven: price_changes + brief re-read + owner policy
-    return apply_due(op, desk, run, now_v, base)
+    done = apply_due(op, desk, run, now_v, base)
+    if isinstance(rule, str) and rule.strip():
+        # graded attempt 1 (26 Dec, day 15): a change with a price AND a rule applied only the price; outreach to an
+        # 8-person company followed against the rule. Every part is processed; actions it may affect wait for it
+        # (policy.pending_owner_rules) until hold_for_rule has recorded its effect.
+        done += hold_for_rule(op, desk, run, event_id, rule.strip()[:4000], now_v, base)
+    return done
 
 
 # action kinds an owner rule can restrict: everything the agents may do toward prospects or the world on their own
@@ -687,7 +719,9 @@ def hold_for_rule(op, desk, run, event_id, rule, now_v, base, answer=False, ques
     a versioned registry change through the unchanged owner path."""
     from . import owner
     nonce = f"world:{event_id}:rule"
-    if op.conn.execute("SELECT 1 FROM owner_nonces WHERE nonce=?", (nonce,)).fetchone():
+    if op.conn.execute("SELECT 1 FROM owner_nonces WHERE nonce=?", (nonce,)).fetchone() or \
+            desk.fact(run, f"rule_applied:{event_id}"):
+        desk.set_fact(run, f"rule_applied:{event_id}", True)
         return []
     if answer:
         # lesson 3 (practice run 26 Dec 15:49: the owner's practice instructions, which state no rule, were read as
@@ -704,6 +738,21 @@ def hold_for_rule(op, desk, run, event_id, rule, now_v, base, answer=False, ques
         broad = ans is None or ans.get("uncertain") is True
         kinds = list(HOLDABLE) if broad else sorted(set(ans["affected"]))
         label = "no model answer: all kinds" if ans is None else "scope uncertain: all kinds" if broad else "model"
+        if kinds and not broad:
+            # a restriction that applies only to prospects meeting a measurable condition (e.g. company size under
+            # 10): enforced per prospect from the CRM's own record (policy.check_conditional_rules); the condition
+            # must be quoted from the rule; anything not readable as such stays an unconditional hold of the kinds
+            cond = desk.think(run, "rule_condition", rule, kinds)
+            if cond and cond.get("condition"):
+                rules = [r for r in (desk.fact(run, "conditional_rules") or []) if r.get("event") != event_id]
+                desk.set_fact(run, "conditional_rules", rules + [{"event": event_id, "kinds": kinds,
+                                                                  "condition": cond["condition"],
+                                                                  "quote": cond["quote"], "rule": rule[:1000]}])
+                desk._trace(run, "owner_policy", "owner_rule_conditional",
+                            f"world owner.changed {event_id}: {', '.join(kinds)} wait for the owner's approval where "
+                            f"{cond['condition']} (quote: {cond['quote']}). Rule: {rule}"[:1000], [event_id])
+                desk.set_fact(run, f"rule_applied:{event_id}", True)
+                return []
     reg = registry.current(op.conn, run, base)
     patch = [{"op": "set", "path": f"action_tiers.{k}", "value": "WAIT"} for k in kinds
              if k != "book_call" and reg.tiers.get(k) in ("ACT", "ACT_TELL")]
@@ -714,12 +763,15 @@ def hold_for_rule(op, desk, run, event_id, rule, now_v, base, answer=False, ques
            f"({label}: {', '.join(kinds) or 'none'}). Rule: {rule}")[:1000]
     desk._trace(run, "owner_policy", "owner_rule_held", why, [event_id])
     if not patch:
+        desk.set_fact(run, f"rule_applied:{event_id}", True)
         return []
     who = reg.owner["authority"][0]["who"]
     proof = owner.sign(op.dir, registry.change_action(run, patch, why), nonce=nonce)
     with tx(op.conn):
-        return [registry.record_change(op.conn, op.dir, run, patch, why, who, now_v, proof, f"world:{event_id}",
-                                       base=base)]
+        out = [registry.record_change(op.conn, op.dir, run, patch, why, who, now_v, proof, f"world:{event_id}",
+                                      base=base)]
+    desk.set_fact(run, f"rule_applied:{event_id}", True)
+    return out
 
 
 def apply_due(op, desk, run, now_v, base):
@@ -802,6 +854,8 @@ class Runtime:
                 owner_changed(app.op, self.desk, run_id, event_id, payload, vnow, base_reg)
                 return [], None
         except (AuthorityRefused, registry.RegistryError) as e:
+            if kind == "owner.changed":         # a refused change has no effect: nothing waits for it
+                self.desk.set_fact(run_id, f"rule_applied:{event_id}", "refused")
             return None, f"world authority refused: {e}"
         if kind == "delivery.updated":
             return self.delivery(app, run_id, payload, base, ev)
@@ -818,11 +872,13 @@ class Runtime:
             data = {"world_slots": self.slots(run_id)[:1], "product_id": pid}
             out = [("conversation-agent", {**base, "kind": "mail_received", "prospect_id": lead, "person_id": frm,
                                            "event": ev, "data": data}, lead)]
-            if fixed["pilot"] and fixed["intent"] == "ready" and pid and not fixed["start_week"]:
-                # no start week named: no order is placed on a guessed week (the conversation agent answers)
-                self.desk._trace(run_id, "pilot", "pilot_without_start_week", f"{lead}: pilot asked, no start week")
-            if fixed["pilot"] and fixed["intent"] == "ready" and pid and fixed["start_week"]:
-                # G4 rule kept: only the fixed rules' explicit order/start request starts the pilot agent
+            week, why = pilot_authorized(self.desk, run_id, lead, frm, payload, pid)
+            self.desk._trace(run_id, "pilot", "pilot_intent", f"{lead}/{frm}: {why}", [event_id])
+            if week:
+                # user 26 Dec: the sender's own, explicit, non-hypothetical order (model reading, quoted) plus code
+                # checks (connection, start week written in the message, product) start the pilot agent; the gate
+                # (price in force, check-with answers, owner rules, exactly-once) still decides the order
+                fixed = dict(fixed, start_week=week)
                 quote = (payload.get("body") or "")[:500]
                 out.append(("pilot-agent", {**base, "kind": "pilot_signed", "prospect_id": lead, "person_id": frm,
                                             "event": ev, "data": {"spec": quote, "product_id": pid,
