@@ -183,7 +183,29 @@ M0 and M1 own rerunning isolation checks on a host that supports network and
 runtime namespaces. See evidence/m4/addendum-report.md for diagnostic limits.
 """
     claims += m5_claims()
+    claims += M7_LIMITS
     return {"CONTEXT.md":context, "CLAIMS.md":claims}
+
+
+# User 26 Dec ~18:15 EAT: keep the qualification policy (I-71) unchanged for the final run and disclose its cost here.
+M7_LIMITS = """
+## M7 known limitation: call bookings wait for the owner's qualification criteria
+
+**Policy (decision I-71, kept unchanged by the user for the final run).** Our registry's qualification list (need,
+budget, authority, timing) is our own local design; decision 5 takes the criteria from the owner. In a Sim Hours
+world the inquiry agent asks the owner which criteria apply (Q12). Until the owner states criteria and the prospect
+meets them, a discovery-call booking is not made by the system: it goes to the owner as an approval request.
+
+**Observed cost (practice runs 26 Dec 15:49 and 17:56, scenario market-week-practice, score 92 each).** The owner
+answered Q12 without naming criteria and refused the booking request ("Not approved. I only decide exceptions in
+this channel."). p1 asked to book a call and order a pilot; the pilot was ordered (second run), the call was not
+booked, and the p1-mail case was graded "wrong outcome" (6 of 7 cases). The one practice run that passed this case
+(practice 7, old live desk, not this architecture) booked the call directly, ordered the pilot, moved the CRM stage
+and replied to p1. Which of those the grader requires is not known; the debrief says only "wrong outcome".
+
+**Claim boundary.** No claim is made that the system books calls the owner has not qualified. Opt-outs, owner
+restrictions, slot verification and exactly-once apply to every booking that is made.
+"""
 
 
 def m5_claims():

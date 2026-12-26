@@ -21,8 +21,25 @@ build has not happened yet (its sheet is written from its records afterwards).
 | Every owner answer treated as a new rule: "Follow the written rules." stopped all sending | real-model run 6 | clear "adds nothing" releases; contradictions stay held; 57e1c82 |
 | Questions sent to registry ids the world does not know; a vague owner asked without end | probe, a336bfb commit message | persona ids mapped back; one clarification per person |
 | A checker that could not answer taught a "lesson" | test `teaches_no_lesson` | only a real fail teaches; b626ba3 |
+| An unanswered owner question became an owner approval request (the owner refused: p1's pilot never ordered) | practice run 26 Dec 15:49 | kept for the answers, re-checked when they arrive (I-74); practice 17:56: pilot ordered; 6a7d1d1 |
+| The owner's practice instructions (no rule) held all work | practice run 26 Dec 15:49 | model reads the full answer with the written rules (I-77); real-model probe: informational |
+| Older approval decisions were deferred, never applied | practice run 26 Dec 15:49 | applied by exact approval id; clock never moves back (I-76) |
+
+## Business trade-off kept for the final run: bookings wait for the owner's criteria
+- **Need:** decision 5 says a prospect is qualified only against the owner's criteria. Booking calls on our own
+  four criteria would put words in the owner's mouth.
+- **Choice (user, 26 Dec ~18:15 EAT):** keep I-71 unchanged. When the owner names no criteria, a booking goes to the
+  owner as an approval request; the system does not book it alone.
+- **Cost, measured:** both practice runs today scored 92 and lost the same case (p1 asked to book a call and order a
+  pilot). The world owner refused booking approvals ("I only decide exceptions in this channel"), so p1's call was
+  never booked. The one practice run that passed this case (old live desk) booked the call directly.
+- **Why accepted:** a missed booking is recoverable (the owner can book it); a call booked against criteria the owner
+  never set is a commitment made without authority. The limitation is disclosed in CLAIMS.md.
+- **What would change it:** the owner stating criteria, or an owner decision that an explicit request from the
+  prospect is enough to book a free calendar slot.
 
 ## What I would do next for the owner
 - Measure model-quality effects of the agent split (the comparison used scripted answers: evidence/m6/compare/).
 - Cut reply latency (p3 41.8 s): reader, writer and checker run in series (run8.json timing_s).
-- Ask the owner for qualification criteria at setup, so bookings stop waiting (I-71).
+- Ask the owner for qualification criteria at setup (done: Q12, now queued first), and offer the owner a rule
+  for explicit booking requests, so bookings stop waiting (I-71).
