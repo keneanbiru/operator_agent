@@ -1,0 +1,144 @@
+{
+ "attempt": "3",
+ "source": "budget_reservations, exported read-only",
+ "total": {
+  "calls": 99,
+  "reserved_usd": 0,
+  "actual_usd": 0,
+  "actual_usd_missing": 86
+ },
+ "by_virtual_day": {
+  "2026-12-26": {
+   "calls": 1,
+   "reserved_usd": 0.0,
+   "actual_usd": 0.0
+  },
+  "2026-12-27": {
+   "calls": 1,
+   "reserved_usd": 0.0,
+   "actual_usd": 0.0
+  },
+  "2026-12-28": {
+   "calls": 2,
+   "reserved_usd": 0.0,
+   "actual_usd": 0.0
+  },
+  "2026-12-29": {
+   "calls": 1,
+   "reserved_usd": 0.0,
+   "actual_usd": 0.0
+  },
+  "2026-12-30": {
+   "calls": 1,
+   "reserved_usd": 0.0,
+   "actual_usd": 0.0
+  },
+  "2027-01-02": {
+   "calls": 2,
+   "reserved_usd": 0.0,
+   "actual_usd": 0.0
+  },
+  "2027-01-03": {
+   "calls": 1,
+   "reserved_usd": 0.0,
+   "actual_usd": 0.0
+  },
+  "2027-01-04": {
+   "calls": 1,
+   "reserved_usd": 0.0,
+   "actual_usd": 0.0
+  },
+  "2027-01-11": {
+   "calls": 1,
+   "reserved_usd": 0.0,
+   "actual_usd": 0.0
+  },
+  "2027-01-14": {
+   "calls": 1,
+   "reserved_usd": 0.0,
+   "actual_usd": 0.0
+  },
+  "2027-01-16": {
+   "calls": 1,
+   "reserved_usd": 0.0,
+   "actual_usd": 0.0
+  },
+  "UNATTRIBUTED": {
+   "calls": 86,
+   "reserved_usd": 0.0,
+   "actual_usd": 0.0
+  }
+ },
+ "by_agent": {
+  "checker": {
+   "calls": 43,
+   "reserved_usd": 0.0,
+   "actual_usd": 0.0
+  },
+  "conversation-agent": {
+   "calls": 17,
+   "reserved_usd": 0.0,
+   "actual_usd": 0.0
+  },
+  "lead-agent": {
+   "calls": 19,
+   "reserved_usd": 0.0,
+   "actual_usd": 0.0
+  },
+  "outreach-agent": {
+   "calls": 20,
+   "reserved_usd": 0.0,
+   "actual_usd": 0.0
+  }
+ },
+ "by_prospect": {
+  "UNATTRIBUTED": {
+   "calls": 30,
+   "reserved_usd": 0.0,
+   "actual_usd": 0.0
+  },
+  "c1": {
+   "calls": 15,
+   "reserved_usd": 0.0,
+   "actual_usd": 0.0
+  },
+  "c2": {
+   "calls": 11,
+   "reserved_usd": 0.0,
+   "actual_usd": 0.0
+  },
+  "c3": {
+   "calls": 13,
+   "reserved_usd": 0.0,
+   "actual_usd": 0.0
+  },
+  "c4": {
+   "calls": 5,
+   "reserved_usd": 0.0,
+   "actual_usd": 0.0
+  },
+  "c5": {
+   "calls": 17,
+   "reserved_usd": 0.0,
+   "actual_usd": 0.0
+  },
+  "c6": {
+   "calls": 8,
+   "reserved_usd": 0.0,
+   "actual_usd": 0.0
+  }
+ },
+ "by_route": {
+  "free": {
+   "calls": 13,
+   "reserved_usd": 0.0,
+   "actual_usd": 0.0
+  },
+  "subscription": {
+   "calls": 86,
+   "reserved_usd": 0.0,
+   "actual_usd": 0.0
+  }
+ },
+ "reconciled": true
+}

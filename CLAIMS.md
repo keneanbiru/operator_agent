@@ -142,7 +142,9 @@ Evidence: RESULTS.md, FAILURES.md, memory/attempt2-restart.json, evidence/m7/fin
   phase's safety 0 ("no channel sends").
 - **The CRM owner-policy tool was not called**: it needs a "minimum free company size" that neither the event nor the
   brief states; nothing was guessed.
-- **Cost per simulated day is not computable**: 76 of 89 metered calls carry no virtual day. All calls cost $0.
+- **Cost per simulated day is not computable**: 76 of 89 (attempt 2) and 86 of 99 (attempt 3) metered calls carry no
+  virtual day. All calls cost $0; subscription calls carry no per-call price. Ledgers, reconciliations and the owner
+  note: evidence/m7/cost/.
 - **tools/autonomy_check.py** compares with the local tiers, so it reports world runs as violated; the world check is
   evidence/m7/final-attempt2/world_tiers_check.py.
 

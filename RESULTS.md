@@ -66,9 +66,11 @@ in evidence/m7/final-attempt2/world-tiers-check.json and evidence/m7/final-attem
 | Model calls metered (reserved before each call) | 89 | 99 (checker 43, lead 19, outreach 20, conversation 17) |
 | By agent | checker 37, lead-agent 19, outreach-agent 16, conversation-agent 17 (4 subscription, 13 free route) |
 | Money | $0.00 reserved and spent (both runs): Codex CLI under the existing subscription, the NVIDIA free route otherwise; paid calls are refused |
-| Per simulated day | not computable: 76 of 89 reservations carry no virtual day (a metering gap) |
+| Per simulated day | not computable: 76 of 89 (attempt 2) and 86 of 99 (attempt 3) calls carry no virtual day (a metering gap); the 13 attributed calls per run are in reconcile-attempt*.json | |
 
-Source: budget_reservations in each run's database. The platform measured no cost because the system does not call
+Source: the exported ledgers and reconciliations in evidence/m7/cost/ (ledger-attempt2.csv, ledger-attempt3.csv,
+reconcile-attempt*.json: by day, agent, prospect and route, each equal to the total); owner note:
+evidence/m7/cost/OWNER-COST-NOTE.md. The platform measured no cost because the system does not call
 models through the platform's gateway.
 
 ## Where it still fails (attempt 3, no restart)
