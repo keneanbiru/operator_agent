@@ -123,7 +123,8 @@ Approval received about 11:05. Estimate given before approval: code 5.5-8 h, wit
 | 11:18-11:37 | S2-S7 integration code + 14 end-to-end tests (worktree, branch integration) | world_agents.py + small hooks; 3647791 |
 | 11:37-11:51 | integration gate 1; local REAL-model runs 1-2; root-cause fixes | gate m1-m7 green (m0: one file-read rule broken, fixed); run 1 failed (claims not declared, 73 s); run 2 fixed both; 0b5e73a |
 | 11:51-12:01 | real-model runs 3-4; fixes; 5 integration break checks | run 3 failed p3 (checker could not see the seller; hand-off named an unseen action); run 4 all cases correct; a80376d |
-| 12:01- | final gate (all suites, breaks, secret scan) | running |
+| 12:01-12:17 | final gate on a80376d | m0 92, m1 103, m2 170, m3 279, m4 66, m5 29, m6 9, m7 72; break check missed 2 (G1 test not yet merged from main; binding test too weak) |
+| 12:17-12:23 | merge main (G1 test); stronger binding test; m7 + breaks | m7 73/73, break 36/36, secret scan 0; tag integration-agents-v1, verified backup |
 Actual so far: about 1 h for code that was estimated at 5.5-8 h: most of M0-M6 needed no change (evidence: the diff is
 world_agents.py plus small hooks). What the estimate could not know: how the real models behave; that took 3 of the
 4 real-model runs. Remaining before a graded attempt: practice run(s) on Sim Hours (user starts each).
