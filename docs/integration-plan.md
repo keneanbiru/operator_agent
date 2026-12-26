@@ -57,3 +57,58 @@ T8 (about 8-11 h) even with unlimited parallel hands.
 - The local calendar model books by time (start_v); the world books by slot id: T3 must change how a slot is chosen.
 - The world's owner.changed is unsigned; the local registry change path requires a signature (owner authority).
 - The local system has no CRM concept; stage updates need a new mapping (T3).
+
+## Recalculated estimate (26 Dec ~11:40 EAT; Claude alone, no Codex for building, no new agents)
+The first table above (14-20 h) was NOT based on measured pace. This one is.
+
+### Measured pace (git commit times, lines in src/tests/tools)
+| Work | Lines | Time | Evidence |
+|---|---:|---:|---|
+| live desk from zero (new module + tests) | 1328 | 41 min | 406fc4c 02:02 -> 1d785f7 02:43 |
+| then fixes after its first live runs | 59 + 125 | 35 + 23 min | 0d71af3, 7d69328 |
+| model layer (live_ai.py, wiring, tests) | 598 | 61 min | 573bea8 08:50 -> 340a2af 09:51 |
+| root-cause fixes from practice debriefs | 63 / 57 / 36 | 37 / 23 / 6 min | 7beb50a, 573bea8, 653caa7 |
+| practice run (8 virtual days) + debrief | - | about 13 min + 5 min | runs 3-5 |
+| live score path of the live desk | 31 -> 76 -> 76 -> 93 | 4 live rounds | evidence/m7/* |
+Full test gate: GATE_TIME (measured 26 Dec, tools/run_suite.py all suites).
+
+### What already exists and is reused unchanged (evidence)
+- Full M0-M6 wiring with agents, outbox, checker, registry: tools/sales_cycle.py:352-361 builds
+  `App(executor_factory=...)` with `Outbox(op, lambda: registry.load(regdir))`; the live wiring is the same call
+  with a world registry directory and world adapters.
+- Registry loads from ANY directory (registry.load(d), registry.py:184); a world registry is generated files, not
+  new registry code. Owner changes already apply per run (registry.current, registry.py:310).
+- Outbox adapters are injected (Outbox(adapters=...), outbox.py:312); interface send(idem_key, payload) ->
+  {provider_ref} and lookup(idem_key) (outbox.py:53-65). The name "factory_world" is already reserved
+  (outbox.py:231).
+- World calls with exactly-once keys, retries, stop latch: live.LiveDesk.write (live.py:236-291), proven live.
+- World readers: parse_brief, parse_catalogue, the policy reader (live.py:73-97, live_ai.policy).
+
+### Shortest safe path (each step keeps every existing test; nothing rebuilt)
+| # | Work | New/changed | Estimate (from the analogues above) |
+|---|---|---|---:|
+| S1 | Safety G1 (jail hides key files, outgoing secret refusal) - shared by both architectures | ~60 lines | 30-45 min |
+| S2 | World registry generator: at start, write rules.yaml (I-63 tiers), products/ from the catalogue + brief, evidence = policy page snapshots pinned by sha256, owner.yaml people from personas/channels | ~250 lines | 45-75 min |
+| S3 | World adapters for the outbox (mail, calendar slot, owner teamchat/approval, pilot order, CRM stage, opt-out) wrapping LiveDesk.write | ~250 lines | 45-60 min |
+| S4 | Route mapping for the world shapes: mail.received (company from CRM lead), approval.decided, owner.changed, delivery.updated | ~150 lines | 60-90 min |
+| S5 | Conversation/outreach/pilot text: model-written (live_ai.write_email) then the independent checker; calendar by world slot id | ~200 lines | 60-90 min |
+| S6 | deliver waits for the event's workflows and outbox sends (extend service._settle) | ~40 lines | 20-30 min |
+| S7 | server.main wiring + FakeWorld end-to-end tests through M0-M6 + full gate | ~300 lines tests | 60-90 min |
+| S8 | Practice runs (user starts) and root-cause fixes | - | 2-3 rounds x 35-45 min |
+Code total about 5.5-8 h; with practice rounds about 7-10 h. Time left at 11:40 EAT to 23:00 EAT: 11.3 h.
+Order: S1, S2, S3, S4, S6 (critical path), S5 after S3, S7 after S4-S6, S8 last. One builder: no parallel work;
+steps S1, S2 and S3 are independent of each other and could be reordered without risk.
+
+### Genuine blockers (evidence, not guesses)
+- B1 Latency: the M0-M6 mail path with real models is reader + writer + checker in series: Codex measured 8.0-10.9 s
+  per call live (practice7 trace) and checker median 8.2 s, max 11.8 s (evidence/m2/checker-bench-*.json, 14 calls).
+  About 25-33 s per reply against the 60 s deliver default; a fallback or retry can break it.
+- B2 Never run end to end with real models: the local four-week cycle used a scripted checker and a scripted
+  interpreter (tools/sales_cycle.py:357-375). The first real-model end-to-end run of M0-M6 would be in Sim Hours.
+- B3 Owner authority: owner.changed from the world is unsigned; route() applies only signed owner changes
+  (server.py:177-187). Accepting world changes needs a user decision (world as authority, through the relay key).
+- B4 Reconciliation: the world has no read tool for sent channel messages (docs/world-tools.md), so outbox lookup
+  after a crash cannot confirm a send; the safe result is "held as unknown", not a guessed resend.
+- B5 Practice history: the live desk needed 3 fix rounds after its first live run; the same must be expected here.
+Fallback that needs no new work: the tagged practice-93-live-desk version (user decision; docs must say which
+architecture ran).

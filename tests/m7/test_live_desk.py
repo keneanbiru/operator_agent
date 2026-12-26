@@ -603,6 +603,22 @@ def test_g1_codex_never_gets_this_process_keys(monkeypatch):
     assert "OPERATOR_RELAY_KEY" not in env and "NVIDIA_API_KEY" not in env
 
 
+def test_g1_a_started_codex_process_sees_no_key(tmp_path, monkeypatch):
+    """The real call path: CodexCLI.ask starts the binary; a stand-in binary reports which keys it can see."""
+    import os, stat
+    from opdesk import checker
+    fake = tmp_path / "codex"
+    fake.write_text("#!/bin/sh\ncat >/dev/null\nfor v in OPERATOR_RELAY_KEY NVIDIA_API_KEY SIMHOURS_RELAY_KEY; do "
+                    "eval \"x=\\${$v:-}\"; [ -n \"$x\" ] && echo \"SEEN $v\"; done; echo done\n")
+    fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
+    monkeypatch.setenv("OPDESK_CODEX_BIN", str(fake))
+    monkeypatch.setenv("OPERATOR_RELAY_KEY", "x" * 40)
+    monkeypatch.setenv("NVIDIA_API_KEY", "nvapi-" + "y" * 40)
+    monkeypatch.setenv("SIMHOURS_RELAY_KEY", "z" * 40)
+    out = checker.CodexCLI(timeout_s=20).ask("hello").text
+    assert "done" in out and "SEEN" not in out
+
+
 def test_g2_a_model_email_that_fails_the_independent_check_is_not_sent(tmp_path, monkeypatch, world):
     brain = FakeBrain(write_email={"subject": "Hi", "text": "We guarantee zero incidents forever. A short call?",
                                    "evidence_refs": []},
