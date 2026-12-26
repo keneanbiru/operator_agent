@@ -307,8 +307,16 @@ def change_action(run_id, patch, why):
     return ("registry_change", run_id, json.dumps(patch, sort_keys=True), why)
 
 
+# A process that serves runs from another registry folder (M7 world runs: world_agents) sets this to
+# run_id -> Registry, so a caller that names no base still reads THAT run's files, never the default folder
+# (audit A1, 26 Dec: pipeline/inquiry read the sandbox registry in a world run; after an owner change the chain broke)
+BASE_FOR_RUN = None
+
+
 def current(conn, run_id, base: Registry = None) -> Registry:
     """The registry every gate reads for this run: the files plus every recorded change of this run, in order."""
+    if base is None and run_id is not None and BASE_FOR_RUN is not None:
+        base = BASE_FOR_RUN(run_id)
     reg = base if base is not None else load()
     if run_id is None:
         return reg

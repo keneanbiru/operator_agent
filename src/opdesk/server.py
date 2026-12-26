@@ -89,7 +89,7 @@ class App:
             self.runner.wake_settled()
         if row["kind"] == "tick":
             from . import inbound, registry
-            owners = {p["id"] for p in registry.load().owner.get("people", [])}
+            owners = {p["id"] for p in self.runner.executor.reg_loader().owner.get("people", [])}
             with tx(c):
                 if self._owns_event(c, job):
                     inbound.reconcile(c, job["run_id"], owners)
@@ -195,7 +195,7 @@ class App:
             frm, body = payload.get("from"), payload.get("body")
             if not (isinstance(frm, str) and frm and isinstance(body, str)):
                 return None, "mail.received without from/body in the internal shape; live mapping is M7"
-            owners = {p["id"] for p in registry.load().owner.get("people", [])}
+            owners = {p["id"] for p in self.runner.executor.reg_loader().owner.get("people", [])}
             if frm in owners:
                 if not isinstance(payload.get("in_reply_to"), str):
                     return None, "owner mail without a question key"

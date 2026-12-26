@@ -364,6 +364,27 @@ def _bound(op, run, event_id):
         raise AuthorityRefused(f"{event_id} did not enter through the front door")
 
 
+YES_WORDS, NO_WORDS = {"approved", "approve", "granted"}, {"rejected", "reject", "denied", "refused", "declined"}
+
+
+def world_decision(ans):
+    """The owner's decision from named fields of the world's answer (also one level down, e.g. {"approval": {...}} as
+    the practice world returned). 'approved' | 'refused' | None (pending, unknown or contradictory = no decision).
+    Audit 26 Dec: a text search for '"approved"' would read the KEY of {"approved": false} as a yes."""
+    found = set()
+    for d in [ans] + ([v for v in ans.values() if isinstance(v, dict)] if isinstance(ans, dict) else []):
+        if not isinstance(d, dict):
+            continue
+        if isinstance(d.get("approved"), bool):
+            found.add("approved" if d["approved"] else "refused")
+        for k in ("status", "decision", "state", "outcome"):
+            v = d.get(k)
+            if isinstance(v, str):
+                v = v.strip().lower()
+                found |= {"approved"} if v in YES_WORDS else {"refused"} if v in NO_WORDS else set()
+    return found.pop() if len(found) == 1 else None
+
+
 def approval_decided(op, desk, run, event_id, payload, now_v):
     """approval.decided -> the matching local approval request decided by the owner path. The decision is RE-READ from
     the world (teamchat_get_approval), never taken from the webhook body. Returns the local approval id or None."""
@@ -376,9 +397,7 @@ def approval_decided(op, desk, run, event_id, payload, now_v):
     if not local:
         raise AuthorityRefused(f"world approval {waid} answers no request of ours")
     ans = desk.read(run, "teamchat_get_approval", {"approval_id": waid})
-    status = json.dumps(ans or {}).lower()
-    decision = "approved" if '"approved"' in status else "refused" if ('"rejected"' in status or
-                                                                      '"denied"' in status) else None
+    decision = world_decision(ans)
     if decision is None:
         return None                                         # still pending in the world: nothing recorded
     row = op.conn.execute("SELECT action_hash, state FROM approval_requests WHERE approval_id=?", (local,)).fetchone()
@@ -485,6 +504,8 @@ class Runtime:
                 return [], None
         except (AuthorityRefused, registry.RegistryError) as e:
             return None, f"world authority refused: {e}"
+        if kind == "delivery.updated":
+            return self.delivery(app, run_id, payload, base, ev)
         if kind == "mail.received" and isinstance(payload.get("from"), str) and isinstance(payload.get("company"), str):
             from . import live
             frm, lead = payload["from"], payload["company"]
@@ -505,6 +526,33 @@ class Runtime:
                                                                   "order_key": f"ord-{lead}-{pid}"}}, lead))
             return out, None
         return None
+
+
+    def delivery(self, app, run_id, payload, base, ev):
+        """delivery.updated {lead_id, order_id, stage, start_week} (practice run 7) -> the M0-M6 pilot agent's
+        pilot_status task for OUR sent order (the order id is the one WorldFactory sent: ord-<lead>-<product>).
+        An update for an order we never sent changes nothing."""
+        oid, status = payload.get("order_id"), payload.get("status") or payload.get("stage")
+        if not (isinstance(oid, str) and isinstance(status, str)):
+            return None, "delivery.updated without order_id and stage"
+        c = app.op.conn
+        for r in c.execute("SELECT proposal_json FROM outbox WHERE run_id=? AND kind='pilot_order' "
+                           "AND adapter='factory-world' AND state='sent'", (run_id,)).fetchall():
+            prop = json.loads(r["proposal_json"])
+            if f"ord-{prop.get('prospect_id')}-{prop.get('product_id')}" != oid:
+                continue
+            if status == "failed":
+                with tx(c):
+                    c.execute("UPDATE pilots SET state='failed' WHERE action_key=(SELECT action_key FROM outbox WHERE "
+                              "run_id=? AND kind='pilot_order' AND adapter='factory-world' AND state='sent' AND "
+                              "json_extract(proposal_json,'$.action_id')=?) AND state IN ('ordered','active')",
+                              (run_id, prop["action_id"]))
+            ev = {**ev, "kind": "pilot.status", "payload": {**payload, "status": status,
+                                                             "pilot_id": "pil:" + prop["action_id"]}}
+            return [("pilot-agent", {**base, "kind": "pilot_status", "event": ev, "person_id": prop.get("person_id"),
+                                     "prospect_id": prop["prospect_id"],
+                                     "data": {"product_id": prop["product_id"]}}, prop["prospect_id"])], None
+        return None, f"delivery.updated for {oid[:80]}: no order of ours was sent with this id; nothing done"
 
 
 def trace_note(desk, run, action, reason):
@@ -546,6 +594,18 @@ def make_app(workers=4, brain="default", checker_clients=None, interpreter_clien
     app = App(workers=workers, executor_factory=factory)
     app.world = holder["rt"]
     RUNTIME = app.world
+    rt = app.world
+
+    def base_for(run_id):
+        """registry.current(c, run) without a base reads THIS run's world registry (audit A1). Cached folders only (no
+        world reads inside a gate); a world run whose registry is not built yet is refused, never the sandbox files."""
+        d = rt._reg_dirs.get(run_id)
+        if d is not None:
+            return registry.load(d)
+        if enabled():
+            raise registry.RegistryError(f"no world registry for run {run_id} yet")
+        return None
+    registry.BASE_FOR_RUN = base_for
     return app
 
 

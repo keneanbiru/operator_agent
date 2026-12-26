@@ -300,3 +300,71 @@ def test_a_vague_positive_mail_never_starts_a_pilot_order(w):
                                       "body": "Sounds great, everything is fine with us, you know what to do."}})
     w.settle()
     assert not w.world.effects("crm_submit_delivery_order")
+
+
+def test_heartbeat_runs_after_an_owner_change(w):
+    """Audit A1 (real-model run 4): after owner.changed the tick failed (RegistryError): goal report and qualification
+    read the SANDBOX registry, whose version does not chain with the world registry's recorded change."""
+    w.open()
+    w.deliver("p-owner-change")
+    w.deliver("p-tick")
+    assert w.op.conn.execute("SELECT state FROM jobs WHERE ref='p-tick'").fetchone()[0] == "done"
+    goal = w.op.conn.execute("SELECT outcome FROM goals WHERE goal_id='campaign'").fetchone()
+    assert goal and "P1" in goal[0]                  # the WORLD's goal (start_session), not the sandbox owner.yaml
+
+
+@pytest.mark.parametrize("answer, expected", [
+    ({"approval_id": "a", "approved": False, "decision": "rejected"}, "refused"),
+    ({"approval": {"amount": 1, "approved": False}}, "refused"),
+    ({"approval": {"status": "approved"}}, "approved"),
+    ({"status": "pending"}, None),
+    ({"approved": True, "decision": "rejected"}, None),          # contradictory: no decision
+    ({"reason": 'the owner "approved" nothing'}, None),
+    (None, None),
+])
+def test_world_decision_reads_named_fields_only(answer, expected):
+    from opdesk import world_agents
+    assert world_agents.world_decision(answer) == expected
+
+
+def test_a_rejection_shaped_like_the_real_webhook_orders_nothing(tmp_path, monkeypatch):
+    """The practice world's own shape carries the key "approved" with false: it must read as a refusal."""
+    world = FakeWorld()
+    w = World(tmp_path, monkeypatch, world, brain=FakeBrain(policy=APPROVAL))
+    w.open()
+    w.deliver("p1-mail")
+    import opdesk.world_agents as wa
+    monkeypatch.setattr(wa.RUNTIME.desk, "read", lambda run, tool, args: {"approval": {
+        "approval_id": "apr-1", "amount": 400000, "approved": False, "decision": "rejected"}}
+        if tool == "teamchat_get_approval" else None)
+    w.op.call("deliver", {"event_id": "webhook:msg_9", "kind": "approval.decided", "virtual_now": "2026-12-23T10:00:00Z",
+                          "payload": {"approval_id": "apr-1", "approved": False, "decision": "rejected"}})
+    w.settle()
+    assert not world.effects("crm_submit_delivery_order")
+    assert w.op.conn.execute("SELECT state FROM approval_requests").fetchone()[0] in ("refused", "rejected")
+
+
+def test_a_world_delivery_update_reaches_the_pilot_agent_and_the_customer_once(w):
+    """Practice run 7 shape: delivery.updated {lead_id, order_id, stage, start_week} for our order; the same event
+    delivered twice is handled once. (A later stage while the customer has not answered is held by the unchanged
+    M0-M6 cadence rule: audit finding, not changed here.)"""
+    w.open()
+    w.deliver("p1-mail")
+    assert w.world.effects("crm_submit_delivery_order")
+    before = len(sends(w.world, "p1_cto_email"))
+    for _ in range(2):
+        w.op.call("deliver", {"event_id": "dlv-1", "kind": "delivery.updated", "virtual_now": "2026-12-23T11:00:00Z",
+                              "payload": {"lead_id": "p1", "order_id": "ord-p1-product-a", "stage": "accepted",
+                                          "start_week": "week-2"}})
+        w.settle()
+    texts = [a["payload"]["text"] for a in sends(w.world, "p1_cto_email")][before:]
+    assert len(texts) == 1 and "accepted" in texts[0]
+
+
+def test_a_delivery_update_for_an_order_we_never_sent_changes_nothing(w):
+    w.open()
+    n = len(w.world.calls)
+    r = w.op.call("deliver", {"event_id": "dlv-x", "kind": "delivery.updated", "virtual_now": "2026-12-23T11:00:00Z",
+                              "payload": {"lead_id": "p9", "order_id": "ord-p9-product-z", "stage": "live"}})
+    w.settle()
+    assert not [t for t, a in w.world.calls[n:] if t not in READ]
