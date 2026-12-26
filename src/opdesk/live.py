@@ -716,7 +716,8 @@ class LiveDesk:
         if order is None or '"approved"' not in status:
             if '"rejected"' in status or '"denied"' in status:
                 self.set_fact(run, "pending_approvals", [a for a in self.fact(run, "pending_approvals", []) if a != aid])
-            self._trace(run, "deal", "approval_not_used", f"approval {aid}: no matching order or not approved", src)
+            self._trace(run, "deal", "approval_not_used", f"approval {aid}: no matching order or not approved"
+                        f" (order known: {order is not None}; world answer: {redact.text(json.dumps(ans))[:300]})", src)
             return "approval_ignored"
         self.set_fact(run, "pending_approvals", [a for a in self.fact(run, "pending_approvals", []) if a != aid])
         self.write(run, "deal", "crm_submit_delivery_order",

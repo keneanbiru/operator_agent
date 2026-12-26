@@ -229,6 +229,29 @@ class Relay:
                               (time.time(), MAX_REPLY_ATTEMPTS, r["message_id"]))
         return len(rows)
 
+    def webhook(self, item, record=None):
+        """A world webhook (relay guide, factory-contract-v1 section 9): {type, webhook_id, target, body: {type,
+        timestamp, data}}. It becomes one deliver event, so the front door's ledger acts once per webhook_id. The
+        session's own virtual clock is used: the body's timestamp may be wall time (unverified) and must not move
+        the business clock. Reply {} once taken (the guide). Practice runs 2 and 3: refused before, see
+        docs/live-desk.md "Root cause: world webhooks were refused"."""
+        body = item.get("body") if isinstance(item.get("body"), dict) else {}
+        typ = item.get("type") if isinstance(item.get("type"), str) else body.get("type")
+        wid = item.get("webhook_id") if isinstance(item.get("webhook_id"), str) else item.get("message_id")
+        data = body.get("data")
+        self.note("webhook", message_id=item.get("message_id"), type=typ, webhook_id=wid,
+                  data_keys=sorted(data) if isinstance(data, dict) else None, data=data)
+        if not (isinstance(typ, str) and typ and isinstance(wid, str) and wid and isinstance(data, dict)):
+            return {"error": {"code": "bad_request", "message": "webhook needs type, webhook_id and body.data"}}
+        sess = self.op.dbs.get().execute(
+            "SELECT virtual_now FROM sessions ORDER BY (state='open') DESC, opened_at DESC LIMIT 1").fetchone()
+        vnow = sess["virtual_now"] if sess is not None else None
+        taken = (lambda c, _reply: record(c, {"output": {}})) if record else None   # stored with the event, atomically
+        out = self.op.call("deliver", {"event_id": f"webhook:{wid}", "kind": typ, "virtual_now": vnow or "",
+                                       "payload": data}, on_answer=taken)
+        self.note("webhook_taken", webhook_id=wid, status=out.get("status") if isinstance(out, dict) else None)
+        return {"output": {}}
+
     def answer(self, item, record=None):
         """A final answer (output or a PERMANENT error), or Retryable for a transient failure."""
         kind = item.get("kind") if isinstance(item, dict) else None
@@ -240,6 +263,8 @@ class Relay:
                 return {"output": self.op.call(tool, args, on_answer=record)}
             if kind == "probe":
                 return {"output": {"ok": True}}
+            if kind == "webhook":
+                return self.webhook(item, record)
             return {"error": {"code": "unsupported",
                               "message": f"item kind {redact.text(str(kind))[:60]!r} with this tool is not accepted"}}
         except ToolInputError as e:

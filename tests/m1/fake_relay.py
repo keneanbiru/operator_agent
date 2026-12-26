@@ -69,8 +69,8 @@ class FakeRelay:
         self.url = f"http://127.0.0.1:{self.httpd.server_address[1]}/relay"
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
 
-    def push(self, mid, kind, tool=None, args=None, run_id=None):
-        item = {"message_id": mid, "run_id": run_id, "kind": kind, "delivery": 1}
+    def push(self, mid, kind, tool=None, args=None, run_id=None, **extra):
+        item = {"message_id": mid, "run_id": run_id, "kind": kind, "delivery": 1, **extra}
         if tool:
             item.update({"tool": tool, "args": args or {}})
         self.inbox.put(item)

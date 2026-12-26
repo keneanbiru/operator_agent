@@ -48,6 +48,21 @@ Not used live: the model checker (messages are fixed templates filled with regis
 - Verified in run 2: world_channel_send payload {subject, text, body}; calendar_list_slots owner p_owner and slot ids;
   calendar_book_call attendees = person id; teamchat_request_approval channel = handle without '#'.
 - Never observed: approval.decided (so approvals are also read on every event); the final world's channel names.
+- Practice run 3 (user's account, endpoint kenean_operator2, 26 Dec, code 94be146): owner asked once at the start,
+  p2 opt-out, p3 declined, call booked, approval ap_1 requested; again no pilot order (root cause below).
+
+## Root cause: world webhooks were refused (found in practice run 3, also in run 2)
+Evidence: ~/opdesk-live/practice3/relay.jsonl has 4 replies to message ids msg_<run>_evt_1.a1..a4, kind "webhook",
+answered {"error": {"code": "unsupported"}}, at +0 s, +5 s, +30 s, +2 min: exactly the documented retry plan of an
+outbound world webhook (reference contracts, endpoint-contracts "Webhooks", hook.requested: webhook-id
+msg_<run hex>_evt_N, retries +5 s/+30 s/+2 min, 4 attempts). Practice run 2's relay.jsonl has the same 4 refusals.
+The relay guide (factory-contract-v1 section 9) says a kind "webhook" item carries type, webhook_id, target and body
+{type, timestamp, data}; reply {} once taken, act once per webhook_id. src/opdesk/transport/relay.py answer() accepted
+only kind call/health/probe (an M1 test even asserted the refusal), so the world's event never reached the desk. The
+body was not logged, so its type is NOT known; approval.decided is the likely one (the only event that was missing),
+UNVERIFIED. Fix: a webhook item becomes a deliver event (event_id "webhook:<webhook_id>", kind = its type, payload =
+data, virtual_now = the session's own clock, because the body's timestamp may be wall time); its type and data keys
+are logged; a malformed webhook is bad_request.
 
 ## Unverified (labelled, not guessed as fact)
 - The world_channel_send payload shape: sent as {"subject", "text"}; the answer of practice run 2 verifies it.

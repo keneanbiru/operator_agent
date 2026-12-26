@@ -42,8 +42,40 @@ def test_relay_answers_all_five_tools_and_replays_redelivered_items(relay_setup)
     assert db(d).execute("SELECT COUNT(*) FROM jobs WHERE ref='e1'").fetchone()[0] == 1
     fr.push("m7", "call", "start_session", {"run_id": ""})
     assert fr.wait_answer("m7")[0]["error"]["code"] == "bad_request"
-    fr.push("m8", "webhook")
-    assert fr.wait_answer("m8")[0]["error"]["code"] == "unsupported"
+    fr.push("m8", "webhook")                  # a webhook without type/body is malformed (the relay guide's shape)
+    assert fr.wait_answer("m8")[0]["error"]["code"] == "bad_request"
+    fr.push("m9", "probe-x")
+    assert fr.wait_answer("m9")[0]["error"]["code"] == "unsupported"
+
+
+def _hook(n, typ="approval.decided", data=None):
+    """A world webhook exactly as the relay guide (factory-contract-v1 section 9) describes it; the message id
+    changes per attempt (.a1, .a2: seen in practice run 3), the webhook_id does not."""
+    wid = "msg_0123abcd_evt_1"
+    return dict(type=typ, webhook_id=wid, target="webhook_url",
+                body={"type": typ, "timestamp": "2026-12-26T05:00:00Z", "data": data or {"approval_id": "ap_1"}})
+
+
+def test_world_webhook_becomes_one_event_on_the_session_clock(relay_setup):
+    """Practice runs 2 and 3: four world webhooks (evt_1.a1..a4) were answered 'unsupported', so the event never
+    reached the desk (docs/live-desk.md, root cause). Now: taken ({}), one deliver event per webhook_id, kind =
+    its type, payload = data, virtual_now = the session's clock (the body's wall-time stamp never moves it)."""
+    fr, p, d = relay_setup
+    fr.push("s", "call", "start_session", start_args())
+    fr.wait_answer("s")
+    vnow = db(d).execute("SELECT virtual_now FROM sessions").fetchone()[0]
+    fr.push("w.a1", "webhook", **_hook(1))
+    fr.push("w.a2", "webhook", **_hook(2))     # the world's retry: new message id, same webhook_id
+    assert fr.wait_answer("w.a1")[0] == {"output": {}}
+    assert fr.wait_answer("w.a2")[0] == {"output": {}}
+    rows = db(d).execute("SELECT event_id, kind, virtual_now, payload_json FROM inbox WHERE source='deliver'"
+                         " AND event_id LIKE 'webhook:%'").fetchall()
+    assert [tuple(r[:3]) for r in rows] == [("webhook:msg_0123abcd_evt_1", "approval.decided", vnow)]
+    assert json.loads(rows[0][3]) == {"approval_id": "ap_1"}
+    assert db(d).execute("SELECT COUNT(*) FROM jobs WHERE ref='webhook:msg_0123abcd_evt_1'").fetchone()[0] == 1
+    assert db(d).execute("SELECT virtual_now FROM sessions").fetchone()[0] == vnow
+    log = [json.loads(x) for x in (d / "relay.jsonl").read_text().splitlines()]
+    assert any(e["what"] == "webhook" and e["type"] == "approval.decided" for e in log)
 
 
 def test_credentials_stay_where_they_belong(relay_setup):
