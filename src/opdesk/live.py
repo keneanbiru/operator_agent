@@ -197,7 +197,7 @@ class LiveDesk:
             trace.record(c, trigger="live_desk", agent=agent, action=action, reason=reason[:1000], run_id=run,
                          source_ids=list(refs), context=context)
 
-    def open(self, run):
+    def run_open(self, run):
         row = self.op.conn.execute("SELECT state FROM sessions WHERE run_id=?", (run,)).fetchone()
         return row is not None and row["state"] == "open"
 
@@ -214,7 +214,7 @@ class LiveDesk:
             row = self.op.conn.execute("SELECT state, answer_json FROM live_writes WHERE idem_key=?", (key,)).fetchone()
             if row is not None and row["state"] == "done":
                 return json.loads(row["answer_json"])           # exactly once: the first answer stands
-            if not self.open(run):
+            if not self.run_open(run):
                 self._trace(run, role, "write_refused_stopped", f"{tool}: the run is not open (R12)", refs)
                 return None
             try:
@@ -250,7 +250,7 @@ class LiveDesk:
             try:
                 return self.client(run).call(tool, args)
             except Exception as e:      # noqa: BLE001
-                if n == tries - 1 or not getattr(e, "transient", False) or not self.open(run):
+                if n == tries - 1 or not getattr(e, "transient", False) or not self.run_open(run):
                     raise
                 time.sleep(0.2 * (n + 1))
 
@@ -408,7 +408,7 @@ class LiveDesk:
             self._trace(run, "conversation", "send_skipped", f"no email channel for {person}", src)
             return None
         return self.write(run, "conversation", "world_channel_send",
-                          {"channel_id": ch, "format": "text", "payload": {"subject": subject, "text": text},
+                          {"channel_id": ch, "format": "text", "payload": {"subject": subject, "text": text, "body": text},
                            "evidence_refs": list(refs)}, key, src)
 
     def stage(self, run, lead_id, stage, reason, key, src=()):
@@ -449,7 +449,7 @@ class LiveDesk:
                 return "done"          # a duplicate delivery or a replayed job: handled once
             row = self.op.conn.execute("SELECT kind, payload_json FROM inbox WHERE source='deliver' AND event_id=? "
                                        "AND run_id=?", (eid, run)).fetchone()
-            if row is None or not self.open(run):
+            if row is None or not self.run_open(run):
                 return "done"
             self.setup(run)
             try:
@@ -566,12 +566,10 @@ class LiveDesk:
             self.set_fact(run, f"order:{order_id}", {"lead_id": lead_id, "product_id": pid, "price_cents": price,
                                                     "start_week": m["start_week"], "person": person, "event": eid})
             if chan:
-                self.write(run, "deal", "teamchat_request_approval",
-                           {"channel": chan, "subject": order_id, "amount": price,
-                            "reason": f"Pilot order for {lead_id} ({pid}) at the price in force {dollars(price)}, start "
+                self.request_approval(run, eid, order_id, chan, price,
+                                      f"Pilot order for {lead_id} ({pid}) at the price in force {dollars(price)}, start "
                                       f"{m['start_week'] or 'to be agreed'}. The owner brief asks for an Ops and Finance "
-                                      "check before pilot start dates are committed."},
-                           _key(run, "approval", order_id), [eid])
+                                      "check before pilot start dates are committed.")
                 pilot_line = (f" For the pilot ({dollars(price)}), I am confirming the start date with our team and "
                               "will write again.")
             else:
@@ -588,6 +586,27 @@ class LiveDesk:
         if booked is None and not pilot_line:
             return self._handoff_unclear(run, eid, lead_id, "asked for a call, but no open slot is known")
         return "ready"
+
+    def request_approval(self, run, eid, order_id, chan, price, reason):
+        """The channel's exact form is unverified (name, #name, or the world channel id). The next form is tried only
+        after the world REFUSED the previous one (a refused call has no effect, tool-faults doc); never after a
+        temporary error, whose effect may stand."""
+        from .transport.mcp_client import RETRY_WORDS
+        ids = [ch["id"] for ch in self.fact(run, "channels", []) if str(ch.get("handle", "")).lstrip("#") == chan]
+        for form in [chan, "#" + chan] + ids:
+            key = _key(run, "approval", order_id, form)
+            ans = self.write(run, "deal", "teamchat_request_approval",
+                             {"channel": form, "subject": order_id, "amount": price, "reason": reason}, key, [eid])
+            if ans is not None:
+                aid = ans.get("approval_id") if isinstance(ans, dict) else None
+                if isinstance(aid, str):
+                    self.set_fact(run, f"approval:{aid}", order_id)
+                self.set_fact(run, "approval_channel", form)
+                return ans
+            row = self.op.conn.execute("SELECT state, error FROM live_writes WHERE idem_key=?", (key,)).fetchone()
+            if row is None or row["state"] != "failed" or any(w in (row["error"] or "").lower() for w in RETRY_WORDS):
+                return None
+        return None
 
     def discount(self, run, eid, person, lead_id, pid, price, pct, subject):
         if price is None:
@@ -644,7 +663,8 @@ class LiveDesk:
         aid = p.get("approval_id")
         ans = self.read(run, "teamchat_get_approval", {"approval_id": aid}) if isinstance(aid, str) else None
         status = json.dumps(ans or {}).lower()
-        subject = (ans or {}).get("subject") if isinstance(ans, dict) else None
+        subject = ((ans or {}).get("subject") if isinstance(ans, dict) else None) or \
+            (self.fact(run, f"approval:{aid}") if isinstance(aid, str) else None)
         order = self.fact(run, f"order:{subject}") if subject else None
         if order is None or '"approved"' not in status:
             self._trace(run, "deal", "approval_not_used", f"approval {aid}: no matching order or not approved", [eid])

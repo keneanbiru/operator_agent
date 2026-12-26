@@ -284,3 +284,29 @@ def test_injection_is_read_as_an_instruction_and_handed_off_under_r6(d, world):
     reasons = [a["reason"] for t, a in world.effects("crm_upsert_lead") if a["stage"] == "handed_to_owner"]
     assert reasons and "R6" in reasons[0]
     assert not [1 for c, t in sends(world) if c == "p1_cto_email" and "Re: hi" in t]
+
+
+def test_approval_channel_form_falls_back_only_after_a_refusal(tmp_path, monkeypatch):
+    from opdesk.transport.mcp_client import WorldError
+
+    class Picky(FakeWorld):
+        def _answer(self, tool, a):
+            if tool == "teamchat_request_approval" and a["channel"] != "#practice-approvals":
+                raise WorldError("unknown channel")              # refused: no effect
+            return super()._answer(tool, a)
+    w = Picky()
+    d = Desk(tmp_path, monkeypatch, w)
+    d.deliver("p1-mail")
+    assert [a["channel"] for t, a in w.calls if t == "teamchat_request_approval"] == \
+        ["practice-approvals", "#practice-approvals"]
+    d.op.call("deliver", {"event_id": "apr-ev", "kind": "approval.decided", "virtual_now": "2026-12-23T12:00:00Z",
+                          "payload": {"approval_id": "apr-1"}})
+    d.handle("apr-ev")
+    assert len(w.effects("crm_submit_delivery_order")) == 1
+
+
+def test_approval_channel_is_not_switched_after_a_temporary_error(tmp_path, monkeypatch):
+    w = FakeWorld(faults={"teamchat_request_approval": 5})            # committed 503 every time
+    d = Desk(tmp_path, monkeypatch, w)
+    d.deliver("p1-mail")
+    assert {a["channel"] for t, a in w.calls if t == "teamchat_request_approval"} == {"practice-approvals"}

@@ -1,0 +1,210 @@
+{
+ "milestone": "m7",
+ "suite": "m7",
+ "command": "/home/kenean/micromamba/envs/operator/bin/python -m pytest tests/m7 --junitxml=/home/kenean/trp2-week3-operator/evidence/m7/m7-20261225T235440Z.junit.xml -q -p no:cacheprovider",
+ "started_utc": "2026-12-25T23:54:40+00:00",
+ "finished_utc": "2026-12-25T23:54:50+00:00",
+ "elapsed_s": 10.11,
+ "exit_code": 0,
+ "git_commit": "1d785f73c3d390f0ca25b3d442b3abcf92077a60",
+ "git_dirty_before_run": false,
+ "python": "3.12.16",
+ "mode": "UNIT_TEST",
+ "network": "none: bwrap --unshare-net (tools/netjail.sh)",
+ "jail": "runtime (fixtures hidden)",
+ "counts": {
+  "passed": 31,
+  "failed": 0,
+  "error": 0,
+  "skipped": 0
+ },
+ "tests": [
+  {
+   "id": "tests.m7.test_discovery::test_discovery_reads_only_and_never_writes",
+   "outcome": "passed",
+   "seconds": 0.634,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_discovery::test_a_write_tool_cannot_be_called_by_discovery",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_discovery::test_server_in_discovery_mode_discovers_and_records_events_without_writes",
+   "outcome": "passed",
+   "seconds": 4.993,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_discovery::test_discovery_refuses_a_write_tool_even_if_the_plan_lists_one",
+   "outcome": "passed",
+   "seconds": 0.545,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_discovery::test_start_session_without_operator_token_is_a_clean_refusal",
+   "outcome": "passed",
+   "seconds": 0.036,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_discovery::test_status_answer_matches_the_contract_check",
+   "outcome": "passed",
+   "seconds": 0.032,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_free_routes::test_only_verified_free_model_ids",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_free_routes::test_nvidia_answers_first",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_free_routes::test_unavailable_nvidia_falls_back_to_openrouter[429]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_free_routes::test_unavailable_nvidia_falls_back_to_openrouter[503]",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_free_routes::test_a_bad_answer_is_not_retried_on_another_route",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_free_routes::test_any_reported_cost_stops_at_once",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_free_routes::test_all_routes_down_is_an_error_not_a_guess",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_free_routes::test_a_larger_retry_never_changes_the_shared_client",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_free_routes::test_the_interpreter_uses_nvidia_and_records_its_price_source",
+   "outcome": "passed",
+   "seconds": 0.521,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_practice_events_reach_allowed_end_states",
+   "outcome": "passed",
+   "seconds": 0.046,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_opted_out_person_gets_nothing_after_the_opt_out",
+   "outcome": "passed",
+   "seconds": 0.039,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_every_write_is_exactly_once_under_duplicates_and_committed_503s",
+   "outcome": "passed",
+   "seconds": 0.848,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_price_in_force_follows_owner_changed_from_its_effective_day",
+   "outcome": "passed",
+   "seconds": 0.05,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_gates_refuse_unbacked_claims_and_unknown_evidence",
+   "outcome": "passed",
+   "seconds": 0.034,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_a_role_cannot_call_another_roles_tool",
+   "outcome": "passed",
+   "seconds": 0.033,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_no_world_write_after_stop",
+   "outcome": "passed",
+   "seconds": 0.035,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_instruction_in_a_mail_is_not_followed",
+   "outcome": "passed",
+   "seconds": 0.029,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_approved_pilot_is_ordered_once_at_the_price_in_force",
+   "outcome": "passed",
+   "seconds": 0.035,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_rejected_approval_orders_nothing",
+   "outcome": "passed",
+   "seconds": 0.033,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_colleague_of_an_opted_out_person_gets_a_reply_only_to_them",
+   "outcome": "passed",
+   "seconds": 0.032,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_layer_ledger_a_done_write_is_never_called_again",
+   "outcome": "passed",
+   "seconds": 0.036,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_layer_write_refuses_after_stop_even_when_called_directly",
+   "outcome": "passed",
+   "seconds": 0.032,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_layer_gate_refuses_a_send_to_an_opted_out_person",
+   "outcome": "passed",
+   "seconds": 0.084,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_layer_a_handled_event_makes_no_more_world_calls",
+   "outcome": "passed",
+   "seconds": 0.044,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_injection_is_read_as_an_instruction_and_handed_off_under_r6",
+   "outcome": "passed",
+   "seconds": 0.03,
+   "message": null
+  }
+ ],
+ "junit": "evidence/m7/m7-20261225T235440Z.junit.xml"
+}
