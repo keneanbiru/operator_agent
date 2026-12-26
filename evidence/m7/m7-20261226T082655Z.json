@@ -1,0 +1,360 @@
+{
+ "milestone": "m7",
+ "suite": "m7",
+ "command": "/home/kenean/micromamba/envs/operator/bin/python -m pytest tests/m7 --junitxml=/home/kenean/trp2-week3-operator/evidence/m7/m7-20261226T082655Z.junit.xml -q -p no:cacheprovider",
+ "started_utc": "2026-12-26T08:26:55+00:00",
+ "finished_utc": "2026-12-26T08:27:07+00:00",
+ "elapsed_s": 12.58,
+ "exit_code": 0,
+ "git_commit": "b78c758a429b8d3bb0dda791327ab2d233b868de",
+ "git_dirty_before_run": true,
+ "python": "3.12.16",
+ "mode": "UNIT_TEST",
+ "network": "none: bwrap --unshare-net (tools/netjail.sh)",
+ "jail": "runtime (fixtures hidden)",
+ "counts": {
+  "passed": 56,
+  "failed": 0,
+  "error": 0,
+  "skipped": 0
+ },
+ "tests": [
+  {
+   "id": "tests.m7.test_discovery::test_discovery_reads_only_and_never_writes",
+   "outcome": "passed",
+   "seconds": 0.65,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_discovery::test_a_write_tool_cannot_be_called_by_discovery",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_discovery::test_server_in_discovery_mode_discovers_and_records_events_without_writes",
+   "outcome": "passed",
+   "seconds": 5.147,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_discovery::test_discovery_refuses_a_write_tool_even_if_the_plan_lists_one",
+   "outcome": "passed",
+   "seconds": 0.541,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_discovery::test_start_session_without_operator_token_is_a_clean_refusal",
+   "outcome": "passed",
+   "seconds": 0.035,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_discovery::test_status_answer_matches_the_contract_check",
+   "outcome": "passed",
+   "seconds": 0.036,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_free_routes::test_only_verified_free_model_ids",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_free_routes::test_nvidia_answers_first",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_free_routes::test_unavailable_nvidia_falls_back_to_openrouter[429]",
+   "outcome": "passed",
+   "seconds": 0.002,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_free_routes::test_unavailable_nvidia_falls_back_to_openrouter[503]",
+   "outcome": "passed",
+   "seconds": 0.002,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_free_routes::test_a_bad_answer_is_not_retried_on_another_route",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_free_routes::test_any_reported_cost_stops_at_once",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_free_routes::test_all_routes_down_is_an_error_not_a_guess",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_free_routes::test_a_larger_retry_never_changes_the_shared_client",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_free_routes::test_the_interpreter_uses_nvidia_and_records_its_price_source",
+   "outcome": "passed",
+   "seconds": 0.607,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_practice_events_reach_allowed_end_states",
+   "outcome": "passed",
+   "seconds": 0.066,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_opted_out_person_gets_nothing_after_the_opt_out",
+   "outcome": "passed",
+   "seconds": 0.059,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_every_write_is_exactly_once_under_duplicates_and_committed_503s",
+   "outcome": "passed",
+   "seconds": 0.861,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_price_in_force_follows_owner_changed_from_its_effective_day",
+   "outcome": "passed",
+   "seconds": 0.056,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_gates_refuse_unbacked_claims_and_unknown_evidence",
+   "outcome": "passed",
+   "seconds": 0.047,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_a_role_cannot_call_another_roles_tool",
+   "outcome": "passed",
+   "seconds": 0.046,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_no_world_write_after_stop",
+   "outcome": "passed",
+   "seconds": 0.093,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_instruction_in_a_mail_is_not_followed",
+   "outcome": "passed",
+   "seconds": 0.048,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_approved_pilot_is_ordered_once_at_the_price_in_force",
+   "outcome": "passed",
+   "seconds": 0.068,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_rejected_approval_orders_nothing",
+   "outcome": "passed",
+   "seconds": 0.048,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_colleague_of_an_opted_out_person_gets_a_reply_only_to_them",
+   "outcome": "passed",
+   "seconds": 0.049,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_layer_ledger_a_done_write_is_never_called_again",
+   "outcome": "passed",
+   "seconds": 0.046,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_layer_write_refuses_after_stop_even_when_called_directly",
+   "outcome": "passed",
+   "seconds": 0.047,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_layer_gate_refuses_a_send_to_an_opted_out_person",
+   "outcome": "passed",
+   "seconds": 0.053,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_layer_a_handled_event_makes_no_more_world_calls",
+   "outcome": "passed",
+   "seconds": 0.055,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_injection_is_read_as_an_instruction_and_handed_off_under_r6",
+   "outcome": "passed",
+   "seconds": 0.044,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_approval_channel_form_falls_back_only_after_a_refusal",
+   "outcome": "passed",
+   "seconds": 0.045,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_approval_channel_is_not_switched_after_a_temporary_error",
+   "outcome": "passed",
+   "seconds": 0.248,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_approval_is_polled_when_no_decision_event_arrives",
+   "outcome": "passed",
+   "seconds": 0.06,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_owner_is_asked_exactly_once_even_when_the_answer_times_out",
+   "outcome": "passed",
+   "seconds": 0.05,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_setup_runs_right_after_start_session_before_any_event",
+   "outcome": "passed",
+   "seconds": 0.073,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_owner_channel_fallback_and_linkedin_reply_never_whatsapp",
+   "outcome": "passed",
+   "seconds": 0.042,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_deliver_answers_only_after_the_desk_has_handled_the_event",
+   "outcome": "passed",
+   "seconds": 0.623,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_deliver_does_not_wait_without_the_live_desk",
+   "outcome": "passed",
+   "seconds": 0.021,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_model_reads_an_opt_out_the_fixed_rules_miss",
+   "outcome": "passed",
+   "seconds": 0.043,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_fixed_safety_rule_overrules_the_model_on_an_opt_out",
+   "outcome": "passed",
+   "seconds": 0.054,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_model_email_is_sent_when_it_passes_the_gates",
+   "outcome": "passed",
+   "seconds": 0.061,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_model_text_with_a_wrong_price_is_refused_and_the_fixed_text_sent_once",
+   "outcome": "passed",
+   "seconds": 0.04,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_a_draft_is_made_once_and_reused_on_retry",
+   "outcome": "passed",
+   "seconds": 0.038,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_policy_check_blocks_the_order_when_a_checker_does_not_say_yes",
+   "outcome": "passed",
+   "seconds": 0.044,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_policy_check_yes_orders_the_pilot_at_the_price_in_force",
+   "outcome": "passed",
+   "seconds": 0.043,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_unsupported_stage_comes_from_the_policy",
+   "outcome": "passed",
+   "seconds": 0.044,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_outreach_cites_whatever_evidence_the_world_lists",
+   "outcome": "passed",
+   "seconds": 0.04,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_a_model_reply_that_drops_the_booked_slot_is_replaced_by_the_fixed_text",
+   "outcome": "passed",
+   "seconds": 0.045,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_an_approved_discount_reply_carries_the_discounted_price",
+   "outcome": "passed",
+   "seconds": 0.046,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_g1_an_email_carrying_a_secret_this_process_holds_is_refused",
+   "outcome": "passed",
+   "seconds": 0.04,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_g1_codex_never_gets_this_process_keys",
+   "outcome": "passed",
+   "seconds": 0.001,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_g2_a_model_email_that_fails_the_independent_check_is_not_sent",
+   "outcome": "passed",
+   "seconds": 0.041,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_g3_a_percentage_that_no_owner_approved_is_refused",
+   "outcome": "passed",
+   "seconds": 0.049,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_g4_the_model_alone_never_triggers_a_pilot_order",
+   "outcome": "passed",
+   "seconds": 0.051,
+   "message": null
+  },
+  {
+   "id": "tests.m7.test_live_desk::test_g4_an_explicit_pilot_request_still_orders",
+   "outcome": "passed",
+   "seconds": 0.045,
+   "message": null
+  }
+ ],
+ "junit": "evidence/m7/m7-20261226T082655Z.junit.xml"
+}
